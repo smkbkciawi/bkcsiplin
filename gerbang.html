@@ -770,7 +770,7 @@
           <li><b>Masuk (Pagi):</b> Tap pertama hari itu dicatat sebagai Masuk (bisa mulai subuh). Lewat <i>Batas Masuk + Toleransi</i> berstatus <b>Terlambat</b> (kuning) dan otomatis memotong poin jika diaktifkan di Admin &rarr; Tata Tertib.</li>
           <li><b>☔ Hujan Deras / Dispensasi Hari Ini:</b> Aktifkan saat cuaca ekstrem/banjir/kegiatan massal agar seluruh tap masuk tidak dianggap terlambat dan tidak memotong poin (otomatis mati saat ganti hari 00:00 WIB).</li>
           <li><b>📝 Izin / Tugas (1x Tap):</b> Klik sebelum scan/ketik 1 siswa yang terlambat karena sakit/izin orang tua/surat penugasan sekolah. Otomatis mati lagi setelah 1 tap berhasil.</li>
-          <li><b>Jeda Minimal 2 Jam &amp; Pulang:</b> Tap ke-2 sebelum <b>2 jam</b> dari jam masuk otomatis <b>ditolak</b>. Tap ke-2 setelah 2 jam dicatat sebagai Pulang / Pulang Awal.</li>
+          <li><b>Jeda Tap Pulang &amp; Jadwal Harian:</b> Tap ke-2 sebelum batas jeda minimal dari jam masuk (diatur terpisah untuk Siswa &amp; Guru di Pengaturan Admin) otomatis <b>ditolak</b> agar tidak terjadi tap ganda. Setelah melewati jeda, tap ke-2 dicatat sebagai Pulang / Pulang Awal sesuai jadwal pulang hari tersebut.</li>
         </ul>
       </div>
 
@@ -800,6 +800,7 @@
 <div id="toast-wrap"></div>
 
 <script src="api-config.js"></script>
+<script src="maintenance.js"></script>
 <script src="pwa.js" defer></script>
 <script>
 const API_URL = window.BKC_API_URL || 'https://script.google.com/macros/s/AKfycbzrtKQLgECnB1PqFm9Tl9QpA79-y7XQFB5G96mfiXPwXupLAyucnqc16kKrYDjEYR1E/exec';

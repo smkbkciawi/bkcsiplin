@@ -10,12 +10,13 @@
  *   (misalnya Portal Gerbang saat internet putus).
  * ============================================================================ */
 
-const CACHE_NAME = 'bkcsiplin-pwa-v1';
+const CACHE_NAME = 'bkcsiplin-pwa-v2';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './api-config.js',
+  './maintenance.js',
   './navbar.js',
   './pwa.js',
   './scanner-dual.js',

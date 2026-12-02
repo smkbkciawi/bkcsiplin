@@ -523,6 +523,7 @@
 <div class="toast-wrap" id="toast-wrap"></div>
 
 <script src="api-config.js"></script>
+<script src="maintenance.js"></script>
 <script src="pwa.js" defer></script>
 <script>
 const API_URL = window.BKC_API_URL || 'https://script.google.com/macros/s/AKfycbzrtKQLgECnB1PqFm9Tl9QpA79-y7XQFB5G96mfiXPwXupLAyucnqc16kKrYDjEYR1E/exec';
@@ -1743,6 +1744,24 @@ function exportLaporan() {
   const modeLabel = { detail:'Detail Per Scan', siswa:'Rekap Per Siswa', hari:'Rekap Per Hari', petugas:'Rekap Per Petugas' }[mode];
   const wb = XLSX.utils.book_new();
 
+  const table = $('tabel-laporan');
+  const headCells = Array.from(table.querySelectorAll('thead tr th')).map(th => th.textContent.trim());
+  const visibleTrs = Array.from(table.querySelectorAll('tbody tr')).filter(tr => tr.style.display !== 'none');
+  if (!visibleTrs.length) { toast('Tidak ada baris data yang cocok dengan filter pencarian.', true); return; }
+
+  const textHeaders = new Set(['NIS', 'Tanggal', 'Jam']);
+  const textColIdxRekap = new Set();
+  headCells.forEach((h, i) => { if (textHeaders.has(h)) textColIdxRekap.add(i); });
+
+  const rekapRows = visibleTrs.map(tr =>
+    Array.from(tr.querySelectorAll('td')).map((td, idx) => {
+      const txt = td.textContent.trim();
+      if (textColIdxRekap.has(idx)) return String(txt);
+      if (td.classList.contains('num') && /^-?\d+$/.test(txt)) return Number(txt);
+      return txt;
+    })
+  );
+
   const infoRows = [
     ['LAPORAN PRESENSI SHOLAT'],
     ['SMK Bhakti Kencana Ciawi'],
@@ -1751,6 +1770,7 @@ function exportLaporan() {
     ['Kelas', kelas || 'Semua Kelas'],
     ['Waktu Sholat', waktu || 'Semua Waktu'],
     ['Mode Laporan', modeLabel],
+    ...(state.lapSearchQ ? [['Filter Pencarian', state.lapSearchQ]] : []),
     ['Total Scan', state.lapDataFiltered.length],
     ['Siswa Hadir', new Set(state.lapDataFiltered.map(r=>r.nis)).size],
     ['Sesi Terlaksana', new Set(state.lapDataFiltered.map(r=>r.tanggal+'|'+r.waktu_sholat)).size],
@@ -1763,18 +1783,54 @@ function exportLaporan() {
   wsInfo['!cols'] = [{ wch: 18 }, { wch: 45 }];
   XLSX.utils.book_append_sheet(wb, wsInfo, 'Info');
 
-  const table = $('tabel-laporan');
-  const wsRekap = XLSX.utils.table_to_sheet(table, { raw: false });
-  wsRekap['!cols'] = [];
-  const headerRow = wsRekap['!ref'] ? XLSX.utils.decode_range(wsRekap['!ref']).e.c : 10;
-  for (let c=0; c<=headerRow; c++) wsRekap['!cols'].push({ wch: 14 });
+  const rekapAoa = [headCells, ...rekapRows];
+  const wsRekap = XLSX.utils.aoa_to_sheet(rekapAoa);
+  if (textColIdxRekap.size > 0 && wsRekap['!ref']) {
+    const rRange = XLSX.utils.decode_range(wsRekap['!ref']);
+    for (let R = 1; R <= rRange.e.r; R++) {
+      textColIdxRekap.forEach(C => {
+        const addr = XLSX.utils.encode_cell({ r: R, c: C });
+        if (wsRekap[addr]) { wsRekap[addr].t = 's'; wsRekap[addr].v = String(wsRekap[addr].v ?? ''); wsRekap[addr].z = '@'; }
+      });
+    }
+  }
+  wsRekap['!cols'] = headCells.map((h, cIdx) => {
+    let maxLen = String(h || '').length;
+    for (let i = 0; i < rekapRows.length; i++) {
+      const len = String(rekapRows[i][cIdx] ?? '').length;
+      if (len > maxLen) maxLen = len;
+    }
+    return { wch: Math.max(8, Math.min(42, maxLen + 3)) };
+  });
   XLSX.utils.book_append_sheet(wb, wsRekap, 'Rekap');
 
-  const rawRows = [['Tanggal','Jam','NIS','Nama','Kelas','Waktu Sholat','Status','Petugas','Sumber']];
-  state.lapDataFiltered.slice().sort((a,b)=> (a.tanggal+a.jam).localeCompare(b.tanggal+b.jam))
-    .forEach(r => rawRows.push([r.tanggal, r.jam, r.nis, r.nama, r.kelas, r.waktu_sholat, r.status, r.petugas, r.sumber]));
+  const rawHeaders = ['Tanggal','Jam','NIS','Nama','Kelas','Waktu Sholat','Status','Petugas','Sumber'];
+  const rawRows = [rawHeaders];
+  state.lapDataFiltered.slice()
+    .sort((a,b) => (String(a.tanggal || '') + ' ' + String(a.jam || '')).localeCompare(String(b.tanggal || '') + ' ' + String(b.jam || '')))
+    .forEach(r => rawRows.push([
+      String(r.tanggal || ''), String(r.jam || ''), String(r.nis || ''),
+      String(r.nama || ''), String(r.kelas || ''), String(r.waktu_sholat || ''),
+      String(r.status || ''), String(r.petugas || ''), String(r.sumber || '')
+    ]));
   const wsRaw = XLSX.utils.aoa_to_sheet(rawRows);
-  wsRaw['!cols'] = [{wch:12},{wch:8},{wch:10},{wch:28},{wch:18},{wch:10},{wch:10},{wch:22},{wch:8}];
+  if (wsRaw['!ref']) {
+    const rawRange = XLSX.utils.decode_range(wsRaw['!ref']);
+    for (let R = 1; R <= rawRange.e.r; R++) {
+      [0, 1, 2].forEach(C => {
+        const addr = XLSX.utils.encode_cell({ r: R, c: C });
+        if (wsRaw[addr]) { wsRaw[addr].t = 's'; wsRaw[addr].v = String(wsRaw[addr].v ?? ''); wsRaw[addr].z = '@'; }
+      });
+    }
+  }
+  wsRaw['!cols'] = rawHeaders.map((h, cIdx) => {
+    let maxLen = h.length;
+    for (let i = 1; i < rawRows.length; i++) {
+      const len = String(rawRows[i][cIdx] ?? '').length;
+      if (len > maxLen) maxLen = len;
+    }
+    return { wch: Math.max(8, Math.min(42, maxLen + 3)) };
+  });
   XLSX.utils.book_append_sheet(wb, wsRaw, 'Data Mentah');
 
   const fname = `Laporan_Sholat_${dari}_sd_${sampai}_${mode}.xlsx`;

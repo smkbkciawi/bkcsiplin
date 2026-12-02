@@ -29,6 +29,8 @@ const GAS_URL = 'https://script.google.com/macros/s/AKfycbzrtKQLgECnB1PqFm9Tl9Qp
 // Jika nanti sekolah pakai domain baru (misal 'https://bkcsiplin.smkbkc.sch.id'),
 // tambahkan 1 baris domain baru tersebut di bawah ini lalu klik Deploy di Cloudflare!
 const ALLOWED_EXACT_ORIGINS = new Set([
+  'https://bkcsiplin.sch.id',
+  'https://www.bkcsiplin.sch.id',
   'https://smkbkciawi.github.io',
   'http://localhost:3000',
   'http://127.0.0.1:3000'

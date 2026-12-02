@@ -1108,7 +1108,7 @@
               <div class="lap-summary-box">
                 <div class="lbl">Pulang (Lengkap / Belum)</div>
                 <div class="val" id="lap-guru-sum-pulang">0 / 0</div>
-                <div class="sub" id="lap-guru-sum-cepat">Pulang cepat: 0 · min. 2 jam kerja</div>
+                <div class="sub" id="lap-guru-sum-cepat">Pulang cepat: 0 · jeda sesuai pengaturan</div>
               </div>
               <div class="lap-summary-box">
                 <div class="lbl">Rata-rata Jam Kerja</div>
@@ -1333,6 +1333,114 @@
 
         <div class="text-right mb-4">
           <button class="btn btn-primary btn-lg" id="btn-simpan-pengaturan"><i class="fas fa-save mr-1"></i>Simpan Pengaturan</button>
+        </div>
+
+        <!-- PANEL KHUSUS SUPER ADMIN: MODE PEMELIHARAAN & RESET DATA TRANSAKSI -->
+        <div id="superadmin-ops-wrap" style="display:none">
+          <!-- MODE PEMELIHARAAN (SYSTEM UPDATE) -->
+          <div class="card" id="card-pengaturan-maintenance" style="border-top:3px solid #2563EB">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem">
+              <h3 class="card-title mb-0"><i class="fas fa-tools text-primary mr-2"></i>Mode Pemeliharaan (System Update) <small class="text-muted font-weight-normal">(Khusus Super Admin)</small></h3>
+              <span id="maint-status-badge" class="badge badge-success" style="font-size:.78rem;padding:.35rem .65rem">ONLINE · Normal</span>
+            </div>
+            <div class="card-body">
+              <div class="alert alert-light border small mb-3" style="font-size:.78rem;color:#334155">
+                <i class="fas fa-shield-alt text-primary mr-1"></i>Saat diaktifkan, seluruh portal pengguna (Beranda, Gerbang, Sholat, Disiplin, Orang Tua) menampilkan layar <b>System Update</b>. <b>Portal Admin tetap selalu bisa dibuka</b> agar Super Admin bisa mematikannya kembali kapan saja. Data &amp; antrean offline tidak akan terganggu.
+              </div>
+              <div class="row">
+                <div class="col-md-4">
+                  <div class="field">
+                    <label for="set-maint-mode">Status Pemeliharaan</label>
+                    <select id="set-maint-mode" style="font-weight:700">
+                      <option value="TIDAK">NONAKTIF — Semua Portal Online Normal</option>
+                      <option value="YA">AKTIF — Tampilkan Halaman System Update</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="field">
+                    <label for="set-maint-judul">Judul Halaman</label>
+                    <input type="text" id="set-maint-judul" maxlength="80" placeholder="SYSTEM UPDATE">
+                  </div>
+                </div>
+                <div class="col-md-4">
+                  <div class="field">
+                    <label for="set-maint-estimasi">Estimasi Selesai <span class="text-muted font-weight-normal">(Opsional)</span></label>
+                    <input type="text" id="set-maint-estimasi" maxlength="120" placeholder="Contoh: Sekitar 15 menit / 16:30 WIB">
+                  </div>
+                </div>
+              </div>
+              <div class="field mb-3">
+                <label for="set-maint-pesan">Pesan untuk Pengguna</label>
+                <textarea id="set-maint-pesan" rows="2" maxlength="500" class="form-control" placeholder="Sistem BKCSiplin sedang dalam pembaruan rutin agar layanan lebih cepat dan stabil. Mohon tunggu sebentar lalu coba kembali."></textarea>
+              </div>
+              <div class="d-flex flex-wrap justify-content-end" style="gap:.5rem">
+                <button type="button" class="btn btn-outline-primary font-weight-bold" id="btn-maint-preview"><i class="fas fa-eye mr-1"></i>Pratinjau Tampilan</button>
+                <button type="button" class="btn btn-primary font-weight-bold" id="btn-maint-simpan"><i class="fas fa-power-off mr-1"></i>Terapkan Mode Pemeliharaan</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- RESET DATA TRANSAKSI (ZONA BAHAYA SUPER ADMIN) -->
+          <div class="card" id="card-reset-transaksi" style="border-top:3px solid #DC2626">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem">
+              <h3 class="card-title mb-0 text-danger"><i class="fas fa-broom mr-2"></i>Reset Data Transaksi (Bersihkan Data Percobaan)</h3>
+              <button type="button" class="btn btn-sm btn-outline-secondary" id="btn-reset-refresh"><i class="fas fa-sync-alt mr-1"></i>Hitung Ulang Baris</button>
+            </div>
+            <div class="card-body">
+              <div class="alert alert-success small mb-3" style="font-size:.79rem;line-height:1.5">
+                <i class="fas fa-lock mr-1"></i><b>Yang Tetap 100% Aman (TIDAK AKAN DIHAPUS):</b> Data <b>Master Siswa</b> (termasuk UID RFID &amp; No WA Ortu), <b>Master Guru</b> (termasuk PIN &amp; Role), <b>Master Kelas</b>, <b>Master Tata Tertib</b>, serta seluruh <b>Pengaturan Sekolah</b>.
+              </div>
+              <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap:.5rem">
+                <label class="font-weight-bold mb-0" style="font-size:.83rem;color:#334155">Pilih kategori data inputan / percobaan yang ingin dikosongkan:</label>
+                <div class="d-flex" style="gap:.4rem">
+                  <button type="button" class="btn btn-xs btn-outline-danger font-weight-bold" id="btn-reset-pilih-semua">Pilih Semua Transaksi</button>
+                  <button type="button" class="btn btn-xs btn-outline-secondary" id="btn-reset-batal-semua">Kosongkan Pilihan</button>
+                </div>
+              </div>
+              <div class="border rounded p-3 mb-3" style="background:#FFF8F8;border-color:#FECACA !important">
+                <div class="form-check mb-2">
+                  <input class="form-check-input reset-kat-cb" type="checkbox" id="reset-cb-siswa" value="absensi_siswa">
+                  <label class="form-check-label small" for="reset-cb-siswa">
+                    <b>Absensi Siswa</b> <span class="text-muted">(Presensi Gerbang, Rekap Harian Siswa, Izin/Sakit/Alpa)</span>
+                    <span class="badge badge-light border ml-1" id="reset-cnt-absensi_siswa">…</span>
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input reset-kat-cb" type="checkbox" id="reset-cb-guru" value="absensi_guru">
+                  <label class="form-check-label small" for="reset-cb-guru">
+                    <b>Absensi Guru</b> <span class="text-muted">(Log Gerbang Guru &amp; Rekap Kehadiran Guru)</span>
+                    <span class="badge badge-light border ml-1" id="reset-cnt-absensi_guru">…</span>
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input reset-kat-cb" type="checkbox" id="reset-cb-sholat" value="sholat">
+                  <label class="form-check-label small" for="reset-cb-sholat">
+                    <b>Presensi Sholat &amp; Udzur Syar'i</b>
+                    <span class="badge badge-light border ml-1" id="reset-cnt-sholat">…</span>
+                  </label>
+                </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input reset-kat-cb" type="checkbox" id="reset-cb-poin" value="poin">
+                  <label class="form-check-label small" for="reset-cb-poin">
+                    <b>Poin BK &amp; Kedisiplinan</b> <span class="text-muted">(Seluruh riwayat pelanggaran/prestasi dihapus, saldo siswa kembali utuh ke Poin Awal)</span>
+                    <span class="badge badge-light border ml-1" id="reset-cnt-poin">…</span>
+                  </label>
+                </div>
+                <div class="form-check mb-0">
+                  <input class="form-check-input reset-kat-cb" type="checkbox" id="reset-cb-audit" value="audit">
+                  <label class="form-check-label small" for="reset-cb-audit">
+                    <b>Log Audit Aktivitas</b> <span class="text-muted">(Opsional — 1 catatan baru tentang reset ini tetap dicatat untuk jejak keamanan)</span>
+                    <span class="badge badge-light border ml-1" id="reset-cnt-audit">…</span>
+                  </label>
+                </div>
+              </div>
+              <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem">
+                <div class="small text-muted" style="font-size:.76rem"><i class="fas fa-exclamation-triangle text-danger mr-1"></i>Tindakan ini permanen (tidak bisa dibatalkan). Memerlukan ketik <code>RESET DATA</code> + PIN Super Admin.</div>
+                <button type="button" class="btn btn-danger font-weight-bold" id="btn-buka-modal-reset"><i class="fas fa-trash-alt mr-1"></i>Reset Data Terpilih…</button>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -1655,6 +1763,28 @@
   </div>
 </div>
 
+<!-- MODAL KONFIRMASI RESET DATA TRANSAKSI (SUPER ADMIN) -->
+<div class="overlay-modal" id="modal-reset-data">
+  <div class="overlay-box" style="max-width:480px;border-top:4px solid #DC2626">
+    <h2 style="color:#B91C1C;margin-bottom:.35rem"><i class="fas fa-exclamation-triangle mr-2"></i>Konfirmasi Reset Data</h2>
+    <p class="small text-muted mb-2">Kategori berikut akan <b>dikosongkan secara permanen</b> (Data Master &amp; Pengaturan tetap 100% aman):</p>
+    <div id="reset-modal-ringkasan" class="border rounded p-2 mb-3 small" style="background:#FEF2F2;border-color:#FECACA !important;color:#7F1D1D"></div>
+    <div class="field">
+      <label for="reset-input-kata">Ketik persis: <code style="font-size:.9rem;color:#B91C1C">RESET DATA</code></label>
+      <input type="text" id="reset-input-kata" autocomplete="off" placeholder="RESET DATA">
+    </div>
+    <div class="field">
+      <label for="reset-input-pin">Masukkan PIN Super Admin Anda</label>
+      <input type="password" id="reset-input-pin" autocomplete="off" placeholder="PIN Super Admin">
+    </div>
+    <div class="alert alert-danger small py-2 mb-2" id="reset-modal-err" style="display:none"></div>
+    <div class="d-flex" style="gap:.5rem;margin-top:.5rem">
+      <button type="button" class="btn btn-danger font-weight-bold flex-fill" id="btn-eksekusi-reset" disabled><i class="fas fa-trash-alt mr-1"></i>Ya, Kosongkan Sekarang</button>
+      <button type="button" class="btn btn-outline-secondary font-weight-bold" id="btn-batal-reset">Batal</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast-wrap" id="toast-wrap"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
@@ -1666,6 +1796,7 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
 <script src="api-config.js"></script>
+<script src="maintenance.js" data-preview-only="true"></script>
 <script src="pwa.js" defer></script>
 <script>
 const GAS_URL = window.BKC_GAS_URL || 'https://script.google.com/macros/s/AKfycbzrtKQLgECnB1PqFm9Tl9QpA79-y7XQFB5G96mfiXPwXupLAyucnqc16kKrYDjEYR1E/exec';
@@ -1697,6 +1828,7 @@ const state = {
   lapGuruHariAktif: 0,
   lapGuruBatasMasuk: '07:00',
   lapGuruJamPulang: '15:00',
+  lapGuruJedaLabel: '30 menit',
   lapSiswaTab: 'rekap',
   lapHariAktif: 0,
   lapSiswaInit: false,
@@ -3108,10 +3240,14 @@ if ($('btn-export-guru')) {
   $('btn-export-guru').addEventListener('click', () => {
     const list = getFilteredGuruList_();
     if (!list.length) { toast('Tidak ada data guru', true); return; }
-    const ws = XLSX.utils.aoa_to_sheet([['id_guru','nama','role','status','uid_rfid','no_hp'], ...list.map(g => [g.id_guru, g.nama, g.role, g.status, g.uid_rfid || '', g.no_hp || ''])]);
-    const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'MasterGuru');
-    XLSX.writeFile(wb, 'Master_Guru_' + todayISO() + '.xlsx');
-    toast('File Excel guru diunduh');
+    const ok = exportSingleSheetXlsx_(
+      'MasterGuru',
+      'Master_Guru_' + todayISO() + '.xlsx',
+      ['id_guru', 'nama', 'role', 'status', 'uid_rfid', 'no_hp'],
+      list.map(g => [g.id_guru, g.nama, g.role, g.status, g.uid_rfid || '', g.no_hp || '']),
+      [0, 4, 5]
+    );
+    if (ok) toast('File Excel guru diunduh');
   });
 }
 function openTambahGuru() {
@@ -3384,12 +3520,15 @@ $('btn-export-saldo-template').addEventListener('click', async () => {
   const rows = saldoRekapCache
     .slice()
     .sort((a, b) => String(a.kelas).localeCompare(String(b.kelas)) || String(a.nama).localeCompare(String(b.nama)))
-    .map(s => [s.nis, s.nama, s.kelas, s.saldo, 'Saldo bawaan buku manual BK']);
-  const ws = XLSX.utils.aoa_to_sheet([['nis', 'nama', 'kelas', 'sisa_poin', 'catatan'], ...rows]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'SaldoAwalSiswa');
-  XLSX.writeFile(wb, 'Template_Saldo_Awal_Siswa_' + todayISO() + '.xlsx');
-  toast('Daftar siswa aktif diunduh! Edit kolom sisa_poin lalu import kembali.');
+    .map(s => [s.nis, s.nama, s.kelas, Number(s.saldo) || 0, 'Saldo bawaan buku manual BK']);
+  const ok = exportSingleSheetXlsx_(
+    'SaldoAwalSiswa',
+    'Template_Saldo_Awal_Siswa_' + todayISO() + '.xlsx',
+    ['nis', 'nama', 'kelas', 'sisa_poin', 'catatan'],
+    rows,
+    [0]
+  );
+  if (ok) toast('Daftar siswa aktif diunduh! Edit kolom sisa_poin lalu import kembali.');
 });
 $('btn-import-saldo').addEventListener('click', () => openImport('saldoAwal'));
 
@@ -4055,6 +4194,8 @@ async function loadLaporan() {
           status_pulang: '-',
           keterangan_absen: String(r.keterangan || '').trim()
         };
+      } else if (['IZIN', 'SAKIT', 'ALPA'].includes(pairMap[key].status_masuk) && !pairMap[key].keterangan_absen && r.keterangan) {
+        pairMap[key].keterangan_absen = String(r.keterangan || '').trim();
       }
     });
     const harian = Object.values(pairMap);
@@ -4239,10 +4380,8 @@ function exportLaporanSiswa() {
         : ((!r.jam_pulang || r.jam_pulang === '-') ? (r.tanggal < todayStr ? 'TIDAK_TAP_PULANG' : 'BELUM_TAP') : r.status_pulang);
       return [formatTanggal(r.tanggal), r.nis, r.nama, r.kelas, r.jam_masuk, stMasuk, r.jam_pulang, stPulang];
     });
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]); const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Log_Harian_Siswa');
-    XLSX.writeFile(wb, `Log_Harian_Siswa_${dari}_sd_${sampai}.xlsx`);
-    toast('File Excel diunduh');
+    const ok = exportSingleSheetXlsx_('Log_Harian_Siswa', `Log_Harian_Siswa_${dari}_sd_${sampai}.xlsx`, headers, rows, [0, 1, 4, 6]);
+    if (ok) toast('File Excel diunduh');
     return;
   }
 
@@ -4250,10 +4389,8 @@ function exportLaporanSiswa() {
   if (!data.length) { toast('Tidak ada data', true); return; }
   const headers = ['NIS', 'Nama', 'Kelas', 'Tepat Waktu', 'Terlambat', 'Izin', 'Sakit', 'Alpa', 'Sholat', 'Saldo Poin', 'Zona', '% Kehadiran'];
   const rows = data.map(r => [r.nis, r.nama, r.kelas, r.tepat, r.telat, r.izin, r.sakit, r.alpa, r.sholat, r.poin, r.zona, r.persenStr]);
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]); const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Laporan_Siswa');
-  XLSX.writeFile(wb, `Laporan_Siswa_${dari}_sd_${sampai}.xlsx`);
-  toast('File Excel diunduh');
+  const ok = exportSingleSheetXlsx_('Laporan_Siswa', `Laporan_Siswa_${dari}_sd_${sampai}.xlsx`, headers, rows, [0, 11]);
+  if (ok) toast('File Excel diunduh');
 }
 
 function printLaporanSiswa() {
@@ -4288,10 +4425,16 @@ function printLaporanSiswa() {
       const todayStr = todayISO();
       const body = isHarian
         ? data.map((r, idx) => {
-            const stPulang = (!r.jam_pulang || r.jam_pulang === '-') ? (r.tanggal < todayStr ? 'Tidak Tap Pulang' : 'Belum Tap') : r.status_pulang;
-            return [idx + 1, formatTanggal(r.tanggal), r.nis, r.nama, r.kelas, r.jam_masuk, r.status_masuk, r.jam_pulang, stPulang];
+            const isKetAbsen = ['IZIN', 'SAKIT', 'ALPA'].includes(r.status_masuk);
+            const stMasuk = isKetAbsen && r.keterangan_absen ? `${r.status_masuk} (${r.keterangan_absen})` : r.status_masuk;
+            const stPulang = isKetAbsen
+              ? '-'
+              : ((!r.jam_pulang || r.jam_pulang === '-')
+                ? (r.tanggal < todayStr ? 'Tidak Tap Pulang' : 'Belum Tap')
+                : ((r.status_pulang === 'PULANG_CEPAT' || r.status_pulang === 'PULANG_AWAL') ? 'Pulang Awal' : r.status_pulang));
+            return [idx + 1, formatTanggal(r.tanggal), asExcelText_(r.nis), r.nama, r.kelas, r.jam_masuk, stMasuk, r.jam_pulang, stPulang];
           })
-        : data.map((r, idx) => [idx + 1, r.nis, r.nama, r.kelas, r.tepat, r.telat, r.izin, r.sakit, r.alpa, r.sholat, r.poin, r.zona, r.persenStr]);
+        : data.map((r, idx) => [idx + 1, asExcelText_(r.nis), r.nama, r.kelas, r.tepat, r.telat, r.izin, r.sakit, r.alpa, r.sholat, r.poin, r.zona, r.persenStr]);
 
       doc.autoTable({
         head: headers,
@@ -4313,14 +4456,9 @@ function printLaporanSiswa() {
               10: { halign: 'center', cellWidth: 13 },
               11: { halign: 'center', cellWidth: 16 },
               12: { halign: 'center', cellWidth: 16 }
-            },
-        didDrawPage: (d) => {
-          const pageCount = doc.internal.getNumberOfPages();
-          doc.setFontSize(8);
-          doc.setTextColor(100, 116, 139);
-          doc.text(`Halaman ${d.pageNumber} dari ${pageCount}`, doc.internal.pageSize.getWidth() - 14, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
-        }
+            }
       });
+      stampPdfPageNumbers_(doc);
 
       doc.save(`${isHarian ? 'Log_Harian_Siswa' : 'Laporan_Siswa'}_${dari}_sd_${sampai}.pdf`);
       toast('File PDF diunduh');
@@ -4435,7 +4573,8 @@ async function loadLaporanGuru() {
     const mPulangAturan = parseMenitJam_(jamPulangAturan);
 
     state.lapGuruBatasMasuk = batasJamStr;
-    state.lapGuruJamPulang = jamPulangAturan;
+    state.lapGuruJamPulang = formatRingkasanJamPulang_(setting);
+    state.lapGuruJedaLabel = formatJedaLabel_(getJedaPulangMenit_(setting, 'GURU'));
 
     const guruMaster = (resGuru.ok && Array.isArray(resGuru.data))
       ? resGuru.data.filter(g => isAktifStatus_(g.status))
@@ -4656,7 +4795,7 @@ function updateSummaryLaporanGuru_() {
   $('lap-guru-sum-ketepatan').textContent = `${totTepat} / ${totTelat}`;
   $('lap-guru-sum-belum').textContent = `${belum.length} belum absen (${formatTanggal($('lap-guru-sampai').value)})`;
   $('lap-guru-sum-pulang').textContent = `${totLengkap} / ${totBelumPulang}`;
-  $('lap-guru-sum-cepat').textContent = `Pulang cepat: ${totPulangCepat} · min. 2 jam kerja`;
+  $('lap-guru-sum-cepat').textContent = `Pulang cepat: ${totPulangCepat} · jeda min. ${state.lapGuruJedaLabel}`;
   $('lap-guru-sum-jam').textContent = `${Math.floor(avgMenit / 60)}j ${avgMenit % 60}m`;
   $('lap-guru-sum-aturan').textContent = `Batas masuk: ${state.lapGuruBatasMasuk} · Pulang: ${state.lapGuruJamPulang}`;
 }
@@ -4695,7 +4834,7 @@ function renderLaporanGuru() {
         <td>${badgePulang}</td>
       </tr>`;
     }).join('');
-    $('lap-guru-footer-info').textContent = `Menampilkan ${data.length} log harian guru (aturan pulang: minimal 2 jam setelah tap masuk).`;
+    $('lap-guru-footer-info').textContent = `Menampilkan ${data.length} log harian guru (aturan pulang: minimal ${state.lapGuruJedaLabel} setelah tap masuk).`;
     return;
   }
 
@@ -4766,7 +4905,6 @@ function renderLaporanGuru() {
 function exportLaporanGuru() {
   const dari = $('lap-guru-dari').value;
   const sampai = $('lap-guru-sampai').value;
-  const wb = XLSX.utils.book_new();
 
   if (state.lapGuruTab === 'harian') {
     const data = getFilteredGuruHarian_();
@@ -4777,10 +4915,8 @@ function exportLaporanGuru() {
       const stP = r.status_pulang === 'BELUM_TAP' ? (r.tanggal < todayStr ? 'TIDAK_TAP_PULANG' : 'BELUM_TAP') : r.status_pulang;
       return [formatTanggal(r.tanggal), r.id_guru, r.nama_guru, r.jam_masuk, r.ketepatan, r.telat_menit, r.jam_pulang, r.total_jam, stP];
     });
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    XLSX.utils.book_append_sheet(wb, ws, 'Log_Harian_Guru');
-    XLSX.writeFile(wb, `Log_Harian_Guru_${dari}_sd_${sampai}.xlsx`);
-    toast('File Excel diunduh');
+    const ok = exportSingleSheetXlsx_('Log_Harian_Guru', `Log_Harian_Guru_${dari}_sd_${sampai}.xlsx`, headers, rows, [0, 1, 3, 6]);
+    if (ok) toast('File Excel diunduh');
     return;
   }
 
@@ -4789,10 +4925,8 @@ function exportLaporanGuru() {
     if (!data.length) { toast('Tidak ada data', true); return; }
     const headers = ['ID Guru', 'Nama Guru', 'Role', 'No HP', 'Tanggal Dicek', 'Status'];
     const rows = data.map(r => [r.id_guru, r.nama_guru, r.role, r.no_hp, formatTanggal(r.tanggal_cek), 'Belum Tap Masuk']);
-    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-    XLSX.utils.book_append_sheet(wb, ws, 'Guru_Belum_Absen');
-    XLSX.writeFile(wb, `Guru_Belum_Absen_${sampai}.xlsx`);
-    toast('File Excel diunduh');
+    const ok = exportSingleSheetXlsx_('Guru_Belum_Absen', `Guru_Belum_Absen_${sampai}.xlsx`, headers, rows, [0, 3, 4]);
+    if (ok) toast('File Excel diunduh');
     return;
   }
 
@@ -4800,10 +4934,8 @@ function exportLaporanGuru() {
   if (!data.length) { toast('Tidak ada data', true); return; }
   const headers = ['ID Guru', 'Nama Guru', 'Role', 'Hari Hadir', 'Tepat Waktu', 'Terlambat', 'Pulang Cepat', 'Belum Tap Pulang', 'Total Jam Kerja', '% Kehadiran'];
   const rows = data.map(r => [r.id_guru, r.nama_guru, r.role, r.hadir, r.tepat, r.telat, r.pulang_cepat || 0, r.belum_pulang, r.total_jam_str, r.persenStr]);
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
-  XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Evaluasi_Guru');
-  XLSX.writeFile(wb, `Rekap_Evaluasi_Guru_${dari}_sd_${sampai}.xlsx`);
-  toast('File Excel diunduh');
+  const ok = exportSingleSheetXlsx_('Rekap_Evaluasi_Guru', `Rekap_Evaluasi_Guru_${dari}_sd_${sampai}.xlsx`, headers, rows, [0, 9]);
+  if (ok) toast('File Excel diunduh');
 }
 
 function printLaporanGuru() {
@@ -4839,7 +4971,7 @@ function printLaporanGuru() {
         const todayStr = todayISO();
         headers = [['No', 'Tanggal', 'ID Guru', 'Nama Guru', 'Masuk', 'Ketepatan', 'Pulang', 'Total Jam', 'Status Pulang']];
         body = data.map((r, idx) => [
-          idx + 1, formatTanggal(r.tanggal), r.id_guru, r.nama_guru, r.jam_masuk,
+          idx + 1, formatTanggal(r.tanggal), asExcelText_(r.id_guru), r.nama_guru, r.jam_masuk,
           r.ketepatan === 'TERLAMBAT' ? `Telat +${r.telat_menit}m` : (r.ketepatan === 'TEPAT_WAKTU' ? 'Tepat' : '-'),
           r.jam_pulang, r.total_jam,
           r.status_pulang === 'BELUM_TAP' ? (r.tanggal < todayStr ? 'Tidak Tap Pulang' : 'Belum Tap') : (r.status_pulang === 'PULANG_CEPAT' ? 'Pulang Cepat' : 'Lengkap')
@@ -4847,11 +4979,11 @@ function printLaporanGuru() {
         colStyles = { 0: { halign: 'center', cellWidth: 9 }, 4: { halign: 'center' }, 6: { halign: 'center' } };
       } else if (isBelum) {
         headers = [['No', 'ID Guru', 'Nama Guru', 'Role', 'No HP', 'Status']];
-        body = data.map((r, idx) => [idx + 1, r.id_guru, r.nama_guru, r.role, r.no_hp, 'Belum Tap Masuk']);
+        body = data.map((r, idx) => [idx + 1, asExcelText_(r.id_guru), r.nama_guru, r.role, asExcelText_(r.no_hp), 'Belum Tap Masuk']);
         colStyles = { 0: { halign: 'center', cellWidth: 9 } };
       } else {
         headers = [['No', 'ID Guru', 'Nama Guru', 'Role', 'Hadir', 'Tepat', 'Telat', 'Plg Cepat', 'Blm Pulang', 'Total Jam Kerja', '% Hadir']];
-        body = data.map((r, idx) => [idx + 1, r.id_guru, r.nama_guru, r.role, r.hadir, r.tepat, r.telat, r.pulang_cepat || 0, r.belum_pulang, r.total_jam_str, r.persenStr]);
+        body = data.map((r, idx) => [idx + 1, asExcelText_(r.id_guru), r.nama_guru, r.role, r.hadir, r.tepat, r.telat, r.pulang_cepat || 0, r.belum_pulang, r.total_jam_str, r.persenStr]);
         colStyles = {
           0: { halign: 'center', cellWidth: 9 },
           4: { halign: 'center', cellWidth: 13 },
@@ -4870,14 +5002,9 @@ function printLaporanGuru() {
         styles: { fontSize: 8.5, cellPadding: 2.3, lineColor: [226, 232, 240], lineWidth: 0.2 },
         headStyles: { fillColor: [30, 58, 138], textColor: [255, 255, 255], fontStyle: 'bold' },
         alternateRowStyles: { fillColor: [248, 250, 255] },
-        columnStyles: colStyles,
-        didDrawPage: (d) => {
-          const pageCount = doc.internal.getNumberOfPages();
-          doc.setFontSize(8);
-          doc.setTextColor(100, 116, 139);
-          doc.text(`Halaman ${d.pageNumber} dari ${pageCount}`, doc.internal.pageSize.getWidth() - 14, doc.internal.pageSize.getHeight() - 8, { align: 'right' });
-        }
+        columnStyles: colStyles
       });
+      stampPdfPageNumbers_(doc);
 
       const fileName = tab === 'harian' ? `Log_Harian_Guru_${dari}_sd_${sampai}.pdf` : (isBelum ? `Guru_Belum_Absen_${sampai}.pdf` : `Rekap_Evaluasi_Guru_${dari}_sd_${sampai}.pdf`);
       doc.save(fileName);
@@ -4986,6 +5113,108 @@ function getJamPulangHari_(setting, tglStr) {
   return bersihkanJam_(s.jam_pulang, '15:00');
 }
 
+function getJedaPulangMenit_(setting, tipe) {
+  const s = setting || {};
+  const isGuru = String(tipe || '').toUpperCase() === 'GURU';
+  const def = isGuru ? 30 : 120;
+  const raw = isGuru ? s.jeda_pulang_guru_menit : s.jeda_pulang_siswa_menit;
+  const val = parseInt(String(raw === undefined || raw === null ? '' : raw).trim(), 10);
+  if (isNaN(val) || val <= 0) return def;
+  return Math.max(isGuru ? 1 : 15, Math.min(480, val));
+}
+
+function formatJedaLabel_(menit) {
+  const m = Math.max(1, Math.round(Number(menit) || 0));
+  if (m < 60) return m + ' menit';
+  const j = Math.floor(m / 60);
+  const s = m % 60;
+  return s === 0 ? (j + ' jam') : (j + ' jam ' + s + ' menit');
+}
+
+function formatRingkasanJamPulang_(setting) {
+  const s = setting || {};
+  const def = bersihkanJam_(s.jam_pulang, '15:00');
+  const shortLabels = [
+    { key: 'senin', lbl: 'Sen' },
+    { key: 'selasa', lbl: 'Sel' },
+    { key: 'rabu', lbl: 'Rab' },
+    { key: 'kamis', lbl: 'Kam' },
+    { key: 'jumat', lbl: 'Jum' },
+    { key: 'sabtu', lbl: 'Sab' }
+  ];
+  const custom = [];
+  shortLabels.forEach(h => {
+    const raw = s['jam_pulang_' + h.key];
+    if (raw !== undefined && raw !== null && String(raw).trim() !== '') {
+      const jam = bersihkanJam_(raw, '');
+      if (/^\d{2}:\d{2}$/.test(jam) && jam !== def) custom.push(`${h.lbl} ${jam}`);
+    }
+  });
+  return custom.length ? `${def} (${custom.join(', ')})` : def;
+}
+
+function asExcelText_(v) {
+  if (v === undefined || v === null) return '';
+  return String(v);
+}
+
+function buildFormattedSheet_(headers, rows, textColIndices) {
+  const textSet = new Set(textColIndices || []);
+  const aoa = [
+    headers,
+    ...rows.map(r => r.map((v, idx) => textSet.has(idx) ? asExcelText_(v) : (v === undefined || v === null ? '' : v)))
+  ];
+  const ws = XLSX.utils.aoa_to_sheet(aoa);
+  if (textSet.size > 0 && ws['!ref']) {
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = 1; R <= range.e.r; R++) {
+      textSet.forEach(C => {
+        const addr = XLSX.utils.encode_cell({ r: R, c: C });
+        if (ws[addr]) {
+          ws[addr].t = 's';
+          ws[addr].v = asExcelText_(ws[addr].v);
+          ws[addr].z = '@';
+        }
+      });
+    }
+  }
+  ws['!cols'] = headers.map((h, cIdx) => {
+    let maxLen = String(h || '').length;
+    for (let i = 0; i < rows.length; i++) {
+      const cell = rows[i][cIdx];
+      const len = String(cell === undefined || cell === null ? '' : cell).length;
+      if (len > maxLen) maxLen = len;
+    }
+    return { wch: Math.max(8, Math.min(44, maxLen + 3)) };
+  });
+  return ws;
+}
+
+function exportSingleSheetXlsx_(sheetName, fileName, headers, rows, textColIndices) {
+  if (typeof XLSX === 'undefined') {
+    toast('Library Excel belum termuat. Muat ulang halaman lalu coba lagi.', true);
+    return false;
+  }
+  const ws = buildFormattedSheet_(headers, rows, textColIndices);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+  XLSX.writeFile(wb, fileName);
+  return true;
+}
+
+function stampPdfPageNumbers_(doc) {
+  const totalPages = doc.internal.getNumberOfPages();
+  const pageW = doc.internal.pageSize.getWidth();
+  const pageH = doc.internal.pageSize.getHeight();
+  for (let p = 1; p <= totalPages; p++) {
+    doc.setPage(p);
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(8);
+    doc.setTextColor(100, 116, 139);
+    doc.text(`Halaman ${p} dari ${totalPages}`, pageW - 14, pageH - 8, { align: 'right' });
+  }
+}
+
 const HARI_PULANG_KEYS_ = [
   { key: 'senin', label: 'Senin', id: 'set-jam-pulang-senin' },
   { key: 'selasa', label: 'Selasa', id: 'set-jam-pulang-selasa' },
@@ -5045,7 +5274,190 @@ async function loadPengaturan() {
     if ($('set-tg-validasi')) $('set-tg-validasi').checked = String(s.tg_validasi_aktif || 'YA').toUpperCase() === 'YA';
     if ($('set-tg-validator-ids')) $('set-tg-validator-ids').value = s.tg_validator_ids || '';
     updateTgUiState_();
+
+    // Panel khusus SUPER_ADMIN: Maintenance & Reset Data Transaksi
+    const isSA = isSuperAdmin_(state.role);
+    if ($('superadmin-ops-wrap')) $('superadmin-ops-wrap').style.display = isSA ? 'block' : 'none';
+    if (isSA) {
+      if ($('set-maint-mode')) $('set-maint-mode').value = String(s.maintenance_mode || 'TIDAK').trim().toUpperCase() === 'YA' ? 'YA' : 'TIDAK';
+      if ($('set-maint-judul')) $('set-maint-judul').value = s.maintenance_judul || 'SYSTEM UPDATE';
+      if ($('set-maint-estimasi')) $('set-maint-estimasi').value = s.maintenance_estimasi || '';
+      if ($('set-maint-pesan')) $('set-maint-pesan').value = s.maintenance_pesan || 'Sistem BKCSiplin sedang dalam pembaruan rutin agar layanan lebih cepat dan stabil. Mohon tunggu sebentar lalu coba kembali.';
+      updateMaintBadgeUi_();
+      loadRingkasanResetData_();
+    }
   } catch (e) {}
+}
+
+function updateMaintBadgeUi_() {
+  const badge = $('maint-status-badge');
+  const sel = $('set-maint-mode');
+  if (!badge || !sel) return;
+  const isOn = sel.value === 'YA';
+  badge.className = isOn ? 'badge badge-danger' : 'badge badge-success';
+  badge.textContent = isOn ? 'MAINTENANCE AKTIF' : 'ONLINE · Normal';
+}
+if ($('set-maint-mode')) $('set-maint-mode').addEventListener('change', updateMaintBadgeUi_);
+
+if ($('btn-maint-preview')) {
+  $('btn-maint-preview').addEventListener('click', () => {
+    if (!window.BKCMaintenance) { toast('Modul pratinjau belum termuat.', true); return; }
+    window.BKCMaintenance.preview({
+      judul: ($('set-maint-judul') ? $('set-maint-judul').value.trim() : '') || 'SYSTEM UPDATE',
+      pesan: ($('set-maint-pesan') ? $('set-maint-pesan').value.trim() : '') || 'Sistem BKCSiplin sedang dalam pembaruan rutin agar layanan lebih cepat dan stabil.',
+      estimasi: $('set-maint-estimasi') ? $('set-maint-estimasi').value.trim() : '',
+      sekolah: ($('set-nama-sekolah') ? $('set-nama-sekolah').value.trim() : '') || 'SMK Bhakti Kencana Ciawi'
+    });
+  });
+}
+
+if ($('btn-maint-simpan')) {
+  $('btn-maint-simpan').addEventListener('click', async () => {
+    const mode = $('set-maint-mode') ? $('set-maint-mode').value : 'TIDAK';
+    if (mode === 'YA') {
+      const ok = await askConfirm(
+        'Aktifkan Mode Pemeliharaan?',
+        'Seluruh portal pengguna (Beranda, Gerbang, Sholat, Disiplin, Orang Tua) akan menampilkan layar System Update hingga Anda mematikannya kembali. Portal Admin tetap bisa diakses.',
+        'Ya, Aktifkan',
+        'btn-primary'
+      );
+      if (!ok) return;
+    }
+    const btn = $('btn-maint-simpan');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Menerapkan…';
+    try {
+      const res = await apiCall('simpanMaintenance', {
+        maintenance_mode: mode,
+        maintenance_judul: ($('set-maint-judul') ? $('set-maint-judul').value.trim() : '') || 'SYSTEM UPDATE',
+        maintenance_pesan: ($('set-maint-pesan') ? $('set-maint-pesan').value.trim() : '') || 'Sistem BKCSiplin sedang dalam pembaruan rutin.',
+        maintenance_estimasi: $('set-maint-estimasi') ? $('set-maint-estimasi').value.trim() : ''
+      }, true);
+      if (!res.ok) { toast(res.message || 'Gagal menyimpan Mode Pemeliharaan', true); return; }
+      updateMaintBadgeUi_();
+      toast(res.message || 'Mode Pemeliharaan diperbarui.');
+    } catch (err) {
+      toast(err.message || 'Gagal menghubungi server', true);
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = orig;
+    }
+  });
+}
+
+let resetRingkasanCache_ = {};
+async function loadRingkasanResetData_() {
+  if (!isSuperAdmin_(state.role)) return;
+  const keys = ['absensi_siswa', 'absensi_guru', 'sholat', 'poin', 'audit'];
+  keys.forEach(k => {
+    const el = $('reset-cnt-' + k);
+    if (el) el.textContent = '…';
+  });
+  try {
+    const res = await apiCall('getRingkasanResetData', {}, false);
+    if (!res.ok || !res.data) {
+      keys.forEach(k => { const el = $('reset-cnt-' + k); if (el) el.textContent = '—'; });
+      return;
+    }
+    resetRingkasanCache_ = res.data;
+    keys.forEach(k => {
+      const el = $('reset-cnt-' + k);
+      const item = res.data[k];
+      if (el && item) {
+        const j = Number(item.jumlah) || 0;
+        el.textContent = j.toLocaleString('id-ID') + ' baris';
+        el.className = j > 0 ? 'badge badge-warning ml-1' : 'badge badge-light border ml-1';
+      }
+    });
+  } catch (_) {
+    keys.forEach(k => { const el = $('reset-cnt-' + k); if (el) el.textContent = '—'; });
+  }
+}
+
+if ($('btn-reset-refresh')) $('btn-reset-refresh').addEventListener('click', loadRingkasanResetData_);
+if ($('btn-reset-pilih-semua')) {
+  $('btn-reset-pilih-semua').addEventListener('click', () => {
+    document.querySelectorAll('.reset-kat-cb').forEach(cb => { cb.checked = (cb.value !== 'audit'); });
+  });
+}
+if ($('btn-reset-batal-semua')) {
+  $('btn-reset-batal-semua').addEventListener('click', () => {
+    document.querySelectorAll('.reset-kat-cb').forEach(cb => { cb.checked = false; });
+  });
+}
+
+function updateTombolEksekusiReset_() {
+  const kata = ($('reset-input-kata') ? $('reset-input-kata').value : '').trim().toUpperCase();
+  const pin = ($('reset-input-pin') ? $('reset-input-pin').value : '').trim();
+  if ($('btn-eksekusi-reset')) $('btn-eksekusi-reset').disabled = !(kata === 'RESET DATA' && pin.length > 0);
+}
+if ($('reset-input-kata')) $('reset-input-kata').addEventListener('input', updateTombolEksekusiReset_);
+if ($('reset-input-pin')) $('reset-input-pin').addEventListener('input', updateTombolEksekusiReset_);
+
+if ($('btn-buka-modal-reset')) {
+  $('btn-buka-modal-reset').addEventListener('click', () => {
+    const dipilih = Array.from(document.querySelectorAll('.reset-kat-cb:checked')).map(cb => cb.value);
+    if (!dipilih.length) {
+      toast('Centang minimal 1 kategori data yang ingin dibersihkan.', true);
+      return;
+    }
+    const labels = {
+      absensi_siswa: 'Absensi Siswa (Gerbang, Rekap, Izin/Sakit/Alpa)',
+      absensi_guru: 'Absensi Guru (Log & Rekap Guru)',
+      sholat: 'Presensi Sholat & Udzur Syar\'i',
+      poin: 'Poin BK & Kedisiplinan (Saldo kembali ke Poin Awal)',
+      audit: 'Log Audit Aktivitas'
+    };
+    $('reset-modal-ringkasan').innerHTML = '<ul class="mb-0 pl-3">' + dipilih.map(k => {
+      const cnt = resetRingkasanCache_[k] ? ` (<b>${Number(resetRingkasanCache_[k].jumlah || 0).toLocaleString('id-ID')} baris</b>)` : '';
+      return `<li>${escapeHtml(labels[k] || k)}${cnt}</li>`;
+    }).join('') + '</ul>';
+    $('reset-input-kata').value = '';
+    $('reset-input-pin').value = '';
+    $('reset-modal-err').style.display = 'none';
+    updateTombolEksekusiReset_();
+    $('modal-reset-data').classList.add('show');
+    setTimeout(() => $('reset-input-kata').focus(), 100);
+  });
+}
+
+if ($('btn-batal-reset')) {
+  $('btn-batal-reset').addEventListener('click', () => $('modal-reset-data').classList.remove('show'));
+}
+
+if ($('btn-eksekusi-reset')) {
+  $('btn-eksekusi-reset').addEventListener('click', async () => {
+    const dipilih = Array.from(document.querySelectorAll('.reset-kat-cb:checked')).map(cb => cb.value);
+    const konfirmasi = ($('reset-input-kata').value || '').trim();
+    const pin = ($('reset-input-pin').value || '').trim();
+    const errBox = $('reset-modal-err');
+    errBox.style.display = 'none';
+    if (!dipilih.length) { errBox.textContent = 'Tidak ada kategori yang dipilih.'; errBox.style.display = 'block'; return; }
+
+    const btn = $('btn-eksekusi-reset');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Membersihkan…';
+    try {
+      const res = await apiCall('resetDataTransaksi', { kategori: dipilih, konfirmasi, pin }, true);
+      if (!res.ok) {
+        errBox.textContent = res.message || 'Reset gagal.';
+        errBox.style.display = 'block';
+        return;
+      }
+      $('modal-reset-data').classList.remove('show');
+      document.querySelectorAll('.reset-kat-cb').forEach(cb => { cb.checked = false; });
+      toast(res.message + ' Jangan lupa klik Tarik Data di perangkat Gerbang.');
+      loadRingkasanResetData_();
+    } catch (err) {
+      errBox.textContent = err.message || 'Gagal menghubungi server.';
+      errBox.style.display = 'block';
+    } finally {
+      btn.innerHTML = orig;
+      updateTombolEksekusiReset_();
+    }
+  });
 }
 $('btn-simpan-pengaturan').addEventListener('click', async () => {
   const jm = $('set-jam-masuk').value;
@@ -5545,25 +5957,34 @@ $('btn-download-template').addEventListener('click', () => {
       ['PR-91','PRESTASI','Juara lomba tingkat kabupaten (contoh)','20','PRESTASI','YA']
     ];
   }
-  const ws = XLSX.utils.aoa_to_sheet([headers, ...example]);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'Template_' + mode);
-  XLSX.writeFile(wb, `Template_Import_${mode}_${todayISO()}.xlsx`);
-  toast('Template diunduh. Hapus 3 baris contoh sebelum upload.');
+  const textCols = mode === 'siswa' ? [0, 5] : (mode === 'guru' ? [0, 2, 5] : (mode === 'saldoAwal' ? [0] : [0]));
+  const ok = exportSingleSheetXlsx_('Template_' + mode, `Template_Import_${mode}_${todayISO()}.xlsx`, headers, example, textCols);
+  if (ok) toast('Template diunduh. Hapus 3 baris contoh sebelum upload.');
 });
 
 // ============ EXPORT ============
 $('btn-export-siswa').addEventListener('click', () => {
-  if (!state.siswaList.length) { toast('Tidak ada data', true); return; }
-  const ws = XLSX.utils.aoa_to_sheet([['nis','nama','kelas','jk','status','uid_rfid','catatan'], ...state.siswaList.map(s => [s.nis, s.nama, s.kelas, s.jk, s.status, s.uid_rfid, s.catatan])]);
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'Siswa');
-  XLSX.writeFile(wb, 'Master_Siswa_' + todayISO() + '.xlsx'); toast('File Excel diunduh');
+  const list = getFilteredSiswaList_();
+  if (!list.length) { toast('Tidak ada data', true); return; }
+  const ok = exportSingleSheetXlsx_(
+    'Siswa',
+    'Master_Siswa_' + todayISO() + '.xlsx',
+    ['nis', 'nama', 'kelas', 'jk', 'status', 'uid_rfid', 'catatan'],
+    list.map(s => [s.nis, s.nama, s.kelas, s.jk, s.status, s.uid_rfid || '', s.catatan || '']),
+    [0, 5]
+  );
+  if (ok) toast('File Excel diunduh');
 });
 $('btn-export-tatib').addEventListener('click', () => {
   if (!state.tatibList.length) { toast('Tidak ada data', true); return; }
-  const ws = XLSX.utils.aoa_to_sheet([['kode','kategori','deskripsi','poin','jenis','aktif'], ...state.tatibList.map(t => [t.kode, t.kategori, t.deskripsi, t.poin, t.jenis, t.aktif])]);
-  const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, 'TataTertib');
-  XLSX.writeFile(wb, 'Master_TataTertib_' + todayISO() + '.xlsx'); toast('File Excel diunduh');
+  const ok = exportSingleSheetXlsx_(
+    'TataTertib',
+    'Master_TataTertib_' + todayISO() + '.xlsx',
+    ['kode', 'kategori', 'deskripsi', 'poin', 'jenis', 'aktif'],
+    state.tatibList.map(t => [t.kode, t.kategori, t.deskripsi, Number(t.poin) || 0, t.jenis, t.aktif]),
+    [0]
+  );
+  if (ok) toast('File Excel diunduh');
 });
 
 // ============ RAPORT SISWA ============
@@ -5781,9 +6202,13 @@ function cetakRaportSekarang() {
     .raport-header .kop-kiri { display: flex; align-items: center; gap: 1rem; }
     .raport-header .kop-kanan { text-align: right; }
     .raport-identitas { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem 1rem; font-size: .85rem; margin-bottom: 1rem; }
+    .raport-identitas b { color: #0A1533; }
+    .raport-identitas span { color: #475569; }
+    .raport-section-title { font-size: .78rem; font-weight: 800; color: #1E3A8A; text-transform: uppercase; letter-spacing: .08em; margin: 1rem 0 .5rem; padding-bottom: .3rem; border-bottom: 1px solid #E5EEFF; }
     .raport-table { width: 100%; border-collapse: collapse; font-size: .82rem; margin-bottom: .5rem; }
-    .raport-table th { background: #F8FAFF; padding: .5rem; text-align: left; border-bottom: 1px solid #E5EEFF; }
+    .raport-table th { background: #F8FAFF; padding: .5rem; text-align: left; font-weight: 800; color: #475569; border-bottom: 1px solid #E5EEFF; font-size: .72rem; text-transform: uppercase; }
     .raport-table td { padding: .5rem; border-bottom: 1px solid #EEF3FB; }
+    .raport-table tfoot td { background: #F8FAFF; font-weight: 800; border-top: 1px solid #CBD5E1; }
     .raport-zona { display: inline-block; padding: .4rem 1rem; border-radius: 8px; font-weight: 800; }
     .raport-zona.hijau{background:#D1FAE5;color:#047857}
     .raport-zona.kuning{background:#FEF3C7;color:#92400E}

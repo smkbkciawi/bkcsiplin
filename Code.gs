@@ -152,7 +152,11 @@ function handleRequest_(e) {
     else if (action === 'getDaftarKelas') result = getDaftarKelas_(token);
     else if (action === 'getKartuKelas') result = getKartuKelas_(token, payload);
     else if (action === 'getPengaturan') result = getPengaturan_(token);
+    else if (action === 'getMaintenanceStatus') result = getMaintenanceStatus_();
     else if (action === 'simpanPengaturan') result = simpanPengaturan_(token, payload);
+    else if (action === 'simpanMaintenance') result = simpanMaintenance_(token, payload);
+    else if (action === 'getRingkasanResetData') result = getRingkasanResetData_(token);
+    else if (action === 'resetDataTransaksi') result = resetDataTransaksi_(token, payload);
     else if (action === 'simpanPengaturanTerlambat') result = simpanPengaturanTerlambat_(token, payload);
     else if (action === 'tesTelegram') result = tesTelegram_(token, payload);
     else if (action === 'deteksiChatIdTelegram') result = deteksiChatIdTelegram_(token, payload);
@@ -338,6 +342,11 @@ function nowStr_() { return Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd HH:
 function isAdminRole_(roleStr) {
   const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim());
   return ['SUPER_ADMIN', 'KEPSEK', 'GURU_BK', 'WAKA_KESISWAAN'].some(r => arr.includes(r));
+}
+
+function isSuperAdminRole_(roleStr) {
+  const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim());
+  return arr.includes('SUPER_ADMIN');
 }
 
 function isOsisOnly_(roleStr) {
@@ -2746,6 +2755,208 @@ function simpanPengaturan_(token, p) {
     }
     return { ok: true, message: 'Disimpan.' };
   } catch (e) { return { ok: false, message: e.message }; }
+}
+
+function getMaintenanceStatus_() {
+  try {
+    const res = getPengaturan_(null);
+    const s = (res && res.ok && res.data) ? res.data : {};
+    const aktif = String(s.maintenance_mode || 'TIDAK').trim().toUpperCase() === 'YA';
+    return {
+      ok: true,
+      data: {
+        aktif: aktif,
+        judul: String(s.maintenance_judul || 'SYSTEM UPDATE').trim() || 'SYSTEM UPDATE',
+        pesan: String(s.maintenance_pesan || 'Sistem BKCSiplin sedang dalam pemeliharaan untuk peningkatan layanan. Mohon tunggu sebentar lalu coba lagi.').trim(),
+        estimasi: String(s.maintenance_estimasi || '').trim(),
+        sekolah: String(s.nama_sekolah || 'SMK Bhakti Kencana Ciawi').trim()
+      }
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function simpanMaintenance_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!isSuperAdminRole_(sesi.role)) {
+      return { ok: false, message: 'Hanya SUPER_ADMIN yang berhak mengubah Mode Pemeliharaan.' };
+    }
+    const mode = String((p && p.maintenance_mode) || 'TIDAK').trim().toUpperCase() === 'YA' ? 'YA' : 'TIDAK';
+    const judul = String((p && p.maintenance_judul) || 'SYSTEM UPDATE').trim().slice(0, 80) || 'SYSTEM UPDATE';
+    const pesan = String((p && p.maintenance_pesan) || 'Sistem BKCSiplin sedang dalam pemeliharaan rutin. Mohon tunggu sebentar lalu coba kembali.').trim().slice(0, 500);
+    const estimasi = String((p && p.maintenance_estimasi) || '').trim().slice(0, 120);
+
+    const res = simpanPengaturan_(token, {
+      maintenance_mode: mode,
+      maintenance_judul: judul,
+      maintenance_pesan: pesan,
+      maintenance_estimasi: estimasi
+    });
+    if (!res.ok) return res;
+
+    catatAudit_({
+      id_guru: sesi.id_guru,
+      nama_guru: sesi.nama,
+      aksi: mode === 'YA' ? 'MAINTENANCE_ON' : 'MAINTENANCE_OFF',
+      modul: 'admin',
+      detail: 'Mode Maintenance ' + (mode === 'YA' ? 'DIAKTIFKAN' : 'DIMATIKAN') + (estimasi ? ' (Estimasi: ' + estimasi + ')' : '')
+    });
+
+    return {
+      ok: true,
+      message: mode === 'YA'
+        ? 'Mode Pemeliharaan (System Update) AKTIF di seluruh portal pengguna.'
+        : 'Mode Pemeliharaan DIMATIKAN. Seluruh portal kembali online.',
+      data: { aktif: mode === 'YA', judul: judul, pesan: pesan, estimasi: estimasi }
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+const RESET_KATEGORI_MAP_ = {
+  absensi_siswa: {
+    label: 'Absensi Siswa (Gerbang, Rekap Harian, Izin/Sakit/Alpa)',
+    sheets: [SHEET.GERBANG, SHEET.REKAP_SISWA, SHEET.KETERANGAN]
+  },
+  absensi_guru: {
+    label: 'Absensi Guru (Log & Rekap Kehadiran Guru)',
+    sheets: [SHEET.GURU_HADIR, SHEET.REKAP_GURU]
+  },
+  sholat: {
+    label: 'Presensi Sholat & Udzur Syar\'i',
+    sheets: [SHEET.SHOLAT, SHEET.UDZUR]
+  },
+  poin: {
+    label: 'Poin BK & Kedisiplinan (Saldo kembali ke Poin Awal)',
+    sheets: [SHEET.POIN]
+  },
+  audit: {
+    label: 'Log Audit Aktivitas',
+    sheets: [SHEET.AUDIT]
+  }
+};
+
+function hitungBarisDataSheet_(ss, sheetName) {
+  const sh = ss.getSheetByName(sheetName);
+  if (!sh) return 0;
+  const lastRow = sh.getLastRow();
+  if (lastRow <= 1) return 0;
+  const vals = sh.getRange(2, 1, lastRow - 1, Math.max(1, sh.getLastColumn())).getValues();
+  let count = 0;
+  for (let i = 0; i < vals.length; i++) {
+    if (vals[i].some(c => c !== '' && c !== null && c !== undefined)) count++;
+  }
+  return count;
+}
+
+function kosongkanSheetTransaksi_(ss, sheetName) {
+  const sh = ss.getSheetByName(sheetName);
+  if (!sh) return 0;
+  const count = hitungBarisDataSheet_(ss, sheetName);
+  const lastRow = sh.getLastRow();
+  if (lastRow <= 1) return 0;
+  const lastCol = Math.max(1, sh.getLastColumn());
+  sh.getRange(2, 1, lastRow - 1, lastCol).clearContent();
+  if (lastRow > 2) {
+    try {
+      sh.deleteRows(3, lastRow - 2);
+    } catch (_) {}
+  }
+  ensureHeaders_(sh, sheetName);
+  return count;
+}
+
+function getRingkasanResetData_(token) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!isSuperAdminRole_(sesi.role)) {
+      return { ok: false, message: 'Hanya SUPER_ADMIN yang berhak mengakses fitur Reset Data.' };
+    }
+    const ss = getSS_();
+    const ringkasan = {};
+    Object.keys(RESET_KATEGORI_MAP_).forEach(k => {
+      const cfg = RESET_KATEGORI_MAP_[k];
+      let total = 0;
+      cfg.sheets.forEach(sName => { total += hitungBarisDataSheet_(ss, sName); });
+      ringkasan[k] = { label: cfg.label, jumlah: total };
+    });
+    return { ok: true, data: ringkasan };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function resetDataTransaksi_(token, p) {
+  let lock = null;
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!isSuperAdminRole_(sesi.role)) {
+      return { ok: false, message: 'Akses ditolak. Hanya SUPER_ADMIN yang dapat mereset data transaksi.' };
+    }
+    const konfirmasi = String((p && p.konfirmasi) || '').trim().toUpperCase();
+    if (konfirmasi !== 'RESET DATA') {
+      return { ok: false, message: 'Kata konfirmasi salah. Ketik persis: RESET DATA' };
+    }
+    const pin = String((p && p.pin) || '').trim();
+    if (!pin) return { ok: false, message: 'PIN Super Admin wajib diisi.' };
+
+    const guru = readAll_(SHEET.GURU).find(g =>
+      String(g.id_guru || '').trim() === String(sesi.id_guru || '').trim() && isAktifStatus_(g.status)
+    );
+    if (!guru || String(guru.pin || '').trim() !== pin) {
+      return { ok: false, message: 'PIN Super Admin tidak cocok. Reset dibatalkan.' };
+    }
+
+    let kategori = (p && Array.isArray(p.kategori)) ? p.kategori : [];
+    if (typeof (p && p.kategori) === 'string') {
+      try { kategori = JSON.parse(p.kategori); } catch (_) { kategori = String(p.kategori).split(','); }
+    }
+    const validKeys = [];
+    kategori.forEach(k => {
+      const clean = String(k || '').trim();
+      if (RESET_KATEGORI_MAP_[clean] && validKeys.indexOf(clean) === -1) validKeys.push(clean);
+    });
+    if (!validKeys.length) {
+      return { ok: false, message: 'Pilih minimal 1 kategori data yang akan dibersihkan.' };
+    }
+
+    lock = LockService.getScriptLock();
+    if (!lock.tryLock(15000)) {
+      return { ok: false, message: 'Server sedang sibuk memproses data lain. Coba lagi beberapa detik.' };
+    }
+
+    const ss = getSS_();
+    let totalTerhapus = 0;
+    const rincian = [];
+    validKeys.forEach(k => {
+      const cfg = RESET_KATEGORI_MAP_[k];
+      let sub = 0;
+      cfg.sheets.forEach(sName => { sub += kosongkanSheetTransaksi_(ss, sName); });
+      totalTerhapus += sub;
+      rincian.push(k + ':' + sub);
+    });
+
+    catatAudit_({
+      id_guru: sesi.id_guru,
+      nama_guru: sesi.nama,
+      aksi: 'RESET_DATA_TRANSAKSI',
+      modul: 'admin',
+      detail: 'Kategori: ' + rincian.join(', ') + ' | Total dihapus: ' + totalTerhapus + ' baris (Master tetap utuh)'
+    });
+
+    return {
+      ok: true,
+      message: 'Reset selesai! ' + totalTerhapus + ' baris data transaksi berhasil dibersihkan. Data Master & Pengaturan tetap 100% utuh.',
+      data: { total_terhapus: totalTerhapus, kategori: validKeys, rincian: rincian }
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  } finally {
+    if (lock) { try { lock.releaseLock(); } catch (_) {} }
+  }
 }
 
 function getRulePotongTerlambat_(setting, tatibList) {

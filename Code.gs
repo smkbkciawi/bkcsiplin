@@ -15,7 +15,10 @@ const SHEET = {
   TATA_TERTIB: 'MASTER_TATA_TERTIB',
   UDZUR: 'UDZUR_SYARI',
   AUDIT: 'LOG_AUDIT',
-  KETERANGAN: 'KETERANGAN_ABSEN'
+  KETERANGAN: 'KETERANGAN_ABSEN',
+  TEMPAT_PKL: 'TEMPAT_PKL',
+  PENEMPATAN_PKL: 'PENEMPATAN_PKL',
+  PRESENSI_PKL: 'PRESENSI_PKL'
 };
 
 const DEFAULT_HEADERS = {
@@ -32,7 +35,10 @@ const DEFAULT_HEADERS = {
   MASTER_TATA_TERTIB: ['kode', 'kategori', 'deskripsi', 'poin', 'jenis', 'aktif'],
   UDZUR_SYARI: ['id_udzur', 'nis', 'nama', 'tgl_mulai', 'tgl_selesai', 'alasan', 'dicatat_oleh', 'timestamp'],
   LOG_AUDIT: ['timestamp', 'id_guru', 'nama_guru', 'aksi', 'modul', 'detail', 'ip_hash'],
-  KETERANGAN_ABSEN: ['id_keterangan', 'tanggal', 'nis', 'nama', 'kelas', 'status', 'keterangan', 'dicatat_oleh', 'timestamp']
+  KETERANGAN_ABSEN: ['id_keterangan', 'tanggal', 'nis', 'nama', 'kelas', 'status', 'keterangan', 'dicatat_oleh', 'timestamp'],
+  TEMPAT_PKL: ['id_tempat', 'nama_tempat', 'alamat', 'lat', 'lng', 'radius_m', 'pembimbing_dudi', 'no_hp_dudi', 'status'],
+  PENEMPATAN_PKL: ['id_penempatan', 'nis', 'nama', 'kelas', 'id_tempat', 'nama_tempat', 'id_pembimbing', 'nama_pembimbing', 'tgl_mulai', 'tgl_selesai', 'pin_pkl', 'status'],
+  PRESENSI_PKL: ['id_log', 'timestamp', 'tanggal', 'nis', 'nama', 'kelas', 'id_tempat', 'nama_tempat', 'id_pembimbing', 'jenis', 'jam', 'lat', 'lng', 'akurasi_m', 'jarak_m', 'status_lokasi', 'foto_file_id', 'foto_url', 'catatan_siswa', 'validasi', 'catatan_validasi', 'divalidasi_oleh']
 };
 
 function doGet(e) { return handleRequest_(e); }
@@ -165,6 +171,27 @@ function handleRequest_(e) {
     else if (action === 'aturJadwalTelegram') result = aturJadwalTelegram_(token, payload);
     else if (action === 'getDashboardSummary') result = getDashboardSummary_(token);
     else if (action === 'getJadwalSholat') result = getJadwalSholat_(token);
+
+    // PKL — PORTAL SISWA (SESI TERPISAH pkl_sess_)
+    else if (action === 'loginPklSiswa') result = loginPklSiswa_(payload);
+    else if (action === 'logoutPklSiswa') result = logoutPklSiswa_(token);
+    else if (action === 'getStatusPklSiswa') result = getStatusPklSiswa_(token);
+    else if (action === 'absenPklSiswa') result = absenPklSiswa_(token, payload);
+
+    // PKL — ADMIN / KOORDINATOR / PEMBIMBING (SESI GURU sess_)
+    else if (action === 'getTempatPkl') result = getTempatPkl_(token);
+    else if (action === 'simpanTempatPkl') result = simpanTempatPkl_(token, payload);
+    else if (action === 'hapusTempatPkl') result = hapusTempatPkl_(token, payload);
+    else if (action === 'getPenempatanPkl') result = getPenempatanPkl_(token, payload);
+    else if (action === 'simpanPenempatanPkl') result = simpanPenempatanPkl_(token, payload);
+    else if (action === 'importPenempatanPkl') result = importPenempatanPkl_(token, payload);
+    else if (action === 'resetPinPkl') result = resetPinPkl_(token, payload);
+    else if (action === 'hapusPenempatanPkl') result = hapusPenempatanPkl_(token, payload);
+    else if (action === 'getMonitoringPkl') result = getMonitoringPkl_(token, payload);
+    else if (action === 'validasiAbsenPkl') result = validasiAbsenPkl_(token, payload);
+    else if (action === 'buatDataDummyPkl') result = buatDataDummyPkl_(token);
+    else if (action === 'bersihkanDataDummyPkl') result = bersihkanDataDummyPkl_(token);
+
     else result = { ok: false, message: 'Aksi tidak dikenal: ' + action };
 
     const callback = params.callback;
@@ -349,6 +376,60 @@ function isSuperAdminRole_(roleStr) {
   return arr.includes('SUPER_ADMIN');
 }
 
+function isKoordinatorPklRole_(roleStr) {
+  const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim());
+  return arr.includes('KOORDINATOR_PKL');
+}
+
+function isPembimbingPklRole_(roleStr) {
+  const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim());
+  return arr.includes('PEMBIMBING_PKL');
+}
+
+function canManagePklMaster_(roleStr) {
+  const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim());
+  return ['SUPER_ADMIN', 'WAKA_KESISWAAN', 'KOORDINATOR_PKL'].some(r => arr.includes(r));
+}
+
+function canViewAllPkl_(roleStr) {
+  const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim());
+  return ['SUPER_ADMIN', 'KEPSEK', 'WAKA_KESISWAAN', 'GURU_BK', 'KOORDINATOR_PKL'].some(r => arr.includes(r));
+}
+
+function getNisBimbinganPkl_(sesi) {
+  const set = new Set();
+  if (!sesi || !sesi.id_guru) return set;
+  const idG = String(sesi.id_guru).trim();
+  const namaG = String(sesi.nama || '').trim().toLowerCase();
+  readAll_(SHEET.PENEMPATAN_PKL).forEach(p => {
+    const st = String(p.status || 'AKTIF').trim().toUpperCase();
+    if (st === 'NONAKTIF' || st === 'BATAL' || st === 'PINDAH') return;
+    const matchId = idG && String(p.id_pembimbing || '').trim() === idG;
+    const matchNama = namaG && String(p.nama_pembimbing || '').trim().toLowerCase() === namaG;
+    if (matchId || matchNama) {
+      const nis = String(p.nis || '').trim();
+      if (nis) set.add(nis);
+    }
+  });
+  return set;
+}
+
+function getAktifPklNisMap_(tglStr) {
+  const tgl = getTanggalBersih_(tglStr) || todayStr_();
+  const map = {};
+  readAll_(SHEET.PENEMPATAN_PKL).forEach(p => {
+    const st = String(p.status || 'AKTIF').trim().toUpperCase();
+    if (st !== 'AKTIF') return;
+    const mulai = getTanggalBersih_(p.tgl_mulai);
+    const selesai = getTanggalBersih_(p.tgl_selesai);
+    if (mulai && tgl < mulai) return;
+    if (selesai && tgl > selesai) return;
+    const nis = String(p.nis || '').trim();
+    if (nis) map[nis] = p;
+  });
+  return map;
+}
+
 function isOsisOnly_(roleStr) {
   const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim()).filter(Boolean);
   if (!arr.includes('PETUGAS_OSIS')) return false;
@@ -410,7 +491,7 @@ function login_(p) {
     gerbang: ['GURU_PIKET', 'SUPER_ADMIN'],
     sholat: ['GURU_PIKET', 'GURU_BK', 'WAKA_KESISWAAN', 'WALI_KELAS', 'KEPSEK', 'SUPER_ADMIN'],
     disiplin: ['GURU_BK', 'WAKA_KESISWAAN', 'WALI_KELAS', 'SUPER_ADMIN', 'KEPSEK', 'PETUGAS_OSIS'],
-    admin: ['SUPER_ADMIN', 'KEPSEK', 'GURU_BK', 'WAKA_KESISWAAN', 'WALI_KELAS']
+    admin: ['SUPER_ADMIN', 'KEPSEK', 'GURU_BK', 'WAKA_KESISWAAN', 'WALI_KELAS', 'KOORDINATOR_PKL', 'PEMBIMBING_PKL']
   };
 
   const boleh = izin[modul] ? rolesArr.some(r => izin[modul].includes(r)) : false;
@@ -422,7 +503,7 @@ function login_(p) {
 
   const kelasAmpu = getKelasAmpu_(sesi);
   catatAudit_({ id_guru: guru.id_guru, nama_guru: guru.nama, aksi: 'LOGIN', modul: modul, detail: 'Login sukses' });
-  return { ok: true, message: 'Login berhasil', data: { token: token, nama: sesi.nama, role: sesi.role, kelas_ampu: kelasAmpu } };
+  return { ok: true, message: 'Login berhasil', data: { token: token, id_guru: sesi.id_guru, nama: sesi.nama, role: sesi.role, kelas_ampu: kelasAmpu } };
 }
 
 function heartbeat_(token) {
@@ -449,12 +530,15 @@ function simpanKeteranganAbsen_(token, p) {
     const siswa = readAll_(SHEET.SISWA).find(s => String(s.nis).trim() === nis);
     if (!siswa) return { ok: false, message: 'Siswa tidak ditemukan.' };
 
-    const bolehSemua = isAdminRole_(sesi.role);
+    const bolehSemua = isAdminRole_(sesi.role) || isKoordinatorPklRole_(sesi.role);
     if (!bolehSemua) {
-      if (!rolesArr.includes('WALI_KELAS')) return { ok: false, message: 'Role Anda tidak berhak mengedit keterangan absen.' };
-      const kelasAmpu = getKelasAmpu_(sesi);
-      if (!kelasAmpu.length) return { ok: false, message: 'Anda belum ditugaskan sebagai wali kelas mana pun.' };
-      if (!kelasAmpu.includes(String(siswa.kelas).trim())) return { ok: false, message: 'Anda hanya boleh mengedit siswa di kelas ' + kelasAmpu.join(', ') + '.' };
+      const kelasAmpu = rolesArr.includes('WALI_KELAS') ? getKelasAmpu_(sesi) : [];
+      const nisBimbingan = rolesArr.includes('PEMBIMBING_PKL') ? getNisBimbinganPkl_(sesi) : new Set();
+      const bolehWali = kelasAmpu.includes(String(siswa.kelas).trim());
+      const bolehPemb = nisBimbingan.has(nis);
+      if (!bolehWali && !bolehPemb) {
+        return { ok: false, message: 'Anda hanya berhak mencatat keterangan untuk siswa di kelas ampu atau siswa bimbingan PKL Anda.' };
+      }
     }
 
     const ss = SpreadsheetApp.openById(SPREADSHEET_ID);
@@ -520,12 +604,13 @@ function getKeteranganAbsen_(token, p) {
     const sesi = verifikasiToken_(token);
     const tanggal = getTanggalBersih_(p.tanggal) || todayStr_();
     const kelas = String(p.kelas || '').trim();
-    const bolehSemua = isAdminRole_(sesi.role);
+    const bolehSemua = isAdminRole_(sesi.role) || isKoordinatorPklRole_(sesi.role);
     let data = readAll_(SHEET.KETERANGAN).filter(r => getTanggalBersih_(r.tanggal) === tanggal);
     if (!bolehSemua) {
       const kelasAmpu = getKelasAmpu_(sesi);
-      if (!kelasAmpu.length) return { ok: true, data: [] };
-      data = data.filter(r => kelasAmpu.includes(String(r.kelas || '').trim()));
+      const nisBimbingan = isPembimbingPklRole_(sesi.role) ? getNisBimbinganPkl_(sesi) : new Set();
+      if (!kelasAmpu.length && !nisBimbingan.size) return { ok: true, data: [] };
+      data = data.filter(r => kelasAmpu.includes(String(r.kelas || '').trim()) || nisBimbingan.has(String(r.nis || '').trim()));
     }
     if (kelas) data = data.filter(r => String(r.kelas || '').trim() === kelas);
     return { ok: true, data: data };
@@ -540,10 +625,12 @@ function hapusKeteranganAbsen_(token, p) {
     const rows = readAll_(SHEET.KETERANGAN);
     const target = rows.find(r => String(r.id_keterangan) === idKet);
     if (!target) return { ok: false, message: 'Keterangan tidak ditemukan.' };
-    const bolehSemua = isAdminRole_(sesi.role);
+    const bolehSemua = isAdminRole_(sesi.role) || isKoordinatorPklRole_(sesi.role);
     if (!bolehSemua) {
       const kelasAmpu = getKelasAmpu_(sesi);
-      if (!kelasAmpu.includes(String(target.kelas).trim())) return { ok: false, message: 'Anda hanya boleh menghapus keterangan kelas ' + kelasAmpu.join(', ') + '.' };
+      const nisBimbingan = isPembimbingPklRole_(sesi.role) ? getNisBimbinganPkl_(sesi) : new Set();
+      const boleh = kelasAmpu.includes(String(target.kelas).trim()) || nisBimbingan.has(String(target.nis || '').trim());
+      if (!boleh) return { ok: false, message: 'Anda hanya boleh menghapus keterangan siswa kelas ampu / bimbingan PKL Anda.' };
     }
     const sh = SpreadsheetApp.openById(SPREADSHEET_ID).getSheetByName(SHEET.KETERANGAN);
     sh.deleteRow(target._row);
@@ -554,17 +641,23 @@ function hapusKeteranganAbsen_(token, p) {
 function getSiswaKelasSaya_(token) {
   try {
     const sesi = verifikasiToken_(token);
-    const bolehSemua = isAdminRole_(sesi.role);
+    const bolehSemua = isAdminRole_(sesi.role) || isKoordinatorPklRole_(sesi.role);
     let kelasList = [];
+    let nisBimbingan = new Set();
     if (!bolehSemua) {
       const rolesArr = String(sesi.role).toUpperCase().split(',').map(r => r.trim());
-      if (!rolesArr.includes('WALI_KELAS')) return { ok: false, message: 'Role Anda tidak berhak.' };
-      kelasList = getKelasAmpu_(sesi);
-      if (!kelasList.length) return { ok: true, data: [], message: 'Anda belum ditugaskan sebagai wali kelas mana pun.' };
+      if (!rolesArr.includes('WALI_KELAS') && !rolesArr.includes('PEMBIMBING_PKL')) {
+        return { ok: false, message: 'Role Anda tidak berhak.' };
+      }
+      kelasList = rolesArr.includes('WALI_KELAS') ? getKelasAmpu_(sesi) : [];
+      nisBimbingan = rolesArr.includes('PEMBIMBING_PKL') ? getNisBimbinganPkl_(sesi) : new Set();
+      if (!kelasList.length && !nisBimbingan.size) {
+        return { ok: true, data: [], message: 'Anda belum ditugaskan sebagai wali kelas maupun pembimbing PKL.' };
+      }
     }
     const siswa = readAll_(SHEET.SISWA)
       .filter(s => isAktifStatus_(s.status))
-      .filter(s => !kelasList.length || kelasList.includes(String(s.kelas).trim()))
+      .filter(s => bolehSemua || kelasList.includes(String(s.kelas).trim()) || nisBimbingan.has(String(s.nis).trim()))
       .map(s => ({ nis: s.nis, nama: s.nama, kelas: s.kelas }));
     return { ok: true, data: siswa, kelas_ampu: kelasList };
   } catch (e) { return { ok: false, message: e.message }; }
@@ -622,7 +715,7 @@ function getDashboardWaliKelas_(token) {
       const n = String(r.nis).trim();
       hadir.add(n);
       const st = String(r.status).toUpperCase();
-      if (st === 'TEPAT_WAKTU' || st === 'HADIR') tepat.add(n);
+      if (st === 'TEPAT_WAKTU' || st === 'HADIR' || st === 'HADIR_PKL') tepat.add(n);
       else if (st === 'TERLAMBAT') {
         if (!telat.has(n)) {
           telat.add(n);
@@ -1601,7 +1694,7 @@ function getRiwayatSiswaPublik_(p) {
     let totalHadir = 0, totalTepat = 0, totalTelat = 0, totalPulangAwal = 0;
     semuaGerbang.forEach(g => {
       if (g.jam_masuk !== '-' || g.status_masuk !== '-') totalHadir++;
-      if (g.status_masuk === 'TEPAT_WAKTU') totalTepat++;
+      if (g.status_masuk === 'TEPAT_WAKTU' || g.status_masuk === 'HADIR' || g.status_masuk === 'HADIR_PKL') totalTepat++;
       else if (g.status_masuk === 'TERLAMBAT') totalTelat++;
       if (g.status_pulang === 'PULANG_AWAL') totalPulangAwal++;
     });
@@ -1686,10 +1779,51 @@ function getRiwayatSiswaPublik_(p) {
     else if (saldo < zKuning) { zonaKode = 'ORANYE'; zonaLabel = 'Perlu Perhatian'; }
     else if (saldo < (zKuning + 25)) { zonaKode = 'KUNING'; zonaLabel = 'Baik'; }
 
-    // 5. Ringkasan Status Hari Ini
+    // 5. Ringkasan Status Hari Ini & Data PKL (jika sedang / pernah PKL)
     const gHariIni = gerbangMap[hariIni] || null;
     const kHariIni = semuaKet.find(k => k.tanggal === hariIni) || null;
     const sHariIni = semuaSholat.filter(s => s.tanggal === hariIni).map(s => s.waktu_sholat);
+
+    const pklAktifMap = getAktifPklNisMap_(hariIni);
+    const penempatanAktif = pklAktifMap[nis] || null;
+    let pklAktifInfo = null;
+    if (penempatanAktif) {
+      const tmp = readAll_(SHEET.TEMPAT_PKL).find(t => String(t.id_tempat || '').trim() === String(penempatanAktif.id_tempat || '').trim());
+      pklAktifInfo = {
+        id_tempat: String(penempatanAktif.id_tempat || ''),
+        nama_tempat: String(penempatanAktif.nama_tempat || (tmp ? tmp.nama_tempat : '-')),
+        alamat: tmp ? String(tmp.alamat || '') : '',
+        nama_pembimbing: String(penempatanAktif.nama_pembimbing || '-'),
+        tgl_mulai: getTanggalBersih_(penempatanAktif.tgl_mulai),
+        tgl_selesai: getTanggalBersih_(penempatanAktif.tgl_selesai)
+      };
+    }
+    const pklLogs = readAll_(SHEET.PRESENSI_PKL)
+      .filter(r => String(r.nis || '').trim() === nis && String(r.validasi || '').toUpperCase() !== 'MINTA_ULANG')
+      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')))
+      .slice(0, 20)
+      .map(r => {
+        const fid = String(r.foto_file_id || '').trim();
+        const latNum = parseFloat(r.lat);
+        const lngNum = parseFloat(r.lng);
+        const hasCoord = !isNaN(latNum) && !isNaN(lngNum);
+        return {
+          id_log: String(r.id_log || ''),
+          tanggal: getTanggalBersih_(r.tanggal),
+          jenis: String(r.jenis || 'DATANG').toUpperCase(),
+          jam: formatJamSheet(r.jam || r.timestamp, '-'),
+          nama_tempat: String(r.nama_tempat || '-'),
+          jarak_m: r.jarak_m !== '' && r.jarak_m !== undefined ? Number(r.jarak_m) : null,
+          akurasi_m: r.akurasi_m !== '' && r.akurasi_m !== undefined ? Number(r.akurasi_m) : null,
+          status_lokasi: String(r.status_lokasi || 'TERCATAT').toUpperCase(),
+          validasi: String(r.validasi || 'MENUNGGU').toUpperCase(),
+          catatan_siswa: String(r.catatan_siswa || ''),
+          catatan_validasi: String(r.catatan_validasi || ''),
+          foto_thumb: fid ? ('https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1000') : '',
+          foto_full: fid ? ('https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view') : String(r.foto_url || ''),
+          maps_url: hasCoord ? ('https://www.google.com/maps?q=' + latNum + ',' + lngNum) : ''
+        };
+      });
 
     return {
       ok: true,
@@ -1722,6 +1856,8 @@ function getRiwayatSiswaPublik_(p) {
         sholat: semuaSholat.slice(0, 20).map(({ timestamp, ...rest }) => rest),
         keterangan: semuaKet.slice(0, 20),
         poin: semuaPoin.slice(0, 20).map(({ timestamp, ...rest }) => rest),
+        pkl_aktif: pklAktifInfo,
+        pkl_riwayat: pklLogs,
         poin_awal: poinAwal,
         saldo_poin: saldo,
         zona: { kode: zonaKode, label: zonaLabel }
@@ -1736,7 +1872,15 @@ function getSiswaBolosSholat_(token, p) {
     const petugas = verifikasiToken_(token);
     if (!isAdminRole_(petugas.role)) return { ok: false, message: 'Hanya Guru BK / Waka Kesiswaan / Admin yang berhak validasi bolos sholat.' };
     const hariIni = todayStr_();
-    const hadirGerbang = readAll_(SHEET.GERBANG).filter(r => getTanggalBersih_(r.tanggal) === hariIni && String(r.sesi).toUpperCase() === 'PAGI').map(r => String(r.nis).trim());
+    const pklAktifMap = getAktifPklNisMap_(hariIni);
+    const hadirGerbang = readAll_(SHEET.GERBANG)
+      .filter(r =>
+        getTanggalBersih_(r.tanggal) === hariIni &&
+        String(r.sesi).toUpperCase() === 'PAGI' &&
+        String(r.sumber || '').toUpperCase() !== 'PKL' &&
+        String(r.status || '').toUpperCase() !== 'HADIR_PKL'
+      )
+      .map(r => String(r.nis).trim());
     const hadirSholat = readAll_(SHEET.SHOLAT).filter(r => getTanggalBersih_(r.tanggal) === hariIni).map(r => String(r.nis).trim());
     const udzur = readAll_(SHEET.UDZUR).filter(u => getTanggalBersih_(u.tgl_mulai) <= hariIni && getTanggalBersih_(u.tgl_selesai) >= hariIni).map(u => String(u.nis).trim());
     const ketAbsen = readAll_(SHEET.KETERANGAN).filter(k => getTanggalBersih_(k.tanggal) === hariIni).map(k => String(k.nis).trim());
@@ -1751,7 +1895,8 @@ function getSiswaBolosSholat_(token, p) {
     const semuaSiswa = readAll_(SHEET.SISWA).filter(s => isAktifStatus_(s.status));
     const bolos = semuaSiswa.filter(s => {
       const nis = String(s.nis).trim();
-      return hadirGerbang.includes(nis) &&
+      return !pklAktifMap[nis] &&
+        hadirGerbang.includes(nis) &&
         !hadirSholat.includes(nis) &&
         !udzur.includes(nis) &&
         !ketAbsen.includes(nis) &&
@@ -2114,7 +2259,7 @@ function getDashboardSummary_(token) {
       if (!siswaMap[nis]) return;
       hadirSet[nis] = true;
       const st = String(r.status || '').toUpperCase();
-      if (st === 'TEPAT_WAKTU' || st === 'HADIR') {
+      if (st === 'TEPAT_WAKTU' || st === 'HADIR' || st === 'HADIR_PKL') {
         tepat[nis] = true;
       } else if (st === 'TERLAMBAT') {
         if (!telat[nis]) {
@@ -2833,6 +2978,10 @@ const RESET_KATEGORI_MAP_ = {
     label: 'Poin BK & Kedisiplinan (Saldo kembali ke Poin Awal)',
     sheets: [SHEET.POIN]
   },
+  presensi_pkl: {
+    label: 'Presensi PKL (Log Selfie & Kehadiran PKL — Master Tempat & Penempatan tetap utuh)',
+    sheets: [SHEET.PRESENSI_PKL]
+  },
   audit: {
     label: 'Log Audit Aktivitas',
     sheets: [SHEET.AUDIT]
@@ -3510,6 +3659,19 @@ function getRaportSiswa_(token, payload) {
     else if (saldoTotal < zonaOranye) { zona = 'Merah'; zonaLabel = 'Risiko Tinggi'; }
     else if (saldoTotal < zonaKuning) { zona = 'Oranye'; zonaLabel = 'Perlu Perhatian'; }
     else if (saldoTotal < (zonaKuning + 25)) { zona = 'Kuning'; zonaLabel = 'Baik'; }
+    const pklHariSet = new Set();
+    const pklTempatSet = new Set();
+    readAll_(SHEET.PRESENSI_PKL).forEach(r => {
+      if (String(r.nis || '').trim() !== nis) return;
+      const tgl = getTanggalBersih_(r.tanggal);
+      if (tgl < dari || tgl > sampai) return;
+      const val = String(r.validasi || '').toUpperCase();
+      if (val === 'MINTA_ULANG' || val === 'TOLAK_ALPA' || val === 'DITOLAK') return;
+      if (String(r.jenis || '').toUpperCase() === 'DATANG') {
+        pklHariSet.add(tgl);
+        if (r.nama_tempat) pklTempatSet.add(String(r.nama_tempat).trim());
+      }
+    });
     return {
       ok: true,
       data: {
@@ -3517,6 +3679,7 @@ function getRaportSiswa_(token, payload) {
         periode: { label: labelPeriode, dari, sampai, mode, bulan, semester, tahun_ajaran: tahunAjaran },
         rekap_bulanan: daftarBulan.map(b => ({ bulan: b, ...rekapBulanan[b] })),
         poin_detail: poinPeriode.map(p => ({ tanggal: getTanggalBersih_(p.tanggal), pasal: p.pasal, deskripsi: p.deskripsi, poin: Number(p.poin) || 0, petugas: p.petugas })),
+        pkl_info: { hari_pkl: pklHariSet.size, tempat_list: Array.from(pklTempatSet) },
         saldo_akhir: saldoTotal,
         zona: { kode: zona, label: zonaLabel },
         nama_wali: namaWali,
@@ -4320,6 +4483,7 @@ function tgConfig_(setting) {
   const token = String(s.tg_bot_token || '').trim();
   const chatPimpinan = String(s.tg_chat_pimpinan || '').trim();
   const chatWali = String(s.tg_chat_walikelas || '').trim();
+  const chatPkl = String(s.tg_chat_pkl || '').trim();
   const validatorIds = String(s.tg_validator_ids || '').split(/[\s,;]+/).map(x => x.trim()).filter(Boolean);
   return {
     aktif: aktif && Boolean(token),
@@ -4327,9 +4491,11 @@ function tgConfig_(setting) {
     token: token,
     chatPimpinan: chatPimpinan,
     chatWali: chatWali,
+    chatPkl: chatPkl,
     notifOsis: String(s.tg_notif_osis || 'YA').trim().toUpperCase() === 'YA',
     notifZona: String(s.tg_notif_zona || 'YA').trim().toUpperCase() === 'YA',
     notifTelat: String(s.tg_notif_telat || 'YA').trim().toUpperCase() === 'YA',
+    notifPklRadius: String(s.tg_notif_pkl_radius || 'YA').trim().toUpperCase() === 'YA',
     rekapPagi: String(s.tg_rekap_pagi || 'YA').trim().toUpperCase() === 'YA',
     rekapSore: String(s.tg_rekap_sore || 'YA').trim().toUpperCase() === 'YA',
     rekapMingguan: String(s.tg_rekap_mingguan || 'YA').trim().toUpperCase() === 'YA',
@@ -4552,6 +4718,25 @@ function kumpulkanDataRekapTelegram_(setting) {
     const n = String(k.nis || '').trim();
     if (siswaMap[n]) ketMap[n] = { status: String(k.status || '').toUpperCase(), ket: String(k.keterangan || '') };
   });
+  const pklAktifMap = getAktifPklNisMap_(hariIni);
+  const pklAktifNisList = Object.keys(pklAktifMap).filter(n => siswaMap[n]);
+  let pklHadirCount = 0;
+  let pklLuarRadiusCount = 0;
+  const pklLogsHari = readAll_(SHEET.PRESENSI_PKL).filter(r => {
+    const v = String(r.validasi || '').toUpperCase();
+    return getTanggalBersih_(r.tanggal) === hariIni &&
+      v !== 'MINTA_ULANG' && v !== 'TOLAK_ALPA' && v !== 'DITOLAK';
+  });
+  const pklHadirSet = new Set();
+  const pklLuarSet = new Set();
+  pklLogsHari.forEach(r => {
+    const n = String(r.nis || '').trim();
+    if (String(r.jenis || '').toUpperCase() === 'DATANG' && pklAktifMap[n]) pklHadirSet.add(n);
+    if (String(r.status_lokasi || '').toUpperCase() === 'LUAR_RADIUS' && pklAktifMap[n]) pklLuarSet.add(n);
+  });
+  pklHadirCount = pklHadirSet.size;
+  pklLuarRadiusCount = pklLuarSet.size;
+
   let izin = 0, sakit = 0, alpa = 0;
   const belumList = [];
   siswaAktif.forEach(x => {
@@ -4563,7 +4748,7 @@ function kumpulkanDataRekapTelegram_(setting) {
       else if (st === 'SAKIT') sakit++;
       else if (st === 'ALPA') alpa++;
     } else {
-      belumList.push({ nis: n, nama: x.nama, kelas: x.kelas });
+      belumList.push({ nis: n, nama: x.nama, kelas: x.kelas, isPkl: Boolean(pklAktifMap[n]) });
     }
   });
 
@@ -4603,6 +4788,9 @@ function kumpulkanDataRekapTelegram_(setting) {
     telatList: telatList,
     izin: izin, sakit: sakit, alpa: alpa,
     belumList: belumList,
+    pklTotal: pklAktifNisList.length,
+    pklHadir: pklHadirCount,
+    pklLuarRadius: pklLuarRadiusCount,
     totalGuru: guruAktif.length,
     guruHadirList: guruHadirList,
     guruBelumList: guruBelumList,
@@ -4622,8 +4810,11 @@ function bangunRekapPagiPimpinan_(d) {
     '👨‍🎓 <b>Siswa Hadir:</b> ' + d.hadirCount + ' / ' + d.totalSiswa + ' (' + pctSiswa + '%)\n' +
     '• Tepat Waktu: <b>' + d.tepatCount + '</b> | Terlambat: <b>' + d.telatList.length + '</b>\n' +
     '• Izin: ' + d.izin + ' | Sakit: ' + d.sakit + ' | Alpa: ' + d.alpa + '\n' +
-    '• Belum Ada Kabar: <b>' + d.belumList.length + '</b> siswa\n\n' +
-    '👩‍🏫 <b>Guru/Staf Hadir:</b> ' + d.guruHadirList.length + ' / ' + d.totalGuru + ' (' + pctGuru + '%)';
+    '• Belum Ada Kabar: <b>' + d.belumList.length + '</b> siswa\n';
+  if (d.pklTotal > 0) {
+    txt += '🏥 <b>PKL Aktif:</b> Hadir <b>' + d.pklHadir + ' / ' + d.pklTotal + '</b>' + (d.pklLuarRadius > 0 ? ' (⚠️ ' + d.pklLuarRadius + ' luar radius)' : '') + '\n';
+  }
+  txt += '\n👩‍🏫 <b>Guru/Staf Hadir:</b> ' + d.guruHadirList.length + ' / ' + d.totalGuru + ' (' + pctGuru + '%)';
 
   if (d.guruBelumList.length > 0) {
     txt += '\n⏳ <b>Guru Belum Absen (' + d.guruBelumList.length + '):</b> ' +
@@ -4649,6 +4840,9 @@ function bangunRekapPagiWaliKelas_(d) {
     '✅ Hadir: <b>' + d.hadirCount + ' / ' + d.totalSiswa + '</b> (' + pctSiswa + '%)\n' +
     '⏰ Terlambat: <b>' + d.telatList.length + '</b> | 📝 Izin/Sakit/Alpa: ' + d.izin + '/' + d.sakit + '/' + d.alpa + '\n' +
     '⚠️ Belum Ada Kabar: <b>' + d.belumList.length + '</b> siswa';
+  if (d.pklTotal > 0) {
+    txt += '\n🏥 PKL Aktif: Hadir <b>' + d.pklHadir + ' / ' + d.pklTotal + '</b>' + (d.pklLuarRadius > 0 ? ' (⚠️ ' + d.pklLuarRadius + ' luar radius)' : '');
+  }
 
   if (d.telatList.length > 0) {
     txt += '\n\n⏰ <b>Daftar Terlambat:</b>\n' +
@@ -4658,7 +4852,7 @@ function bangunRekapPagiWaliKelas_(d) {
     const perKelas = {};
     d.belumList.forEach(b => {
       if (!perKelas[b.kelas]) perKelas[b.kelas] = [];
-      perKelas[b.kelas].push(b.nama);
+      perKelas[b.kelas].push(b.nama + (b.isPkl ? ' [PKL]' : ''));
     });
     const kelasKeys = Object.keys(perKelas).sort();
     txt += '\n\n⚠️ <b>Belum Hadir / Belum Ada Keterangan:</b>\n';
@@ -4678,7 +4872,11 @@ function bangunRekapSorePimpinan_(d) {
     '🌇 <b>REKAP PENUTUP HARIAN</b>\n' +
     '🏫 ' + tgEsc_(d.sekolah) + ' | 📅 ' + d.hariIni + '\n\n' +
     '👨‍🎓 Kehadiran Siswa: <b>' + d.hadirCount + ' / ' + d.totalSiswa + '</b> (' + pctSiswa + '%)\n' +
-    '• Tepat: ' + d.tepatCount + ' | Telat: ' + d.telatList.length + ' | I/S/A: ' + d.izin + '/' + d.sakit + '/' + d.alpa + '\n' +
+    '• Tepat: ' + d.tepatCount + ' | Telat: ' + d.telatList.length + ' | I/S/A: ' + d.izin + '/' + d.sakit + '/' + d.alpa + '\n';
+  if (d.pklTotal > 0) {
+    txt += '🏥 PKL Aktif: Hadir <b>' + d.pklHadir + ' / ' + d.pklTotal + '</b>' + (d.pklLuarRadius > 0 ? ' (⚠️ ' + d.pklLuarRadius + ' luar radius)' : '') + '\n';
+  }
+  txt +=
     '👩‍🏫 Kehadiran Guru: <b>' + d.guruHadirList.length + ' / ' + d.totalGuru + '</b>\n' +
     '🕌 Partisipasi Sholat: <b>' + d.sholatUnik + ' siswa</b> (' + pctSholat + '%)\n' +
     '⚖️ Kedisiplinan Hari Ini: <b>' + d.pelanggaranHari + '</b> pelanggaran · <b>' + d.prestasiHari + '</b> prestasi';
@@ -4963,6 +5161,7 @@ function tesTelegram_(token, p) {
     const botToken = String((p && p.tg_bot_token) || setting.tg_bot_token || '').trim();
     const chatPimpinan = String((p && p.tg_chat_pimpinan) || setting.tg_chat_pimpinan || '').trim();
     const chatWali = String((p && p.tg_chat_walikelas) || setting.tg_chat_walikelas || '').trim();
+    const chatPkl = String((p && p.tg_chat_pkl) || setting.tg_chat_pkl || '').trim();
     if (!botToken) return { ok: false, message: 'Bot Token Telegram masih kosong.' };
     if (!chatPimpinan) return { ok: false, message: 'Chat ID Grup Pimpinan & BK masih kosong.' };
 
@@ -4970,13 +5169,18 @@ function tesTelegram_(token, p) {
     const r1 = kirimTelegram_(botToken, chatPimpinan, '✅ <b>TES KONEKSI BERHASIL!</b>\nBot <b>BKCSiplin</b> (' + tgEsc_(sekolah) + ') berhasil terhubung ke <b>Grup Pimpinan &amp; BK</b>.\nDiujikan oleh: ' + tgEsc_(sesi.nama));
     if (!r1.ok) return { ok: false, message: 'Gagal kirim ke Grup Pimpinan & BK: ' + r1.message };
 
-    let infoWali = '';
+    let infoExtra = '';
     if (chatWali && chatWali !== chatPimpinan) {
       const r2 = kirimTelegram_(botToken, chatWali, '✅ <b>TES KONEKSI BERHASIL!</b>\nBot <b>BKCSiplin</b> (' + tgEsc_(sekolah) + ') berhasil terhubung ke <b>Grup Wali Kelas</b>.\nDiujikan oleh: ' + tgEsc_(sesi.nama));
       if (!r2.ok) return { ok: false, message: 'Grup Pimpinan OK, tapi gagal kirim ke Grup Wali Kelas: ' + r2.message };
-      infoWali = ' & Grup Wali Kelas';
+      infoExtra += ', Grup Wali Kelas';
     }
-    return { ok: true, message: 'Pesan tes berhasil terkirim ke Grup Pimpinan & BK' + infoWali + '!' };
+    if (chatPkl && chatPkl !== chatPimpinan && chatPkl !== chatWali) {
+      const r3 = kirimTelegram_(botToken, chatPkl, '✅ <b>TES KONEKSI BERHASIL!</b>\nBot <b>BKCSiplin</b> (' + tgEsc_(sekolah) + ') berhasil terhubung ke <b>Grup Pembimbing / Pokja PKL</b>.\nDiujikan oleh: ' + tgEsc_(sesi.nama));
+      if (!r3.ok) return { ok: false, message: 'Grup sebelumnya OK, tapi gagal kirim ke Grup PKL: ' + r3.message };
+      infoExtra += ', Grup PKL';
+    }
+    return { ok: true, message: 'Pesan tes berhasil terkirim ke Grup Pimpinan & BK' + infoExtra + '!' };
   } catch (e) { return { ok: false, message: e.message }; }
 }
 
@@ -5049,6 +5253,7 @@ function setWebhookTelegram_(token, p) {
             { command: 'menu', description: 'Panel tombol utama BKCSiplin (bisa di-Pin)' },
             { command: 'rekap', description: 'Ringkasan kehadiran hari ini' },
             { command: 'kelas', description: 'Rekap kehadiran per kelas (pilih tombol)' },
+            { command: 'pkl', description: 'Monitoring kehadiran siswa PKL hari ini' },
             { command: 'sholat', description: 'Rekap sholat & siswa belum sholat' },
             { command: 'telat', description: 'Daftar siswa terlambat hari ini' },
             { command: 'belum', description: 'Siswa belum hadir & belum ada kabar' },
@@ -5063,7 +5268,7 @@ function setWebhookTelegram_(token, p) {
         muteHttpExceptions: true
       });
     } catch (_) {}
-    return { ok: true, message: 'Perintah 2 arah & tombol interaktif (Webhook) berhasil diaktifkan! Kini tersedia /menu (panel tombol), /rekap, /kelas, /sholat, /telat, /belum, /cek, /guru, /pending, /zona, /id.' };
+    return { ok: true, message: 'Perintah 2 arah & tombol interaktif (Webhook) berhasil diaktifkan! Kini tersedia /menu, /rekap, /kelas, /pkl, /sholat, /telat, /belum, /cek, /guru, /pending, /zona, /id.' };
   } catch (e) { return { ok: false, message: e.message }; }
 }
 
@@ -5314,15 +5519,19 @@ function bangunMenuUtamaTelegram_(isPimpinan, setting) {
   ];
   if (isPimpinan) {
     kb.push([
-      { text: '🕌 Rekap Sholat', callback_data: 'sh:MAIN' },
-      { text: '👩‍🏫 Kehadiran Guru', callback_data: 'mn:GURU' }
+      { text: '🏥 Rekap PKL', callback_data: 'mn:PKL' },
+      { text: '🕌 Rekap Sholat', callback_data: 'sh:MAIN' }
     ]);
     kb.push([
-      { text: '🔔 Validasi OSIS', callback_data: 'op:REF' },
+      { text: '👩‍🏫 Kehadiran Guru', callback_data: 'mn:GURU' },
       { text: '🚨 Zona Peringatan', callback_data: 'zn:HIGH' }
+    ]);
+    kb.push([
+      { text: '🔔 Validasi OSIS', callback_data: 'op:REF' }
     ]);
   } else {
     kb.push([
+      { text: '🏥 Rekap PKL', callback_data: 'mn:PKL' },
       { text: '🕌 Rekap Sholat', callback_data: 'sh:MAIN' }
     ]);
   }
@@ -5407,6 +5616,7 @@ function bangunRekapBelumTelegram_(setting) {
     }
   });
 
+  const pklAktifMap = getAktifPklNisMap_(hariIni);
   let izin = 0, sakit = 0, alpa = 0;
   const perKelas = {};
   let totalBelum = 0;
@@ -5421,7 +5631,7 @@ function bangunRekapBelumTelegram_(setting) {
     }
     const kls = String(sw.kelas || 'TANPA KELAS').trim();
     if (!perKelas[kls]) perKelas[kls] = [];
-    perKelas[kls].push(String(sw.nama || nis));
+    perKelas[kls].push(String(sw.nama || nis) + (pklAktifMap[nis] ? ' [PKL]' : ''));
     totalBelum++;
   });
 
@@ -5523,11 +5733,17 @@ function bangunRekapSholatTelegram_(setting, mode) {
     if (nis) siswaMap[nis] = { nis: nis, nama: String(x.nama || nis), kelas: String(x.kelas || 'TANPA KELAS').trim() };
   });
 
+  const pklAktifMap = getAktifPklNisMap_(hariIni);
   const hadirPagiSet = new Set();
   readAll_(SHEET.GERBANG).forEach(r => {
-    if (getTanggalBersih_(r.tanggal) === hariIni && String(r.sesi || 'PAGI').toUpperCase() === 'PAGI') {
+    if (
+      getTanggalBersih_(r.tanggal) === hariIni &&
+      String(r.sesi || 'PAGI').toUpperCase() === 'PAGI' &&
+      String(r.sumber || '').toUpperCase() !== 'PKL' &&
+      String(r.status || '').toUpperCase() !== 'HADIR_PKL'
+    ) {
       const nis = String(r.nis || '').trim();
-      if (siswaMap[nis]) hadirPagiSet.add(nis);
+      if (siswaMap[nis] && !pklAktifMap[nis]) hadirPagiSet.add(nis);
     }
   });
 
@@ -5950,7 +6166,8 @@ function handleTelegramWebhook_(update) {
     const chatId = String(msg.chat.id).trim();
     const isPimpinan = Boolean(cfg.chatPimpinan && chatId === cfg.chatPimpinan);
     const isWali = Boolean(cfg.chatWali && chatId === cfg.chatWali);
-    if (!isPimpinan && !isWali) return; // Tolak chat/grup tidak terdaftar secara diam-diam
+    const isPklGroup = Boolean(cfg.chatPkl && chatId === cfg.chatPkl);
+    if (!isPimpinan && !isWali && !isPklGroup) return; // Tolak chat/grup tidak terdaftar secara diam-diam
 
     const rawText = String(msg.text || '').trim();
     if (!rawText.startsWith('/')) return;
@@ -5970,6 +6187,7 @@ function handleTelegramWebhook_(update) {
         '• <code>/menu</code> — Panel tombol utama 1 klik (bisa di-Pin di grup)\n' +
         '• <code>/rekap</code> — Ringkasan kehadiran hari ini\n' +
         '• <code>/kelas</code> — Rekap kehadiran per kelas (pilih tombol)\n' +
+        '• <code>/pkl</code> — Monitoring kehadiran siswa PKL hari ini\n' +
         '• <code>/sholat</code> — Rekap sholat &amp; deteksi belum sholat\n' +
         '• <code>/telat</code> — Daftar siswa terlambat hari ini\n' +
         '• <code>/belum</code> — Siswa belum hadir &amp; belum ada kabar\n' +
@@ -6003,6 +6221,12 @@ function handleTelegramWebhook_(update) {
     if (cmd === '/kelas') {
       const resKls = bangunDaftarKelasTelegram_(setting, arg);
       kirimTelegram_(cfg.token, chatId, resKls.text, { reply_markup: resKls.reply_markup });
+      return;
+    }
+
+    if (cmd === '/pkl') {
+      const rPkl = bangunRekapPklTelegram_(setting);
+      kirimTelegram_(cfg.token, chatId, rPkl.text, { reply_markup: rPkl.reply_markup });
       return;
     }
 
@@ -6128,7 +6352,8 @@ function handleTelegramCallback_(update) {
     const messageId = cq.message.message_id;
     const isPimpinan = Boolean(cfg.chatPimpinan && chatId === cfg.chatPimpinan);
     const isWali = Boolean(cfg.chatWali && chatId === cfg.chatWali);
-    if (!isPimpinan && !isWali) {
+    const isPklGroup = Boolean(cfg.chatPkl && chatId === cfg.chatPkl);
+    if (!isPimpinan && !isWali && !isPklGroup) {
       jawabCallbackTelegram_(cfg.token, cq.id, 'Grup tidak terdaftar.', true);
       return;
     }
@@ -6147,6 +6372,12 @@ function handleTelegramCallback_(update) {
       jawabCallbackTelegram_(cfg.token, cq.id, '⏳ Memuat rekap sekolah…', false);
       const rSek = bangunRekapSekolahTelegram_(isPimpinan, setting);
       editTelegramMessage_(cfg.token, chatId, messageId, rSek.text, rSek.reply_markup);
+      return;
+    }
+    if (dataStr === 'mn:PKL') {
+      jawabCallbackTelegram_(cfg.token, cq.id, '⏳ Memuat monitoring PKL…', false);
+      const rPkl = bangunRekapPklTelegram_(setting);
+      editTelegramMessage_(cfg.token, chatId, messageId, rPkl.text, rPkl.reply_markup);
       return;
     }
     if (dataStr === 'mn:TELAT') {
@@ -6261,3 +6492,2097 @@ function handleTelegramCallback_(update) {
     } catch (_) {}
   }
 }
+
+// =========================================================================
+// MODUL PKL (PRAKTIK KERJA LAPANGAN) — BACKEND TERPADU
+// =========================================================================
+
+const DUMMY_PKL_IDS_ = {
+  KELAS_ID: 'K_PKLTEST',
+  KELAS_NAMA: 'UJI_COBA_PKL',
+  SISWA: ['PKLTEST01', 'PKLTEST02'],
+  GURU_ID: 'G_PKLTEST',
+  TEMPAT_ID: 'DUDI-TEST',
+  PENEMPATAN: ['PKLP-TEST01', 'PKLP-TEST02']
+};
+
+function hitungJarakHaversineM_(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c);
+}
+
+function generatePinPkl6_() {
+  return String(Math.floor(100000 + Math.random() * 900000));
+}
+
+function shiftTanggalHari_(tglStr, deltaDays) {
+  const clean = getTanggalBersih_(tglStr) || todayStr_();
+  const parts = clean.split('-').map(Number);
+  const dt = new Date(parts[0], (parts[1] || 1) - 1, (parts[2] || 1) + Number(deltaDays || 0), 12, 0, 0);
+  return Utilities.formatDate(dt, TZ, 'yyyy-MM-dd');
+}
+
+function parseTanggalImportPkl_(val) {
+  if (val === undefined || val === null || val === '') return '';
+  if (val instanceof Date && !isNaN(val.getTime())) {
+    return Utilities.formatDate(val, TZ, 'yyyy-MM-dd');
+  }
+  if (typeof val === 'number' && isFinite(val) && val > 20000 && val < 90000) {
+    // Excel serial date (epoch 1899-12-30)
+    const ms = Math.round((val - 25569) * 86400 * 1000);
+    const d = new Date(ms);
+    if (!isNaN(d.getTime())) return Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
+  }
+  const str = String(val).trim();
+  if (/^\d{5}$/.test(str)) {
+    const num = Number(str);
+    if (num > 20000 && num < 90000) {
+      const ms = Math.round((num - 25569) * 86400 * 1000);
+      const d = new Date(ms);
+      if (!isNaN(d.getTime())) return Utilities.formatDate(d, TZ, 'yyyy-MM-dd');
+    }
+  }
+  if (/^\d{4}-\d{1,2}-\d{1,2}/.test(str)) {
+    const m = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+    return m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0');
+  }
+  if (/^\d{1,2}[\/\-]\d{1,2}[\/\-]\d{4}$/.test(str)) {
+    const parts = str.split(/[\/\-]/);
+    return parts[2] + '-' + parts[1].padStart(2, '0') + '-' + parts[0].padStart(2, '0');
+  }
+  return getTanggalBersih_(str);
+}
+
+function parseKoordinatNum_(val) {
+  if (val === undefined || val === null || val === '') return null;
+  const s = String(val).trim().replace(',', '.');
+  if (!s) return null;
+  const n = Number(s);
+  return isFinite(n) ? n : null;
+}
+
+function formatFotoDriveUrls_(fileId, existingUrl) {
+  const fid = String(fileId || '').trim();
+  if (fid) {
+    return {
+      foto_file_id: fid,
+      foto_thumb_url: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1000',
+      foto_view_url: 'https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view'
+    };
+  }
+  const u = String(existingUrl || '').trim();
+  return { foto_file_id: '', foto_thumb_url: u, foto_view_url: u };
+}
+
+function getOrCreateDrivePklMonthFolderId_(tglStr) {
+  const ym = (getTanggalBersih_(tglStr) || todayStr_()).substring(0, 7);
+  const cache = CacheService.getScriptCache();
+  const cacheKey = 'pkl_drv_dir_' + ym;
+  const cachedId = cache.get(cacheKey);
+  if (cachedId) {
+    try {
+      const fCheck = DriveApp.getFolderById(cachedId);
+      if (fCheck && !fCheck.isTrashed()) return cachedId;
+    } catch (_) {}
+  }
+
+  const rootName = 'BKCSiplin_Foto_PKL';
+  let rootFolder = null;
+  const rootIter = DriveApp.getFoldersByName(rootName);
+  while (rootIter.hasNext()) {
+    const f = rootIter.next();
+    if (!f.isTrashed()) { rootFolder = f; break; }
+  }
+  if (!rootFolder) rootFolder = DriveApp.createFolder(rootName);
+
+  let monthFolder = null;
+  const monthIter = rootFolder.getFoldersByName(ym);
+  while (monthIter.hasNext()) {
+    const f = monthIter.next();
+    if (!f.isTrashed()) { monthFolder = f; break; }
+  }
+  if (!monthFolder) monthFolder = rootFolder.createFolder(ym);
+
+  const fid = monthFolder.getId();
+  cache.put(cacheKey, fid, 21600);
+  return fid;
+}
+
+function uploadFotoPklDrive_(fotoBase64, nis, jenis, tglStr) {
+  const raw = String(fotoBase64 || '').trim();
+  const m = raw.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!m) throw new Error('Format foto selfie tidak valid. Harap ambil ulang lewat kamera.');
+  const mime = m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase();
+  const b64Clean = m[2].replace(/\s+/g, '');
+  if (b64Clean.length < 400) throw new Error('Ukuran foto terlalu kecil atau rusak. Harap ambil ulang.');
+  if (b64Clean.length > 500000) throw new Error('Ukuran foto terlalu besar (>350 KB). Harap ambil ulang.');
+
+  const bytes = Utilities.base64Decode(b64Clean);
+  if (!bytes || bytes.length < 300) throw new Error('Data foto tidak valid.');
+  if (bytes.length > 360000) throw new Error('Ukuran foto melebihi batas 350 KB.');
+
+  const ext = mime === 'image/png' ? 'png' : (mime === 'image/webp' ? 'webp' : 'jpg');
+  const stamp = Utilities.formatDate(new Date(), TZ, 'yyyyMMdd_HHmmss');
+  const safeNis = String(nis || 'siswa').replace(/[^A-Za-z0-9_-]/g, '');
+  const fileName = 'PKL_' + safeNis + '_' + String(jenis || 'DATANG').toUpperCase() + '_' + stamp + '.' + ext;
+
+  const folderId = getOrCreateDrivePklMonthFolderId_(tglStr);
+  const folder = DriveApp.getFolderById(folderId);
+  const blob = Utilities.newBlob(bytes, mime, fileName);
+  const file = folder.createFile(blob);
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (_) {}
+  const fileId = file.getId();
+  return {
+    fileId: fileId,
+    fotoUrl: 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(fileId) + '&sz=w1000'
+  };
+}
+
+function trashDriveFileAman_(fileId) {
+  const fid = String(fileId || '').trim();
+  if (!fid) return false;
+  try {
+    DriveApp.getFileById(fid).setTrashed(true);
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
+function verifikasiTokenPkl_(token) {
+  if (!token) throw new Error('Sesi PKL kosong. Silakan login kembali.');
+  const tok = String(token).trim();
+  const cache = CacheService.getScriptCache();
+  const raw = cache.get('pkl_sess_' + tok);
+  if (!raw) throw new Error('Sesi PKL telah berakhir. Silakan login kembali dengan NIS dan PIN PKL.');
+  const sesi = JSON.parse(raw);
+  const latestPin = cache.get('pkl_pin_ver_' + String(sesi.nis || '').toLowerCase());
+  if (latestPin && String(sesi.pin_ver || '') !== String(latestPin)) {
+    cache.remove('pkl_sess_' + tok);
+    throw new Error('PIN PKL Anda telah direset. Silakan login kembali dengan PIN baru.');
+  }
+  return sesi;
+}
+
+function cariPenempatanAktifSiswa_(nis, tglReferensi) {
+  const nisClean = String(nis || '').trim();
+  const tgl = getTanggalBersih_(tglReferensi) || todayStr_();
+  const all = readAll_(SHEET.PENEMPATAN_PKL).filter(p =>
+    String(p.nis || '').trim() === nisClean &&
+    String(p.status || 'AKTIF').trim().toUpperCase() === 'AKTIF'
+  );
+  if (!all.length) return null;
+  const berjalan = all.find(p => {
+    const m = getTanggalBersih_(p.tgl_mulai);
+    const s = getTanggalBersih_(p.tgl_selesai);
+    return (!m || tgl >= m) && (!s || tgl <= s);
+  });
+  if (berjalan) return berjalan;
+  all.sort((a, b) => String(getTanggalBersih_(b.tgl_mulai) || '').localeCompare(String(getTanggalBersih_(a.tgl_mulai) || '')));
+  return all[0];
+}
+
+function hapusBarisPklSinkron_(nis, tglStr, modeJenis) {
+  const ss = getSS_();
+  const nisClean = String(nis || '').trim();
+  const tgl = getTanggalBersih_(tglStr);
+  const mode = String(modeJenis || 'ALL').toUpperCase(); // 'DATANG', 'PULANG', atau 'ALL'
+
+  // 1. Hapus baris terkait di PRESENSI_GERBANG (khusus sumber PKL)
+  const shGerbang = ss.getSheetByName(SHEET.GERBANG);
+  if (shGerbang && shGerbang.getLastRow() >= 2) {
+    const vals = shGerbang.getDataRange().getValues();
+    const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+    const cTgl = hdr.indexOf('tanggal');
+    const cNis = hdr.indexOf('nis');
+    const cSesi = hdr.indexOf('sesi');
+    const cSumber = hdr.indexOf('sumber');
+    const rowsDel = [];
+    for (let i = 1; i < vals.length; i++) {
+      const rNis = cNis !== -1 ? String(vals[i][cNis]).trim() : '';
+      const rTgl = cTgl !== -1 ? getTanggalBersih_(vals[i][cTgl]) : '';
+      const rSumber = cSumber !== -1 ? String(vals[i][cSumber]).trim().toUpperCase() : '';
+      const rSesi = cSesi !== -1 ? String(vals[i][cSesi]).trim().toUpperCase() : '';
+      if (rNis !== nisClean || rTgl !== tgl || rSumber !== 'PKL') continue;
+      if (mode === 'ALL' || (mode === 'DATANG' && rSesi === 'PAGI') || (mode === 'PULANG' && rSesi === 'PULANG')) {
+        rowsDel.push(i + 1);
+      }
+    }
+    for (let k = rowsDel.length - 1; k >= 0; k--) {
+      shGerbang.deleteRow(rowsDel[k]);
+    }
+  }
+
+  // 2. Bersihkan / perbarui baris di REKAP_SISWA
+  const shRekap = ss.getSheetByName(SHEET.REKAP_SISWA);
+  if (shRekap && shRekap.getLastRow() >= 2) {
+    const vals = shRekap.getDataRange().getValues();
+    const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+    const cTgl = hdr.indexOf('tanggal');
+    const cNis = hdr.indexOf('nis');
+    const cMasuk = hdr.indexOf('jam_masuk');
+    const cPulang = hdr.indexOf('jam_pulang');
+    const cStMasuk = hdr.indexOf('status_masuk');
+    const cStPulang = hdr.indexOf('status_pulang');
+
+    for (let i = vals.length - 1; i >= 1; i--) {
+      const rNis = cNis !== -1 ? String(vals[i][cNis]).trim() : '';
+      const rTgl = cTgl !== -1 ? getTanggalBersih_(vals[i][cTgl]) : '';
+      if (rNis !== nisClean || rTgl !== tgl) continue;
+      const r = i + 1;
+      const stM = cStMasuk !== -1 ? String(vals[i][cStMasuk]).trim().toUpperCase() : '';
+      const stP = cStPulang !== -1 ? String(vals[i][cStPulang]).trim().toUpperCase() : '';
+      if (mode === 'ALL') {
+        if (stM === 'HADIR_PKL' || stP === 'PULANG_PKL') {
+          shRekap.deleteRow(r);
+        }
+      } else if (mode === 'DATANG') {
+        if (stM === 'HADIR_PKL') {
+          const hasPulang = cPulang !== -1 && formatJamSheet(vals[i][cPulang], '') !== '';
+          if (!hasPulang) {
+            shRekap.deleteRow(r);
+          } else {
+            if (cMasuk !== -1) shRekap.getRange(r, cMasuk + 1).setValue('-');
+            if (cStMasuk !== -1) shRekap.getRange(r, cStMasuk + 1).setValue('-');
+          }
+        }
+      } else if (mode === 'PULANG') {
+        if (stP === 'PULANG_PKL') {
+          const hasMasuk = cMasuk !== -1 && formatJamSheet(vals[i][cMasuk], '') !== '';
+          if (!hasMasuk) {
+            shRekap.deleteRow(r);
+          } else {
+            if (cPulang !== -1) shRekap.getRange(r, cPulang + 1).setValue('-');
+            if (cStPulang !== -1) shRekap.getRange(r, cStPulang + 1).setValue('-');
+          }
+        }
+      }
+    }
+  }
+}
+
+function hapusAlpaHariIniPkl_(nis, tglStr) {
+  const ss = getSS_();
+  const sh = ss.getSheetByName(SHEET.KETERANGAN);
+  if (!sh || sh.getLastRow() < 2) return;
+  const nisClean = String(nis || '').trim();
+  const tgl = getTanggalBersih_(tglStr);
+  const vals = sh.getDataRange().getValues();
+  const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+  const cTgl = hdr.indexOf('tanggal');
+  const cNis = hdr.indexOf('nis');
+  const cStatus = hdr.indexOf('status');
+  for (let i = vals.length - 1; i >= 1; i--) {
+    const rNis = cNis !== -1 ? String(vals[i][cNis]).trim() : '';
+    const rTgl = cTgl !== -1 ? getTanggalBersih_(vals[i][cTgl]) : '';
+    const rSt = cStatus !== -1 ? String(vals[i][cStatus]).trim().toUpperCase() : '';
+    if (rNis === nisClean && rTgl === tgl && rSt === 'ALPA') {
+      sh.deleteRow(i + 1);
+    }
+  }
+}
+
+function upsertAlpaPkl_(siswa, tglStr, alasan, petugasNama) {
+  const ss = getSS_();
+  const sh = getOrCreateSheet_(ss, SHEET.KETERANGAN);
+  const hdr = ensureHeaders_(sh, SHEET.KETERANGAN).map(h => h.toLowerCase());
+  const vals = sh.getDataRange().getValues();
+  const nisClean = String(siswa.nis || '').trim();
+  const tgl = getTanggalBersih_(tglStr);
+  const cTgl = hdr.indexOf('tanggal');
+  const cNis = hdr.indexOf('nis');
+  const cSt = hdr.indexOf('status');
+  const cKet = hdr.indexOf('keterangan');
+  const cOleh = hdr.indexOf('dicatat_oleh');
+  const cTs = hdr.indexOf('timestamp');
+  const ketFinal = '[PKL Ditolak] ' + String(alasan || 'Absensi PKL ditolak pembimbing').trim();
+
+  for (let i = 1; i < vals.length; i++) {
+    if (String(vals[i][cNis]).trim() === nisClean && getTanggalBersih_(vals[i][cTgl]) === tgl) {
+      const r = i + 1;
+      if (cSt !== -1) sh.getRange(r, cSt + 1).setValue('ALPA');
+      if (cKet !== -1) sh.getRange(r, cKet + 1).setValue(ketFinal);
+      if (cOleh !== -1) sh.getRange(r, cOleh + 1).setValue(petugasNama || 'Pembimbing PKL');
+      if (cTs !== -1) sh.getRange(r, cTs + 1).setValue(nowStr_());
+      return;
+    }
+  }
+  appendRow_(SHEET.KETERANGAN, {
+    id_keterangan: makeId_('KET'),
+    tanggal: tgl,
+    nis: nisClean,
+    nama: siswa.nama || '',
+    kelas: siswa.kelas || '',
+    status: 'ALPA',
+    keterangan: ketFinal,
+    dicatat_oleh: petugasNama || 'Pembimbing PKL',
+    timestamp: nowStr_()
+  }, ['nis', 'tanggal']);
+}
+
+// --- 1. PORTAL SISWA PKL (SESI TERPISAH pkl_sess_) ---
+function loginPklSiswa_(p) {
+  const nis = String(p.nis || '').trim();
+  const pin = String(p.pin || '').trim();
+  if (!nis || !pin) return { ok: false, message: 'NIS dan PIN PKL wajib diisi.' };
+
+  const cache = CacheService.getScriptCache();
+  const rlKey = 'pkl_rl_' + nis.toLowerCase();
+  const attempts = Number(cache.get(rlKey) || '0');
+  if (attempts >= 10) {
+    return { ok: false, message: 'Terlalu banyak percobaan login gagal. Coba lagi dalam 15 menit atau hubungi Pembimbing PKL.' };
+  }
+
+  const siswa = readAll_(SHEET.SISWA).find(s =>
+    String(s.nis || '').trim() === nis && isAktifStatus_(s.status)
+  );
+  const penempatan = readAll_(SHEET.PENEMPATAN_PKL).find(x =>
+    String(x.nis || '').trim() === nis &&
+    String(x.status || 'AKTIF').trim().toUpperCase() === 'AKTIF' &&
+    String(x.pin_pkl || '').trim() === pin
+  );
+
+  if (!siswa || !penempatan) {
+    cache.put(rlKey, String(attempts + 1), 900);
+    return { ok: false, message: 'NIS tidak terdaftar PKL aktif atau PIN PKL salah.' };
+  }
+
+  cache.remove(rlKey);
+  const token = Utilities.getUuid();
+  const sesiObj = {
+    nis: nis,
+    nama: String(siswa.nama || penempatan.nama || '').trim(),
+    kelas: String(siswa.kelas || penempatan.kelas || '').trim(),
+    id_penempatan: String(penempatan.id_penempatan || '').trim(),
+    pin_ver: pin,
+    tipe: 'SISWA_PKL'
+  };
+  cache.put('pkl_pin_ver_' + nis.toLowerCase(), pin, 21600);
+  cache.put('pkl_sess_' + token, JSON.stringify(sesiObj), 21600);
+  return {
+    ok: true,
+    token: token,
+    siswa: { nis: sesiObj.nis, nama: sesiObj.nama, kelas: sesiObj.kelas }
+  };
+}
+
+function logoutPklSiswa_(token) {
+  try {
+    if (token) CacheService.getScriptCache().remove('pkl_sess_' + String(token).trim());
+  } catch (_) {}
+  return { ok: true, message: 'Berhasil keluar dari Portal PKL.' };
+}
+
+function getStatusPklSiswa_(token) {
+  try {
+    const sesi = verifikasiTokenPkl_(token);
+    const today = todayStr_();
+    const kemarin = shiftTanggalHari_(today, -1);
+    const nowMs = Date.now();
+
+    const siswa = readAll_(SHEET.SISWA).find(s => String(s.nis || '').trim() === sesi.nis) || sesi;
+    const penempatan = cariPenempatanAktifSiswa_(sesi.nis, today);
+    if (!penempatan) {
+      return { ok: false, message: 'Penempatan PKL aktif Anda tidak ditemukan. Hubungi Koordinator/Pembimbing PKL.' };
+    }
+
+    const tempat = readAll_(SHEET.TEMPAT_PKL).find(t =>
+      String(t.id_tempat || '').trim() === String(penempatan.id_tempat || '').trim()
+    ) || {};
+    const guruPemb = readAll_(SHEET.GURU).find(g =>
+      String(g.id_guru || '').trim() === String(penempatan.id_pembimbing || '').trim()
+    ) || {};
+
+    const tglMulai = getTanggalBersih_(penempatan.tgl_mulai);
+    const tglSelesai = getTanggalBersih_(penempatan.tgl_selesai);
+    const sedangBerjalan = (!tglMulai || today >= tglMulai) && (!tglSelesai || today <= tglSelesai);
+
+    const allLogs = readAll_(SHEET.PRESENSI_PKL)
+      .filter(r => String(r.nis || '').trim() === sesi.nis)
+      .map(r => {
+        const urls = formatFotoDriveUrls_(r.foto_file_id, r.foto_url);
+        return {
+          id_log: String(r.id_log || ''),
+          timestamp: String(r.timestamp || ''),
+          tanggal: getTanggalBersih_(r.tanggal),
+          jenis: String(r.jenis || '').trim().toUpperCase(),
+          jam: formatJamSheet(r.jam, '-'),
+          nama_tempat: String(r.nama_tempat || ''),
+          lat: parseKoordinatNum_(r.lat),
+          lng: parseKoordinatNum_(r.lng),
+          akurasi_m: Number(r.akurasi_m || 0),
+          jarak_m: r.jarak_m === '' || r.jarak_m === null || r.jarak_m === undefined ? null : Number(r.jarak_m),
+          status_lokasi: String(r.status_lokasi || 'TERCATAT').trim().toUpperCase(),
+          foto_file_id: urls.foto_file_id,
+          foto_thumb_url: urls.foto_thumb_url,
+          foto_view_url: urls.foto_view_url,
+          catatan_siswa: String(r.catatan_siswa || ''),
+          validasi: String(r.validasi || 'MENUNGGU').trim().toUpperCase(),
+          catatan_validasi: String(r.catatan_validasi || ''),
+          divalidasi_oleh: String(r.divalidasi_oleh || '')
+        };
+      })
+      .sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+
+    const isLogAktif = l => l.validasi !== 'MINTA_ULANG' && l.validasi !== 'TOLAK_ALPA';
+    const logsHariIni = allLogs.filter(l => l.tanggal === today);
+    const datangHariIni = logsHariIni.find(l => l.jenis === 'DATANG' && isLogAktif(l)) || null;
+    const pulangHariIni = logsHariIni.find(l => l.jenis === 'PULANG' && isLogAktif(l)) || null;
+
+    // Cek apakah ada instruksi MINTA_ULANG hari ini yang belum diisi ulang
+    const mintaUlangList = [];
+    ['DATANG', 'PULANG'].forEach(j => {
+      const sudahAdaAktif = j === 'DATANG' ? Boolean(datangHariIni) : Boolean(pulangHariIni);
+      if (!sudahAdaAktif) {
+        const latestMu = logsHariIni.find(l => l.jenis === j && l.validasi === 'MINTA_ULANG');
+        if (latestMu) {
+          mintaUlangList.push({
+            jenis: j,
+            jam_lama: latestMu.jam,
+            catatan: latestMu.catatan_validasi || 'Pembimbing meminta foto selfie ulang.',
+            oleh: latestMu.divalidasi_oleh || penempatan.nama_pembimbing || 'Pembimbing PKL'
+          });
+        }
+      }
+    });
+
+    // Cek keterangan absen hari ini (SAKIT / IZIN / ALPA)
+    const ketAll = readAll_(SHEET.KETERANGAN).filter(k => String(k.nis || '').trim() === sesi.nis);
+    const ketHariIni = ketAll.find(k => getTanggalBersih_(k.tanggal) === today) || null;
+    const stKetToday = ketHariIni ? String(ketHariIni.status || '').trim().toUpperCase() : '';
+
+    // Deteksi shift malam kemarin (DATANG kemarin aktif tanpa PULANG kemarin & <= 16 jam)
+    let shiftKemarin = null;
+    const logsKemarin = allLogs.filter(l => l.tanggal === kemarin && isLogAktif(l));
+    const datangKemarin = logsKemarin.find(l => l.jenis === 'DATANG') || null;
+    const pulangKemarin = logsKemarin.find(l => l.jenis === 'PULANG') || null;
+    if (datangKemarin && !pulangKemarin) {
+      const tsStr = String(datangKemarin.timestamp || '').replace(' ', 'T');
+      const tsDate = tsStr ? new Date(tsStr + (tsStr.includes('+') || tsStr.endsWith('Z') ? '' : '+07:00')) : null;
+      const elapsedMs = (tsDate && !isNaN(tsDate.getTime())) ? (nowMs - tsDate.getTime()) : (24 * 3600 * 1000);
+      if (elapsedMs >= 0 && elapsedMs <= 16 * 3600 * 1000) {
+        shiftKemarin = {
+          tanggal: kemarin,
+          jam_datang: datangKemarin.jam,
+          nama_tempat: datangKemarin.nama_tempat || penempatan.nama_tempat || ''
+        };
+      }
+    }
+
+    // Aturan tombol Datang & Pulang hari ini
+    let bisaDatang = true;
+    let alasanTutupDatang = '';
+    if (!sedangBerjalan) {
+      bisaDatang = false;
+      alasanTutupDatang = (tglMulai && today < tglMulai)
+        ? 'Jadwal PKL Anda dimulai tanggal ' + tglMulai + '.'
+        : 'Masa penempatan PKL Anda berakhir tanggal ' + tglSelesai + '.';
+    } else if (stKetToday === 'SAKIT' || stKetToday === 'IZIN') {
+      bisaDatang = false;
+      alasanTutupDatang = 'Anda tercatat ' + stKetToday + ' hari ini (' + (ketHariIni.keterangan || '-') + ').';
+    } else if (datangHariIni) {
+      bisaDatang = false;
+      alasanTutupDatang = 'Sudah absen Datang pukul ' + datangHariIni.jam + ' WIB.';
+    }
+
+    let bisaPulang = true;
+    let alasanTutupPulang = '';
+    const isDummyStudent = DUMMY_PKL_IDS_.SISWA.includes(sesi.nis);
+    if (!sedangBerjalan) {
+      bisaPulang = false;
+      alasanTutupPulang = alasanTutupDatang;
+    } else if (stKetToday === 'SAKIT' || stKetToday === 'IZIN') {
+      bisaPulang = false;
+      alasanTutupPulang = 'Anda tercatat ' + stKetToday + ' hari ini.';
+    } else if (!datangHariIni) {
+      bisaPulang = false;
+      alasanTutupPulang = 'Absen Datang terlebih dahulu sebelum Absen Pulang.';
+    } else if (pulangHariIni) {
+      bisaPulang = false;
+      alasanTutupPulang = 'Sudah absen Pulang pukul ' + pulangHariIni.jam + ' WIB.';
+    } else {
+      // Cek jeda minimal 30 menit (untuk siswa dummy uji coba: 10 detik)
+      const tsD = String(datangHariIni.timestamp || '').replace(' ', 'T');
+      const dtD = tsD ? new Date(tsD + (tsD.includes('+') || tsD.endsWith('Z') ? '' : '+07:00')) : null;
+      if (dtD && !isNaN(dtD.getTime())) {
+        const minMs = isDummyStudent ? 10 * 1000 : 30 * 60 * 1000;
+        const sisaMs = minMs - (nowMs - dtD.getTime());
+        if (sisaMs > 0) {
+          bisaPulang = false;
+          const sisaMenit = Math.ceil(sisaMs / 60000);
+          alasanTutupPulang = isDummyStudent
+            ? 'Tunggu ' + Math.ceil(sisaMs / 1000) + ' detik lagi untuk uji coba Absen Pulang.'
+            : 'Absen Pulang dapat dilakukan ' + sisaMenit + ' menit lagi (minimal 30 menit setelah Datang).';
+        }
+      }
+    }
+
+    // Statistik pribadi selama periode penempatan
+    const logsPeriode = allLogs.filter(l => {
+      if (tglMulai && l.tanggal < tglMulai) return false;
+      if (tglSelesai && l.tanggal > tglSelesai) return false;
+      return true;
+    });
+    const hariHadirSet = new Set();
+    let jmlLuarRadius = 0;
+    let jmlMintaUlang = 0;
+    logsPeriode.forEach(l => {
+      if (l.jenis === 'DATANG' && isLogAktif(l)) {
+        hariHadirSet.add(l.tanggal);
+        if (l.status_lokasi === 'LUAR_RADIUS') jmlLuarRadius++;
+      }
+      if (l.validasi === 'MINTA_ULANG') jmlMintaUlang++;
+    });
+    let jmlSakit = 0, jmlIzin = 0, jmlAlpa = 0;
+    ketAll.forEach(k => {
+      const t = getTanggalBersih_(k.tanggal);
+      if (tglMulai && t < tglMulai) return;
+      if (tglSelesai && t > tglSelesai) return;
+      const st = String(k.status || '').trim().toUpperCase();
+      if (st === 'SAKIT') jmlSakit++;
+      else if (st === 'IZIN') jmlIzin++;
+      else if (st === 'ALPA') jmlAlpa++;
+    });
+
+    return {
+      ok: true,
+      data: {
+        server_time_ms: nowMs,
+        server_date: today,
+        server_time: Utilities.formatDate(new Date(nowMs), TZ, 'HH:mm:ss'),
+        is_dummy: isDummyStudent,
+        siswa: {
+          nis: sesi.nis,
+          nama: String(siswa.nama || sesi.nama),
+          kelas: String(siswa.kelas || sesi.kelas)
+        },
+        penempatan: {
+          id_penempatan: String(penempatan.id_penempatan || ''),
+          id_tempat: String(penempatan.id_tempat || ''),
+          nama_tempat: String(tempat.nama_tempat || penempatan.nama_tempat || ''),
+          alamat: String(tempat.alamat || ''),
+          lat: parseKoordinatNum_(tempat.lat),
+          lng: parseKoordinatNum_(tempat.lng),
+          radius_m: Number(tempat.radius_m || 150) || 150,
+          pembimbing_dudi: String(tempat.pembimbing_dudi || ''),
+          no_hp_dudi: String(tempat.no_hp_dudi || ''),
+          id_pembimbing: String(penempatan.id_pembimbing || ''),
+          nama_pembimbing: String(guruPemb.nama || penempatan.nama_pembimbing || ''),
+          no_hp_pembimbing: String(guruPemb.no_hp || '').trim(),
+          tgl_mulai: tglMulai,
+          tgl_selesai: tglSelesai,
+          sedang_berjalan: sedangBerjalan
+        },
+        hari_ini: {
+          tanggal: today,
+          datang: datangHariIni,
+          pulang: pulangHariIni,
+          keterangan: ketHariIni ? { status: stKetToday, keterangan: String(ketHariIni.keterangan || '') } : null,
+          bisa_datang: bisaDatang,
+          bisa_pulang: bisaPulang,
+          alasan_tutup_datang: alasanTutupDatang,
+          alasan_tutup_pulang: alasanTutupPulang
+        },
+        minta_ulang: mintaUlangList,
+        shift_kemarin: shiftKemarin,
+        statistik: {
+          hadir: hariHadirSet.size,
+          luar_radius: jmlLuarRadius,
+          minta_ulang: jmlMintaUlang,
+          sakit: jmlSakit,
+          izin: jmlIzin,
+          alpa: jmlAlpa
+        },
+        riwayat: allLogs.slice(0, 20)
+      }
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function absenPklSiswa_(token, p) {
+  let uploadedFileId = '';
+  try {
+    const sesi = verifikasiTokenPkl_(token);
+    const jenis = String(p.jenis || '').trim().toUpperCase();
+    if (jenis !== 'DATANG' && jenis !== 'PULANG') {
+      return { ok: false, message: 'Jenis absensi PKL harus DATANG atau PULANG.' };
+    }
+
+    const today = todayStr_();
+    const kemarin = shiftTanggalHari_(today, -1);
+    const reqTanggal = getTanggalBersih_(p.target_tanggal) || today;
+    const isTutupShiftKemarin = (jenis === 'PULANG' && reqTanggal === kemarin);
+    if (reqTanggal !== today && !isTutupShiftKemarin) {
+      return { ok: false, message: 'Tanggal absensi tidak valid. Hanya diperbolehkan absen hari ini atau tutup pulang shift kemarin.' };
+    }
+
+    const siswa = readAll_(SHEET.SISWA).find(s => String(s.nis || '').trim() === sesi.nis && isAktifStatus_(s.status));
+    if (!siswa) return { ok: false, message: 'Data siswa tidak aktif atau tidak ditemukan.' };
+
+    const penempatan = cariPenempatanAktifSiswa_(sesi.nis, reqTanggal);
+    if (!penempatan) return { ok: false, message: 'Anda tidak memiliki penempatan PKL aktif.' };
+    const tglMulai = getTanggalBersih_(penempatan.tgl_mulai);
+    const tglSelesai = getTanggalBersih_(penempatan.tgl_selesai);
+    if ((tglMulai && reqTanggal < tglMulai) || (tglSelesai && reqTanggal > tglSelesai)) {
+      return { ok: false, message: 'Tanggal ' + reqTanggal + ' berada di luar periode PKL Anda (' + tglMulai + ' s/d ' + tglSelesai + ').' };
+    }
+
+    // Validasi GPS wajib
+    const lat = parseKoordinatNum_(p.lat);
+    const lng = parseKoordinatNum_(p.lng);
+    const akurasiM = Math.max(0, Math.round(Number(p.akurasi_m || 0) || 0));
+    if (lat === null || lng === null || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+      return { ok: false, message: 'Koordinat GPS tidak valid. Pastikan izin lokasi aktif lalu coba lagi.' };
+    }
+
+    // Cek keterangan SAKIT/IZIN sebelum upload foto
+    const ketAda = readAll_(SHEET.KETERANGAN).find(k =>
+      String(k.nis || '').trim() === sesi.nis &&
+      getTanggalBersih_(k.tanggal) === reqTanggal &&
+      ['SAKIT', 'IZIN'].includes(String(k.status || '').trim().toUpperCase())
+    );
+    if (ketAda) {
+      return { ok: false, message: 'Anda tercatat ' + String(ketAda.status).toUpperCase() + ' pada tanggal ' + reqTanggal + '. Hubungi Pembimbing PKL jika ada kesalahan.' };
+    }
+
+    // Pre-check duplikat cepat sebelum upload foto ke Drive
+    const preLogs = readAll_(SHEET.PRESENSI_PKL).filter(r =>
+      String(r.nis || '').trim() === sesi.nis &&
+      getTanggalBersih_(r.tanggal) === reqTanggal &&
+      !['MINTA_ULANG', 'TOLAK_ALPA'].includes(String(r.validasi || '').trim().toUpperCase())
+    );
+    if (preLogs.some(r => String(r.jenis || '').trim().toUpperCase() === jenis)) {
+      return { ok: false, message: 'Anda sudah tercatat absen ' + jenis + ' pada tanggal ' + reqTanggal + '.' };
+    }
+
+    const tempat = readAll_(SHEET.TEMPAT_PKL).find(t =>
+      String(t.id_tempat || '').trim() === String(penempatan.id_tempat || '').trim()
+    ) || {};
+    const tLat = parseKoordinatNum_(tempat.lat);
+    const tLng = parseKoordinatNum_(tempat.lng);
+    const radiusM = Number(tempat.radius_m || 150) || 150;
+
+    let jarakM = '';
+    let statusLokasi = 'TERCATAT';
+    if (tLat !== null && tLng !== null && (tLat !== 0 || tLng !== 0)) {
+      jarakM = hitungJarakHaversineM_(lat, lng, tLat, tLng);
+      statusLokasi = jarakM <= radiusM ? 'DI_LOKASI' : 'LUAR_RADIUS';
+    }
+
+    const catatanSiswa = String(p.catatan_siswa || '').trim().slice(0, 250);
+
+    // 1. UPLOAD FOTO KE GOOGLE DRIVE DI LUAR SCRIPTLOCK (agar 30 siswa bersamaan tetap cepat & tidak antre lock!)
+    const uploaded = uploadFotoPklDrive_(p.foto_base64, sesi.nis, jenis, reqTanggal);
+    uploadedFileId = uploaded.fileId;
+
+    // 2. MASUK SCRIPTLOCK SINGKAT (~0.2 detik) untuk cek duplikat atomik & tulis 3 sheet
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(15000)) {
+      trashDriveFileAman_(uploadedFileId);
+      return { ok: false, message: 'Server sedang sibuk memproses absensi lain. Silakan klik Kirim Absen kembali.' };
+    }
+
+    let logObj = null;
+    try {
+      const now = new Date();
+      const nowMs = now.getTime();
+      const jamNow = Utilities.formatDate(now, TZ, 'HH:mm');
+      const tsNow = Utilities.formatDate(now, TZ, 'yyyy-MM-dd HH:mm:ss');
+
+      const curLogs = readAll_(SHEET.PRESENSI_PKL).filter(r =>
+        String(r.nis || '').trim() === sesi.nis &&
+        getTanggalBersih_(r.tanggal) === reqTanggal &&
+        !['MINTA_ULANG', 'TOLAK_ALPA'].includes(String(r.validasi || '').trim().toUpperCase())
+      );
+      if (curLogs.some(r => String(r.jenis || '').trim().toUpperCase() === jenis)) {
+        trashDriveFileAman_(uploadedFileId);
+        return { ok: false, message: 'Anda sudah tercatat absen ' + jenis + ' pada tanggal ' + reqTanggal + '.' };
+      }
+
+      if (jenis === 'PULANG') {
+        const datangRow = curLogs.find(r => String(r.jenis || '').trim().toUpperCase() === 'DATANG');
+        if (!datangRow) {
+          trashDriveFileAman_(uploadedFileId);
+          return { ok: false, message: 'Belum ada absen Datang aktif pada tanggal ' + reqTanggal + '.' };
+        }
+        const tsD = String(datangRow.timestamp || '').replace(' ', 'T');
+        const dtD = tsD ? new Date(tsD + (tsD.includes('+') || tsD.endsWith('Z') ? '' : '+07:00')) : null;
+        if (dtD && !isNaN(dtD.getTime())) {
+          const isDummyStudent = DUMMY_PKL_IDS_.SISWA.includes(sesi.nis);
+          const minMs = isDummyStudent ? 10 * 1000 : 30 * 60 * 1000;
+          const elapsed = nowMs - dtD.getTime();
+          if (elapsed < minMs) {
+            trashDriveFileAman_(uploadedFileId);
+            const sisa = isDummyStudent ? Math.ceil((minMs - elapsed) / 1000) + ' detik' : Math.ceil((minMs - elapsed) / 60000) + ' menit';
+            return { ok: false, message: 'Absen Pulang terlalu cepat. Tunggu ' + sisa + ' lagi setelah Absen Datang.' };
+          }
+          if (isTutupShiftKemarin && elapsed > 16 * 3600 * 1000) {
+            trashDriveFileAman_(uploadedFileId);
+            return { ok: false, message: 'Batas tutup pulang shift kemarin (16 jam) telah terlewati. Silakan hubungi Pembimbing PKL.' };
+          }
+        }
+      }
+
+      const namaTempat = String(tempat.nama_tempat || penempatan.nama_tempat || 'Tempat PKL').trim();
+      const idLog = makeId_('PKL');
+      logObj = {
+        id_log: idLog,
+        timestamp: tsNow,
+        tanggal: reqTanggal,
+        nis: sesi.nis,
+        nama: String(siswa.nama || sesi.nama),
+        kelas: String(siswa.kelas || sesi.kelas),
+        id_tempat: String(penempatan.id_tempat || ''),
+        nama_tempat: namaTempat,
+        id_pembimbing: String(penempatan.id_pembimbing || ''),
+        jenis: jenis,
+        jam: jamNow,
+        lat: Number(lat.toFixed(6)),
+        lng: Number(lng.toFixed(6)),
+        akurasi_m: akurasiM,
+        jarak_m: jarakM,
+        status_lokasi: statusLokasi,
+        foto_file_id: uploaded.fileId,
+        foto_url: uploaded.fotoUrl,
+        catatan_siswa: catatanSiswa,
+        validasi: 'MENUNGGU',
+        catatan_validasi: '',
+        divalidasi_oleh: ''
+      };
+
+      // Tulis ke PRESENSI_PKL
+      appendRow_(SHEET.PRESENSI_PKL, logObj, ['nis', 'tanggal', 'jam', 'foto_file_id']);
+
+      // Sinkron ke PRESENSI_GERBANG (PKL = Sekolah!)
+      const sesiGerbang = jenis === 'DATANG' ? 'PAGI' : 'PULANG';
+      const statusGerbang = jenis === 'DATANG' ? 'HADIR_PKL' : 'PULANG_PKL';
+      appendRow_(SHEET.GERBANG, {
+        id_log: makeId_('GPKL'),
+        timestamp: tsNow,
+        tanggal: reqTanggal,
+        nis: sesi.nis,
+        nama: logObj.nama,
+        kelas: logObj.kelas,
+        tipe: 'SISWA',
+        sesi: sesiGerbang,
+        status: statusGerbang,
+        petugas: 'Portal PKL (' + namaTempat + ')',
+        sumber: 'PKL'
+      }, ['nis', 'tanggal']);
+
+      // Sinkron ke REKAP_SISWA
+      const ss = getSS_();
+      const shRekap = getOrCreateSheet_(ss, SHEET.REKAP_SISWA);
+      prosesRekapSiswa_(
+        shRekap,
+        { nis: sesi.nis, nama: logObj.nama, kelas: logObj.kelas },
+        reqTanggal,
+        jamNow,
+        sesiGerbang,
+        {},
+        statusGerbang
+      );
+
+      // Jika DATANG dan sebelumnya sempat ditandai ALPA hari itu, hapus ALPA otomatis
+      if (jenis === 'DATANG') {
+        hapusAlpaHariIniPkl_(sesi.nis, reqTanggal);
+      }
+
+      SpreadsheetApp.flush();
+    } finally {
+      lock.releaseLock();
+    }
+
+    // 3. Notifikasi Telegram opsional jika LUAR_RADIUS (di luar lock & non-blocking)
+    if (logObj && logObj.status_lokasi === 'LUAR_RADIUS') {
+      try {
+        notifTelegramPklLuarRadius_(logObj, penempatan, radiusM);
+      } catch (_) {}
+    }
+
+    const urls = formatFotoDriveUrls_(logObj.foto_file_id, logObj.foto_url);
+    return {
+      ok: true,
+      message: 'Absen ' + (jenis === 'DATANG' ? 'Datang' : 'Pulang') + ' PKL berhasil dicatat pukul ' + logObj.jam + ' WIB.',
+      data: Object.assign({}, logObj, urls)
+    };
+  } catch (e) {
+    if (uploadedFileId) trashDriveFileAman_(uploadedFileId);
+    return { ok: false, message: e.message };
+  }
+}
+
+// --- 2. MASTER TEMPAT PKL (DU/DI) ---
+function getTempatPkl_(token) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!canViewAllPkl_(sesi.role) && !isPembimbingPklRole_(sesi.role) && !String(sesi.role || '').toUpperCase().includes('WALI_KELAS')) {
+      return { ok: false, message: 'Tidak memiliki akses melihat daftar tempat PKL.' };
+    }
+    const list = readAll_(SHEET.TEMPAT_PKL).map(t => ({
+      id_tempat: String(t.id_tempat || '').trim(),
+      nama_tempat: String(t.nama_tempat || '').trim(),
+      alamat: String(t.alamat || '').trim(),
+      lat: parseKoordinatNum_(t.lat),
+      lng: parseKoordinatNum_(t.lng),
+      radius_m: Number(t.radius_m || 150) || 150,
+      pembimbing_dudi: String(t.pembimbing_dudi || '').trim(),
+      no_hp_dudi: String(t.no_hp_dudi || '').trim(),
+      status: String(t.status || 'AKTIF').trim().toUpperCase()
+    }));
+    list.sort((a, b) => a.nama_tempat.localeCompare(b.nama_tempat));
+    return { ok: true, data: list };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function simpanTempatPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!canManagePklMaster_(sesi.role)) {
+      return { ok: false, message: 'Hanya Super Admin, Waka Kesiswaan, atau Koordinator PKL yang dapat mengelola Tempat PKL.' };
+    }
+    const nama = String(p.nama_tempat || '').trim();
+    if (!nama) return { ok: false, message: 'Nama tempat PKL wajib diisi.' };
+
+    const lat = parseKoordinatNum_(p.lat);
+    const lng = parseKoordinatNum_(p.lng);
+    if ((lat !== null && (lat < -90 || lat > 90)) || (lng !== null && (lng < -180 || lng > 180))) {
+      return { ok: false, message: 'Koordinat Latitude/Longitude di luar rentang yang valid.' };
+    }
+    if ((lat !== null && lng === null) || (lat === null && lng !== null)) {
+      return { ok: false, message: 'Latitude dan Longitude harus diisi berpasangan (atau kosongkan keduanya).' };
+    }
+    const radiusM = Math.max(20, Math.min(5000, Math.round(Number(p.radius_m || 150) || 150)));
+    const alamat = String(p.alamat || '').trim();
+    const pembDudi = String(p.pembimbing_dudi || '').trim();
+    const hpDudi = String(p.no_hp_dudi || '').trim();
+    const status = String(p.status || 'AKTIF').trim().toUpperCase() === 'NONAKTIF' ? 'NONAKTIF' : 'AKTIF';
+    const idEdit = String(p.id_tempat || '').trim();
+
+    const ss = getSS_();
+    const sh = getOrCreateSheet_(ss, SHEET.TEMPAT_PKL);
+    const hdr = ensureHeaders_(sh, SHEET.TEMPAT_PKL).map(h => h.toLowerCase());
+    const vals = sh.getDataRange().getValues();
+    const cId = hdr.indexOf('id_tempat');
+
+    if (idEdit) {
+      let foundRow = -1;
+      for (let i = 1; i < vals.length; i++) {
+        if (String(vals[i][cId]).trim() === idEdit) { foundRow = i + 1; break; }
+      }
+      if (foundRow === -1) return { ok: false, message: 'Tempat PKL dengan ID ' + idEdit + ' tidak ditemukan.' };
+      const updateMap = {
+        nama_tempat: nama,
+        alamat: alamat,
+        lat: lat === null ? '' : Number(lat.toFixed(6)),
+        lng: lng === null ? '' : Number(lng.toFixed(6)),
+        radius_m: radiusM,
+        pembimbing_dudi: pembDudi,
+        no_hp_dudi: hpDudi,
+        status: status
+      };
+      Object.keys(updateMap).forEach(k => {
+        const idx = hdr.indexOf(k);
+        if (idx !== -1) {
+          const cell = sh.getRange(foundRow, idx + 1);
+          if (k === 'no_hp_dudi') cell.setNumberFormat('@');
+          cell.setValue(updateMap[k]);
+        }
+      });
+
+      // Sinkronkan nama_tempat di PENEMPATAN_PKL yang masih AKTIF
+      const shPen = ss.getSheetByName(SHEET.PENEMPATAN_PKL);
+      if (shPen && shPen.getLastRow() >= 2) {
+        const pVals = shPen.getDataRange().getValues();
+        const pHdr = pVals[0].map(h => String(h).trim().toLowerCase());
+        const pIdTmp = pHdr.indexOf('id_tempat');
+        const pNmTmp = pHdr.indexOf('nama_tempat');
+        if (pIdTmp !== -1 && pNmTmp !== -1) {
+          for (let i = 1; i < pVals.length; i++) {
+            if (String(pVals[i][pIdTmp]).trim() === idEdit) {
+              shPen.getRange(i + 1, pNmTmp + 1).setValue(nama);
+            }
+          }
+        }
+      }
+
+      catatAudit_({ id_guru: sesi.id_guru, nama_guru: sesi.nama, aksi: 'EDIT_TEMPAT_PKL', modul: 'PKL', detail: idEdit + ' - ' + nama });
+      return { ok: true, message: 'Tempat PKL "' + nama + '" berhasil diperbarui.', id_tempat: idEdit };
+    }
+
+    const newId = 'DUDI-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase();
+    appendRow_(SHEET.TEMPAT_PKL, {
+      id_tempat: newId,
+      nama_tempat: nama,
+      alamat: alamat,
+      lat: lat === null ? '' : Number(lat.toFixed(6)),
+      lng: lng === null ? '' : Number(lng.toFixed(6)),
+      radius_m: radiusM,
+      pembimbing_dudi: pembDudi,
+      no_hp_dudi: hpDudi,
+      status: status
+    }, ['id_tempat', 'no_hp_dudi']);
+    catatAudit_({ id_guru: sesi.id_guru, nama_guru: sesi.nama, aksi: 'TAMBAH_TEMPAT_PKL', modul: 'PKL', detail: newId + ' - ' + nama });
+    return { ok: true, message: 'Tempat PKL "' + nama + '" berhasil ditambahkan.', id_tempat: newId };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function hapusTempatPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!canManagePklMaster_(sesi.role)) {
+      return { ok: false, message: 'Hanya Super Admin, Waka Kesiswaan, atau Koordinator PKL yang dapat menghapus Tempat PKL.' };
+    }
+    const idTempat = String(p.id_tempat || '').trim();
+    if (!idTempat) return { ok: false, message: 'ID Tempat PKL wajib diisi.' };
+
+    const adaAktif = readAll_(SHEET.PENEMPATAN_PKL).some(x =>
+      String(x.id_tempat || '').trim() === idTempat &&
+      String(x.status || 'AKTIF').trim().toUpperCase() === 'AKTIF'
+    );
+    if (adaAktif) {
+      return { ok: false, message: 'Tempat PKL ini masih dipakai oleh siswa PKL aktif. Pindahkan atau nonaktifkan penempatan siswa terlebih dahulu.' };
+    }
+
+    const ss = getSS_();
+    const sh = ss.getSheetByName(SHEET.TEMPAT_PKL);
+    if (!sh || sh.getLastRow() < 2) return { ok: false, message: 'Data Tempat PKL kosong.' };
+    const vals = sh.getDataRange().getValues();
+    const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+    const cId = hdr.indexOf('id_tempat');
+    for (let i = 1; i < vals.length; i++) {
+      if (String(vals[i][cId]).trim() === idTempat) {
+        sh.deleteRow(i + 1);
+        catatAudit_({ id_guru: sesi.id_guru, nama_guru: sesi.nama, aksi: 'HAPUS_TEMPAT_PKL', modul: 'PKL', detail: idTempat });
+        return { ok: true, message: 'Tempat PKL berhasil dihapus.' };
+      }
+    }
+    return { ok: false, message: 'Tempat PKL tidak ditemukan.' };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+// --- 3. PENEMPATAN SISWA PKL ---
+function getPenempatanPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    const viewAll = canViewAllPkl_(sesi.role);
+    const isPemb = isPembimbingPklRole_(sesi.role);
+    const isWali = String(sesi.role || '').toUpperCase().split(',').map(r => r.trim()).includes('WALI_KELAS');
+    if (!viewAll && !isPemb && !isWali) {
+      return { ok: false, message: 'Anda tidak memiliki akses ke data penempatan PKL.' };
+    }
+
+    const kelasAmpu = (!viewAll && isWali) ? getKelasAmpu_(sesi) : [];
+    const nisBimbingan = (!viewAll && isPemb) ? getNisBimbinganPkl_(sesi) : new Set();
+
+    const siswaMap = {};
+    readAll_(SHEET.SISWA).forEach(s => { siswaMap[String(s.nis || '').trim()] = s; });
+    const guruMap = {};
+    readAll_(SHEET.GURU).forEach(g => { guruMap[String(g.id_guru || '').trim()] = g; });
+    const tempatMap = {};
+    readAll_(SHEET.TEMPAT_PKL).forEach(t => { tempatMap[String(t.id_tempat || '').trim()] = t; });
+
+    const filterStatus = String((p && p.status) || 'SEMUA').trim().toUpperCase();
+    const rows = readAll_(SHEET.PENEMPATAN_PKL).filter(r => {
+      const nis = String(r.nis || '').trim();
+      const kls = String(r.kelas || '').trim();
+      if (!viewAll) {
+        const okPemb = isPemb && nisBimbingan.has(nis);
+        const okWali = isWali && kelasAmpu.includes(kls);
+        if (!okPemb && !okWali) return false;
+      }
+      if (filterStatus !== 'SEMUA') {
+        if (String(r.status || 'AKTIF').trim().toUpperCase() !== filterStatus) return false;
+      }
+      return true;
+    }).map(r => {
+      const nis = String(r.nis || '').trim();
+      const sw = siswaMap[nis] || {};
+      const gr = guruMap[String(r.id_pembimbing || '').trim()] || {};
+      const tmp = tempatMap[String(r.id_tempat || '').trim()] || {};
+      return {
+        id_penempatan: String(r.id_penempatan || '').trim(),
+        nis: nis,
+        nama: String(sw.nama || r.nama || '').trim(),
+        kelas: String(sw.kelas || r.kelas || '').trim(),
+        id_tempat: String(r.id_tempat || '').trim(),
+        nama_tempat: String(tmp.nama_tempat || r.nama_tempat || '').trim(),
+        id_pembimbing: String(r.id_pembimbing || '').trim(),
+        nama_pembimbing: String(gr.nama || r.nama_pembimbing || '').trim(),
+        no_hp_pembimbing: String(gr.no_hp || '').trim(),
+        no_hp_ortu: getNoHpOrtu_(sw),
+        tgl_mulai: getTanggalBersih_(r.tgl_mulai),
+        tgl_selesai: getTanggalBersih_(r.tgl_selesai),
+        pin_pkl: String(r.pin_pkl || '').trim(),
+        status: String(r.status || 'AKTIF').trim().toUpperCase()
+      };
+    });
+
+    rows.sort((a, b) => {
+      const sOrd = (a.status === 'AKTIF' ? 0 : 1) - (b.status === 'AKTIF' ? 0 : 1);
+      if (sOrd !== 0) return sOrd;
+      return (a.kelas + a.nama).localeCompare(b.kelas + b.nama);
+    });
+
+    // Cek apakah data dummy uji coba sedang aktif
+    const hasDummy = readAll_(SHEET.PENEMPATAN_PKL).some(r => DUMMY_PKL_IDS_.PENEMPATAN.includes(String(r.id_penempatan || '').trim())) ||
+      readAll_(SHEET.TEMPAT_PKL).some(t => String(t.id_tempat || '').trim() === DUMMY_PKL_IDS_.TEMPAT_ID);
+
+    return { ok: true, data: rows, has_dummy: hasDummy };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function simpanPenempatanPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!canManagePklMaster_(sesi.role)) {
+      return { ok: false, message: 'Hanya Super Admin, Waka Kesiswaan, atau Koordinator PKL yang dapat mengatur Penempatan PKL.' };
+    }
+    const idEdit = String(p.id_penempatan || '').trim();
+    const idTempat = String(p.id_tempat || '').trim();
+    const idPembimbing = String(p.id_pembimbing || '').trim();
+    const tglMulai = parseTanggalImportPkl_(p.tgl_mulai);
+    const tglSelesai = parseTanggalImportPkl_(p.tgl_selesai);
+    const pindahOtomatis = Boolean(p.pindah_otomatis);
+
+    if (!idTempat) return { ok: false, message: 'Tempat PKL wajib dipilih.' };
+    if (!idPembimbing) return { ok: false, message: 'Guru Pembimbing PKL wajib dipilih.' };
+    if (!tglMulai || !tglSelesai) return { ok: false, message: 'Tanggal mulai dan tanggal selesai PKL wajib diisi.' };
+    if (tglSelesai < tglMulai) return { ok: false, message: 'Tanggal selesai tidak boleh lebih awal dari tanggal mulai.' };
+
+    const tempat = readAll_(SHEET.TEMPAT_PKL).find(t => String(t.id_tempat || '').trim() === idTempat);
+    if (!tempat) return { ok: false, message: 'Tempat PKL tidak ditemukan.' };
+    const guru = readAll_(SHEET.GURU).find(g => String(g.id_guru || '').trim() === idPembimbing);
+    if (!guru) return { ok: false, message: 'Guru Pembimbing tidak ditemukan.' };
+
+    const ss = getSS_();
+    const sh = getOrCreateSheet_(ss, SHEET.PENEMPATAN_PKL);
+    const hdr = ensureHeaders_(sh, SHEET.PENEMPATAN_PKL).map(h => h.toLowerCase());
+
+    // Mode Edit 1 penempatan
+    if (idEdit) {
+      const vals = sh.getDataRange().getValues();
+      const cId = hdr.indexOf('id_penempatan');
+      let foundRow = -1;
+      for (let i = 1; i < vals.length; i++) {
+        if (String(vals[i][cId]).trim() === idEdit) { foundRow = i + 1; break; }
+      }
+      if (foundRow === -1) return { ok: false, message: 'Penempatan PKL tidak ditemukan.' };
+      const stBaru = String(p.status || 'AKTIF').trim().toUpperCase();
+      const upd = {
+        id_tempat: idTempat,
+        nama_tempat: String(tempat.nama_tempat || ''),
+        id_pembimbing: idPembimbing,
+        nama_pembimbing: String(guru.nama || ''),
+        tgl_mulai: tglMulai,
+        tgl_selesai: tglSelesai,
+        status: ['AKTIF', 'SELESAI', 'PINDAH', 'NONAKTIF'].includes(stBaru) ? stBaru : 'AKTIF'
+      };
+      Object.keys(upd).forEach(k => {
+        const idx = hdr.indexOf(k);
+        if (idx !== -1) {
+          const cell = sh.getRange(foundRow, idx + 1);
+          if (k === 'tgl_mulai' || k === 'tgl_selesai') cell.setNumberFormat('@');
+          cell.setValue(upd[k]);
+        }
+      });
+      catatAudit_({ id_guru: sesi.id_guru, nama_guru: sesi.nama, aksi: 'EDIT_PENEMPATAN_PKL', modul: 'PKL', detail: idEdit });
+      return { ok: true, message: 'Penempatan PKL berhasil diperbarui.' };
+    }
+
+    // Mode Tambah (single nis atau batch nis_list)
+    const nisListRaw = Array.isArray(p.nis_list) && p.nis_list.length ? p.nis_list : (p.nis ? [p.nis] : []);
+    const nisList = Array.from(new Set(nisListRaw.map(x => String(x || '').trim()).filter(Boolean)));
+    if (!nisList.length) return { ok: false, message: 'Pilih minimal 1 siswa untuk ditempatkan PKL.' };
+
+    const siswaMap = {};
+    readAll_(SHEET.SISWA).forEach(s => {
+      if (isAktifStatus_(s.status)) siswaMap[String(s.nis || '').trim()] = s;
+    });
+
+    const existing = readAll_(SHEET.PENEMPATAN_PKL);
+    const toAppend = [];
+    const skipped = [];
+    let dipindah = 0;
+
+    const cStatus = hdr.indexOf('status');
+    const cSelesai = hdr.indexOf('tgl_selesai');
+
+    nisList.forEach(nis => {
+      const sw = siswaMap[nis];
+      if (!sw) {
+        skipped.push(nis + ' (siswa tidak ditemukan / nonaktif)');
+        return;
+      }
+      const overlaps = existing.filter(e => {
+        if (String(e.nis || '').trim() !== nis) return false;
+        if (String(e.status || 'AKTIF').trim().toUpperCase() !== 'AKTIF') return false;
+        const em = getTanggalBersih_(e.tgl_mulai);
+        const es = getTanggalBersih_(e.tgl_selesai);
+        if (!em || !es) return true;
+        return em <= tglSelesai && tglMulai <= es;
+      });
+
+      if (overlaps.length > 0) {
+        if (!pindahOtomatis) {
+          skipped.push(sw.nama + ' (sudah aktif di ' + (overlaps[0].nama_tempat || 'tempat lain') + ')');
+          return;
+        }
+        overlaps.forEach(ov => {
+          const oldStart = getTanggalBersih_(ov.tgl_mulai);
+          const kemarinMulai = shiftTanggalHari_(tglMulai, -1);
+          const tglTutup = (oldStart && kemarinMulai < oldStart) ? oldStart : kemarinMulai;
+          if (cStatus !== -1) sh.getRange(ov._row, cStatus + 1).setValue('PINDAH');
+          if (cSelesai !== -1) sh.getRange(ov._row, cSelesai + 1).setNumberFormat('@').setValue(tglTutup);
+          ov.status = 'PINDAH';
+          dipindah++;
+        });
+      }
+
+      const idNew = 'PKLP-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase();
+      toAppend.push({
+        id_penempatan: idNew,
+        nis: nis,
+        nama: String(sw.nama || ''),
+        kelas: String(sw.kelas || ''),
+        id_tempat: idTempat,
+        nama_tempat: String(tempat.nama_tempat || ''),
+        id_pembimbing: idPembimbing,
+        nama_pembimbing: String(guru.nama || ''),
+        tgl_mulai: tglMulai,
+        tgl_selesai: tglSelesai,
+        pin_pkl: generatePinPkl6_(),
+        status: 'AKTIF'
+      });
+    });
+
+    if (toAppend.length > 0) {
+      appendRowsObjects_(SHEET.PENEMPATAN_PKL, toAppend, ['id_penempatan', 'nis', 'tgl_mulai', 'tgl_selesai', 'pin_pkl']);
+      catatAudit_({
+        id_guru: sesi.id_guru,
+        nama_guru: sesi.nama,
+        aksi: 'TAMBAH_PENEMPATAN_PKL',
+        modul: 'PKL',
+        detail: toAppend.length + ' siswa -> ' + tempat.nama_tempat + (dipindah ? ' (' + dipindah + ' dipindahkan)' : '')
+      });
+    }
+
+    if (!toAppend.length && skipped.length) {
+      return { ok: false, message: 'Tidak ada siswa yang berhasil ditempatkan: ' + skipped.slice(0, 5).join('; ') };
+    }
+    return {
+      ok: true,
+      message: toAppend.length + ' siswa berhasil ditempatkan ke "' + tempat.nama_tempat + '"' +
+        (dipindah ? ' (' + dipindah + ' penempatan lama otomatis ditandai PINDAH)' : '') +
+        (skipped.length ? '. Dilewati: ' + skipped.length + ' siswa.' : '.'),
+      berhasil: toAppend.length,
+      dilewati: skipped
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function importPenempatanPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!canManagePklMaster_(sesi.role)) {
+      return { ok: false, message: 'Hanya Super Admin, Waka Kesiswaan, atau Koordinator PKL yang dapat mengimpor penempatan PKL.' };
+    }
+    const rows = Array.isArray(p.rows) ? p.rows : [];
+    if (!rows.length) return { ok: false, message: 'File Excel kosong atau tidak memiliki baris data.' };
+
+    const siswaMap = {};
+    readAll_(SHEET.SISWA).forEach(s => {
+      if (isAktifStatus_(s.status)) siswaMap[String(s.nis || '').trim()] = s;
+    });
+
+    const tempatById = {};
+    const tempatByNama = {};
+    readAll_(SHEET.TEMPAT_PKL).forEach(t => {
+      tempatById[String(t.id_tempat || '').trim().toLowerCase()] = t;
+      tempatByNama[String(t.nama_tempat || '').trim().toLowerCase()] = t;
+    });
+
+    const guruById = {};
+    const guruByNama = {};
+    readAll_(SHEET.GURU).forEach(g => {
+      guruById[String(g.id_guru || '').trim().toLowerCase()] = g;
+      guruByNama[String(g.nama || '').trim().toLowerCase()] = g;
+    });
+
+    const existing = readAll_(SHEET.PENEMPATAN_PKL);
+    const toAppend = [];
+    const errors = [];
+    const batchRangesByNis = {};
+
+    const pickField = (obj, keys) => {
+      const objKeys = Object.keys(obj || {});
+      for (let i = 0; i < keys.length; i++) {
+        const want = keys[i];
+        const hit = objKeys.find(k => String(k).trim().toLowerCase().replace(/[\s\-]+/g, '_') === want);
+        if (hit !== undefined && obj[hit] !== undefined && String(obj[hit]).trim() !== '') {
+          return obj[hit];
+        }
+      }
+      return '';
+    };
+
+    rows.forEach((raw, idx) => {
+      const lineNo = idx + 2;
+      const nis = String(pickField(raw, ['nis', 'nis_siswa']) || '').trim();
+      const tmpKey = String(pickField(raw, ['id_tempat', 'nama_tempat', 'tempat_pkl', 'tempat', 'dudi']) || '').trim();
+      const pembKey = String(pickField(raw, ['id_pembimbing', 'nama_pembimbing', 'pembimbing', 'guru_pembimbing']) || '').trim();
+      const tglMulai = parseTanggalImportPkl_(pickField(raw, ['tgl_mulai', 'tanggal_mulai', 'mulai']));
+      const tglSelesai = parseTanggalImportPkl_(pickField(raw, ['tgl_selesai', 'tanggal_selesai', 'selesai']));
+      const pinReq = String(pickField(raw, ['pin_pkl', 'pin']) || '').trim();
+
+      if (!nis && !tmpKey && !pembKey) return; // baris kosong
+
+      const sw = siswaMap[nis];
+      if (!sw) { errors.push('Baris ' + lineNo + ': NIS "' + nis + '" tidak ditemukan di Master Siswa aktif.'); return; }
+
+      const tmp = tempatById[tmpKey.toLowerCase()] || tempatByNama[tmpKey.toLowerCase()];
+      if (!tmp) { errors.push('Baris ' + lineNo + ': Tempat PKL "' + tmpKey + '" belum terdaftar di Master Tempat PKL.'); return; }
+
+      const gr = guruById[pembKey.toLowerCase()] || guruByNama[pembKey.toLowerCase()];
+      if (!gr) { errors.push('Baris ' + lineNo + ': Pembimbing "' + pembKey + '" tidak ditemukan di Master Guru.'); return; }
+
+      if (!tglMulai || !tglSelesai || tglSelesai < tglMulai) {
+        errors.push('Baris ' + lineNo + ': Format tgl_mulai/tgl_selesai tidak valid (gunakan YYYY-MM-DD atau DD/MM/YYYY).');
+        return;
+      }
+
+      const overlapDb = existing.some(e => {
+        if (String(e.nis || '').trim() !== nis) return false;
+        if (String(e.status || 'AKTIF').trim().toUpperCase() !== 'AKTIF') return false;
+        const em = getTanggalBersih_(e.tgl_mulai);
+        const es = getTanggalBersih_(e.tgl_selesai);
+        return (!em || !es) || (em <= tglSelesai && tglMulai <= es);
+      });
+      const overlapBatch = (batchRangesByNis[nis] || []).some(r => r.m <= tglSelesai && tglMulai <= r.s);
+      if (overlapDb || overlapBatch) {
+        errors.push('Baris ' + lineNo + ': NIS ' + nis + ' (' + sw.nama + ') bentrok jadwal dengan penempatan PKL aktif lain.');
+        return;
+      }
+
+      if (!batchRangesByNis[nis]) batchRangesByNis[nis] = [];
+      batchRangesByNis[nis].push({ m: tglMulai, s: tglSelesai });
+
+      const pinFinal = /^\d{6}$/.test(pinReq) ? pinReq : generatePinPkl6_();
+      toAppend.push({
+        id_penempatan: 'PKLP-' + Utilities.formatDate(new Date(), TZ, 'yyMMdd') + '-' + Utilities.getUuid().replace(/-/g, '').slice(0, 6).toUpperCase(),
+        nis: nis,
+        nama: String(sw.nama || ''),
+        kelas: String(sw.kelas || ''),
+        id_tempat: String(tmp.id_tempat || ''),
+        nama_tempat: String(tmp.nama_tempat || ''),
+        id_pembimbing: String(gr.id_guru || ''),
+        nama_pembimbing: String(gr.nama || ''),
+        tgl_mulai: tglMulai,
+        tgl_selesai: tglSelesai,
+        pin_pkl: pinFinal,
+        status: 'AKTIF'
+      });
+    });
+
+    if (toAppend.length > 0) {
+      appendRowsObjects_(SHEET.PENEMPATAN_PKL, toAppend, ['id_penempatan', 'nis', 'tgl_mulai', 'tgl_selesai', 'pin_pkl']);
+      catatAudit_({
+        id_guru: sesi.id_guru,
+        nama_guru: sesi.nama,
+        aksi: 'IMPORT_PENEMPATAN_PKL',
+        modul: 'PKL',
+        detail: 'Berhasil ' + toAppend.length + ', gagal ' + errors.length
+      });
+    }
+
+    return {
+      ok: toAppend.length > 0 || errors.length === 0,
+      message: 'Import selesai: ' + toAppend.length + ' penempatan berhasil ditambahkan' + (errors.length ? ', ' + errors.length + ' baris gagal.' : '.'),
+      data: {
+        berhasil: toAppend.length,
+        gagal: errors.length,
+        diperbarui: 0,
+        detail_error: errors.slice(0, 100).map((msg, i) => {
+          const m = String(msg).match(/^Baris\s+(\d+):\s*(.*)$/i);
+          return { baris: m ? Number(m[1]) : (i + 2), alasan: m ? m[2] : msg };
+        })
+      },
+      berhasil: toAppend.length,
+      gagal: errors.length,
+      errors: errors.slice(0, 30)
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function resetPinPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    const idPenempatan = String(p.id_penempatan || '').trim();
+    if (!idPenempatan) return { ok: false, message: 'ID Penempatan wajib diisi.' };
+
+    const ss = getSS_();
+    const sh = ss.getSheetByName(SHEET.PENEMPATAN_PKL);
+    if (!sh || sh.getLastRow() < 2) return { ok: false, message: 'Data penempatan kosong.' };
+    const vals = sh.getDataRange().getValues();
+    const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+    const cId = hdr.indexOf('id_penempatan');
+    const cNis = hdr.indexOf('nis');
+    const cPemb = hdr.indexOf('id_pembimbing');
+    const cPin = hdr.indexOf('pin_pkl');
+
+    let foundRow = -1;
+    let nisTarget = '';
+    let idPembTarget = '';
+    for (let i = 1; i < vals.length; i++) {
+      if (String(vals[i][cId]).trim() === idPenempatan) {
+        foundRow = i + 1;
+        nisTarget = String(vals[i][cNis] || '').trim();
+        idPembTarget = String(vals[i][cPemb] || '').trim();
+        break;
+      }
+    }
+    if (foundRow === -1) return { ok: false, message: 'Penempatan PKL tidak ditemukan.' };
+
+    const boleh = canManagePklMaster_(sesi.role) ||
+      (isPembimbingPklRole_(sesi.role) && idPembTarget === String(sesi.id_guru || '').trim());
+    if (!boleh) {
+      return { ok: false, message: 'Anda tidak berwenang mereset PIN siswa ini.' };
+    }
+
+    const pinReq = String(p.pin_baru || '').trim();
+    const pinBaru = /^\d{6}$/.test(pinReq) ? pinReq : generatePinPkl6_();
+    sh.getRange(foundRow, cPin + 1).setNumberFormat('@').setValue(pinBaru);
+    try {
+      const c = CacheService.getScriptCache();
+      c.remove('pkl_rl_' + nisTarget.toLowerCase());
+      c.put('pkl_pin_ver_' + nisTarget.toLowerCase(), pinBaru, 21600);
+    } catch (_) {}
+    catatAudit_({ id_guru: sesi.id_guru, nama_guru: sesi.nama, aksi: 'RESET_PIN_PKL', modul: 'PKL', detail: idPenempatan + ' (NIS ' + nisTarget + ')' });
+    return { ok: true, message: 'PIN PKL baru berhasil dibuat: ' + pinBaru, pin_pkl: pinBaru };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function hapusPenempatanPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!canManagePklMaster_(sesi.role)) {
+      return { ok: false, message: 'Hanya Super Admin, Waka Kesiswaan, atau Koordinator PKL yang dapat menghapus penempatan PKL.' };
+    }
+    const idPenempatan = String(p.id_penempatan || '').trim();
+    if (!idPenempatan) return { ok: false, message: 'ID Penempatan wajib diisi.' };
+
+    const ss = getSS_();
+    const sh = ss.getSheetByName(SHEET.PENEMPATAN_PKL);
+    if (!sh || sh.getLastRow() < 2) return { ok: false, message: 'Data penempatan kosong.' };
+    const vals = sh.getDataRange().getValues();
+    const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+    const cId = hdr.indexOf('id_penempatan');
+    for (let i = 1; i < vals.length; i++) {
+      if (String(vals[i][cId]).trim() === idPenempatan) {
+        sh.deleteRow(i + 1);
+        catatAudit_({ id_guru: sesi.id_guru, nama_guru: sesi.nama, aksi: 'HAPUS_PENEMPATAN_PKL', modul: 'PKL', detail: idPenempatan });
+        return { ok: true, message: 'Penempatan PKL berhasil dihapus.' };
+      }
+    }
+    return { ok: false, message: 'Penempatan PKL tidak ditemukan.' };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+// --- 4. MONITORING, VALIDASI & LAPORAN PKL ---
+function getMonitoringPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    const viewAll = canViewAllPkl_(sesi.role);
+    const isPemb = isPembimbingPklRole_(sesi.role);
+    const isWali = String(sesi.role || '').toUpperCase().split(',').map(r => r.trim()).includes('WALI_KELAS');
+    if (!viewAll && !isPemb && !isWali) {
+      return { ok: false, message: 'Anda tidak memiliki akses monitoring PKL.' };
+    }
+
+    const today = todayStr_();
+    const dari = getTanggalBersih_(p && p.dari) || today;
+    const sampai = getTanggalBersih_(p && p.sampai) || dari;
+    const filterTempat = String((p && p.id_tempat) || '').trim();
+    const filterPemb = String((p && p.id_pembimbing) || '').trim();
+
+    const kelasAmpu = (!viewAll && isWali) ? getKelasAmpu_(sesi) : [];
+    const nisBimbingan = (!viewAll && isPemb) ? getNisBimbinganPkl_(sesi) : new Set();
+
+    const siswaMap = {};
+    readAll_(SHEET.SISWA).forEach(s => { siswaMap[String(s.nis || '').trim()] = s; });
+    const guruMap = {};
+    readAll_(SHEET.GURU).forEach(g => { guruMap[String(g.id_guru || '').trim()] = g; });
+    const tempatMap = {};
+    readAll_(SHEET.TEMPAT_PKL).forEach(t => { tempatMap[String(t.id_tempat || '').trim()] = t; });
+
+    // Penempatan yang relevan pada rentang tanggal & cakupan role
+    const penempatanList = readAll_(SHEET.PENEMPATAN_PKL).filter(r => {
+      const st = String(r.status || 'AKTIF').trim().toUpperCase();
+      if (st === 'NONAKTIF' || st === 'BATAL' || st === 'PINDAH') return false;
+      const m = getTanggalBersih_(r.tgl_mulai);
+      const s = getTanggalBersih_(r.tgl_selesai);
+      if (m && m > sampai) return false;
+      if (s && s < dari) return false;
+
+      const nis = String(r.nis || '').trim();
+      const kls = String(r.kelas || '').trim();
+      if (!viewAll) {
+        const okPemb = isPemb && nisBimbingan.has(nis);
+        const okWali = isWali && kelasAmpu.includes(kls);
+        if (!okPemb && !okWali) return false;
+      }
+      if (filterTempat && String(r.id_tempat || '').trim() !== filterTempat) return false;
+      if (filterPemb && String(r.id_pembimbing || '').trim() !== filterPemb) return false;
+      return true;
+    });
+
+    const allowedNisSet = new Set(penempatanList.map(r => String(r.nis || '').trim()));
+    const penempatanByNis = {};
+    penempatanList.forEach(r => {
+      const n = String(r.nis || '').trim();
+      if (!penempatanByNis[n] || String(r.status || '').toUpperCase() === 'AKTIF') {
+        penempatanByNis[n] = r;
+      }
+    });
+
+    const canValidateNis = nis => {
+      if (canManagePklMaster_(sesi.role) || isAdminRole_(sesi.role)) return true;
+      if (isPemb && nisBimbingan.has(nis)) return true;
+      return false;
+    };
+
+    // Semua log PKL dalam rentang tanggal untuk siswa pada cakupan
+    const logs = readAll_(SHEET.PRESENSI_PKL).filter(r => {
+      const tgl = getTanggalBersih_(r.tanggal);
+      if (!tgl || tgl < dari || tgl > sampai) return false;
+      const nis = String(r.nis || '').trim();
+      if (!allowedNisSet.has(nis)) return false;
+      return true;
+    }).map(r => {
+      const nis = String(r.nis || '').trim();
+      const sw = siswaMap[nis] || {};
+      const pen = penempatanByNis[nis] || {};
+      const gr = guruMap[String(r.id_pembimbing || pen.id_pembimbing || '').trim()] || {};
+      const urls = formatFotoDriveUrls_(r.foto_file_id, r.foto_url);
+      return {
+        id_log: String(r.id_log || ''),
+        timestamp: String(r.timestamp || ''),
+        tanggal: getTanggalBersih_(r.tanggal),
+        nis: nis,
+        nama: String(sw.nama || r.nama || '').trim(),
+        kelas: String(sw.kelas || r.kelas || '').trim(),
+        id_tempat: String(r.id_tempat || pen.id_tempat || '').trim(),
+        nama_tempat: String(r.nama_tempat || pen.nama_tempat || '').trim(),
+        id_pembimbing: String(r.id_pembimbing || pen.id_pembimbing || '').trim(),
+        nama_pembimbing: String(gr.nama || pen.nama_pembimbing || '').trim(),
+        no_hp_ortu: getNoHpOrtu_(sw),
+        jenis: String(r.jenis || '').trim().toUpperCase(),
+        jam: formatJamSheet(r.jam, '-'),
+        lat: parseKoordinatNum_(r.lat),
+        lng: parseKoordinatNum_(r.lng),
+        akurasi_m: Number(r.akurasi_m || 0),
+        jarak_m: r.jarak_m === '' || r.jarak_m === null || r.jarak_m === undefined ? null : Number(r.jarak_m),
+        status_lokasi: String(r.status_lokasi || 'TERCATAT').trim().toUpperCase(),
+        foto_file_id: urls.foto_file_id,
+        foto_thumb_url: urls.foto_thumb_url,
+        foto_view_url: urls.foto_view_url,
+        catatan_siswa: String(r.catatan_siswa || ''),
+        validasi: String(r.validasi || 'MENUNGGU').trim().toUpperCase(),
+        catatan_validasi: String(r.catatan_validasi || ''),
+        divalidasi_oleh: String(r.divalidasi_oleh || ''),
+        bisa_validasi: canValidateNis(nis)
+      };
+    }).sort((a, b) => String(b.timestamp || '').localeCompare(String(a.timestamp || '')));
+
+    // Keterangan absen (SAKIT / IZIN / ALPA) pada rentang tanggal
+    const ketRange = readAll_(SHEET.KETERANGAN).filter(k => {
+      const tgl = getTanggalBersih_(k.tanggal);
+      if (!tgl || tgl < dari || tgl > sampai) return false;
+      return allowedNisSet.has(String(k.nis || '').trim());
+    });
+
+    // Ringkasan per siswa (untuk tab Rekap & untuk siswa yang belum absen pada tampilan 1 hari)
+    const isAktifLog = l => l.validasi !== 'MINTA_ULANG' && l.validasi !== 'TOLAK_ALPA';
+    const rekapMap = {};
+    penempatanList.forEach(pen => {
+      const nis = String(pen.nis || '').trim();
+      if (rekapMap[nis]) return;
+      const sw = siswaMap[nis] || {};
+      const tmp = tempatMap[String(pen.id_tempat || '').trim()] || {};
+      const gr = guruMap[String(pen.id_pembimbing || '').trim()] || {};
+      rekapMap[nis] = {
+        nis: nis,
+        nama: String(sw.nama || pen.nama || '').trim(),
+        kelas: String(sw.kelas || pen.kelas || '').trim(),
+        id_tempat: String(pen.id_tempat || '').trim(),
+        nama_tempat: String(tmp.nama_tempat || pen.nama_tempat || '').trim(),
+        id_pembimbing: String(pen.id_pembimbing || '').trim(),
+        nama_pembimbing: String(gr.nama || pen.nama_pembimbing || '').trim(),
+        no_hp_ortu: getNoHpOrtu_(sw),
+        hari_hadir_set: new Set(),
+        hari_pulang_set: new Set(),
+        luar_radius: 0,
+        minta_ulang: 0,
+        ditolak: 0,
+        sakit: 0,
+        izin: 0,
+        alpa: 0,
+        jam_datang_terakhir: '-',
+        jam_pulang_terakhir: '-',
+        status_lokasi_terakhir: '-',
+        validasi_terakhir: '-',
+        keterangan_hari: '',
+        bisa_validasi: canValidateNis(nis)
+      };
+    });
+
+    logs.forEach(l => {
+      const rk = rekapMap[l.nis];
+      if (!rk) return;
+      if (l.validasi === 'MINTA_ULANG') rk.minta_ulang++;
+      if (l.validasi === 'TOLAK_ALPA') rk.ditolak++;
+      if (isAktifLog(l)) {
+        if (l.jenis === 'DATANG') {
+          rk.hari_hadir_set.add(l.tanggal);
+          if (l.status_lokasi === 'LUAR_RADIUS') rk.luar_radius++;
+          if (rk.jam_datang_terakhir === '-') {
+            rk.jam_datang_terakhir = l.jam;
+            rk.status_lokasi_terakhir = l.status_lokasi;
+            rk.validasi_terakhir = l.validasi;
+          }
+        } else if (l.jenis === 'PULANG') {
+          rk.hari_pulang_set.add(l.tanggal);
+          if (rk.jam_pulang_terakhir === '-') rk.jam_pulang_terakhir = l.jam;
+        }
+      }
+    });
+
+    ketRange.forEach(k => {
+      const nis = String(k.nis || '').trim();
+      const rk = rekapMap[nis];
+      if (!rk) return;
+      const st = String(k.status || '').trim().toUpperCase();
+      if (st === 'SAKIT') rk.sakit++;
+      else if (st === 'IZIN') rk.izin++;
+      else if (st === 'ALPA') rk.alpa++;
+      if (dari === sampai) rk.keterangan_hari = st + (k.keterangan ? ' (' + k.keterangan + ')' : '');
+    });
+
+    const rekapList = Object.keys(rekapMap).map(nis => {
+      const r = rekapMap[nis];
+      return {
+        nis: r.nis,
+        nama: r.nama,
+        kelas: r.kelas,
+        id_tempat: r.id_tempat,
+        nama_tempat: r.nama_tempat,
+        id_pembimbing: r.id_pembimbing,
+        nama_pembimbing: r.nama_pembimbing,
+        no_hp_ortu: r.no_hp_ortu,
+        hari_hadir: r.hari_hadir_set.size,
+        hari_pulang: r.hari_pulang_set.size,
+        luar_radius: r.luar_radius,
+        minta_ulang: r.minta_ulang,
+        ditolak: r.ditolak,
+        sakit: r.sakit,
+        izin: r.izin,
+        alpa: r.alpa,
+        jam_datang_terakhir: r.jam_datang_terakhir,
+        jam_pulang_terakhir: r.jam_pulang_terakhir,
+        status_lokasi_terakhir: r.status_lokasi_terakhir,
+        validasi_terakhir: r.validasi_terakhir,
+        keterangan_hari: r.keterangan_hari,
+        status_hari: r.hari_hadir_set.size > 0
+          ? 'HADIR'
+          : (r.sakit > 0 ? 'SAKIT' : (r.izin > 0 ? 'IZIN' : (r.alpa > 0 ? 'ALPA' : 'BELUM'))),
+        bisa_validasi: r.bisa_validasi
+      };
+    }).sort((a, b) => (a.kelas + a.nama).localeCompare(b.kelas + b.nama));
+
+    // KPI Summary
+    let sumHadir = 0, sumBelum = 0, sumSakitIzinAlpa = 0, sumLuarRadius = 0, sumMenunggu = 0;
+    rekapList.forEach(r => {
+      if (r.hari_hadir > 0) sumHadir++;
+      else if (r.sakit > 0 || r.izin > 0 || r.alpa > 0) sumSakitIzinAlpa++;
+      else sumBelum++;
+    });
+    logs.forEach(l => {
+      if (isAktifLog(l) && l.status_lokasi === 'LUAR_RADIUS') sumLuarRadius++;
+      if (l.validasi === 'MENUNGGU') sumMenunggu++;
+    });
+
+    return {
+      ok: true,
+      data: {
+        dari: dari,
+        sampai: sampai,
+        summary: {
+          total_siswa: rekapList.length,
+          hadir: sumHadir,
+          belum: sumBelum,
+          sakit_izin_alpa: sumSakitIzinAlpa,
+          luar_radius: sumLuarRadius,
+          menunggu_validasi: sumMenunggu,
+          total_log: logs.length
+        },
+        harian: logs,
+        rekap: rekapList
+      }
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function validasiAbsenPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    const idLog = String(p.id_log || '').trim();
+    const aksi = String(p.validasi || '').trim().toUpperCase();
+    const catatan = String(p.catatan_validasi || '').trim().slice(0, 250);
+
+    if (!idLog) return { ok: false, message: 'ID log absensi PKL wajib diisi.' };
+    if (!['SAH', 'MINTA_ULANG', 'TOLAK_ALPA'].includes(aksi)) {
+      return { ok: false, message: 'Aksi validasi tidak valid (gunakan SAH, MINTA_ULANG, atau TOLAK_ALPA).' };
+    }
+
+    const ss = getSS_();
+    const sh = ss.getSheetByName(SHEET.PRESENSI_PKL);
+    if (!sh || sh.getLastRow() < 2) return { ok: false, message: 'Log presensi PKL kosong.' };
+
+    const vals = sh.getDataRange().getValues();
+    const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+    const cId = hdr.indexOf('id_log');
+    const cNis = hdr.indexOf('nis');
+    const cNama = hdr.indexOf('nama');
+    const cKelas = hdr.indexOf('kelas');
+    const cTgl = hdr.indexOf('tanggal');
+    const cJenis = hdr.indexOf('jenis');
+    const cVal = hdr.indexOf('validasi');
+    const cCat = hdr.indexOf('catatan_validasi');
+    const cOleh = hdr.indexOf('divalidasi_oleh');
+
+    let foundRow = -1;
+    let rowData = null;
+    for (let i = 1; i < vals.length; i++) {
+      if (String(vals[i][cId]).trim() === idLog) {
+        foundRow = i + 1;
+        rowData = vals[i];
+        break;
+      }
+    }
+    if (foundRow === -1) return { ok: false, message: 'Log absensi PKL tidak ditemukan.' };
+
+    const nis = String(rowData[cNis] || '').trim();
+    const nama = String(rowData[cNama] || '').trim();
+    const kelas = String(rowData[cKelas] || '').trim();
+    const tgl = getTanggalBersih_(rowData[cTgl]);
+    const jenis = String(rowData[cJenis] || 'DATANG').trim().toUpperCase();
+
+    // Otorisasi ketat: Admin/Koordinator PKL atau Pembimbing PKL pemilik siswa bimbingan
+    const boleh = canManagePklMaster_(sesi.role) || isAdminRole_(sesi.role) ||
+      (isPembimbingPklRole_(sesi.role) && getNisBimbinganPkl_(sesi).has(nis));
+    if (!boleh) {
+      return { ok: false, message: 'Anda hanya berhak memvalidasi absensi siswa bimbingan PKL Anda sendiri.' };
+    }
+
+    const catatanFinal = catatan || (
+      aksi === 'MINTA_ULANG' ? 'Mohon ambil ulang foto selfie dengan jelas di lokasi PKL.' :
+      (aksi === 'TOLAK_ALPA' ? 'Absensi PKL ditolak oleh pembimbing.' : '')
+    );
+
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) return { ok: false, message: 'Server sedang sibuk. Coba ulangi beberapa detik lagi.' };
+    try {
+      if (cVal !== -1) sh.getRange(foundRow, cVal + 1).setValue(aksi);
+      if (cCat !== -1) sh.getRange(foundRow, cCat + 1).setValue(catatanFinal);
+      if (cOleh !== -1) sh.getRange(foundRow, cOleh + 1).setValue(sesi.nama);
+
+      if (aksi === 'MINTA_ULANG') {
+        // Buka ulang slot DATANG atau PULANG saja; JANGAN tandai ALPA agar siswa bisa kirim ulang
+        hapusBarisPklSinkron_(nis, tgl, jenis);
+      } else if (aksi === 'TOLAK_ALPA') {
+        // Batalkan kehadiran hari itu di gerbang/rekap & catat ALPA (foto tetap tersimpan sebagai bukti audit)
+        hapusBarisPklSinkron_(nis, tgl, 'ALL');
+        upsertAlpaPkl_({ nis: nis, nama: nama, kelas: kelas }, tgl, catatanFinal, sesi.nama);
+      }
+      SpreadsheetApp.flush();
+    } finally {
+      lock.releaseLock();
+    }
+
+    catatAudit_({
+      id_guru: sesi.id_guru,
+      nama_guru: sesi.nama,
+      aksi: 'VALIDASI_PKL_' + aksi,
+      modul: 'PKL',
+      detail: idLog + ' (' + nis + ' ' + jenis + ' ' + tgl + ')' + (catatanFinal ? ' — ' + catatanFinal : '')
+    });
+
+    const msgMap = {
+      SAH: 'Absensi PKL ' + nama + ' berhasil disahkan.',
+      MINTA_ULANG: 'Permintaan selfie ulang (' + jenis + ') dikirim ke ' + nama + '. Siswa dapat absen ulang sekarang.',
+      TOLAK_ALPA: 'Absensi PKL ' + nama + ' ditolak dan status diubah menjadi ALPA (foto tetap tersimpan sebagai arsip).'
+    };
+    return { ok: true, message: msgMap[aksi] };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+// --- 5. DATA DUMMY UJI COBA PKL (KHUSUS SUPER_ADMIN — TERISOLASI 100%) ---
+function buatDataDummyPkl_(token) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!isSuperAdminRole_(sesi.role)) {
+      return { ok: false, message: 'Fitur Buat Data Dummy Uji Coba hanya tersedia untuk SUPER_ADMIN.' };
+    }
+
+    const today = todayStr_();
+    const selesai = shiftTanggalHari_(today, 30);
+    const created = [];
+
+    // 1. MASTER_KELAS: K_PKLTEST / UJI_COBA_PKL
+    if (!readAll_(SHEET.KELAS).some(k => String(k.id_kelas || '').trim() === DUMMY_PKL_IDS_.KELAS_ID || String(k.nama_kelas || '').trim() === DUMMY_PKL_IDS_.KELAS_NAMA)) {
+      appendRow_(SHEET.KELAS, {
+        id_kelas: DUMMY_PKL_IDS_.KELAS_ID,
+        nama_kelas: DUMMY_PKL_IDS_.KELAS_NAMA,
+        tingkat: 'XII',
+        jurusan: 'UJI COBA PKL',
+        wali_kelas: '',
+        status: 'AKTIF'
+      });
+      created.push('Kelas UJI_COBA_PKL');
+    }
+
+    // 2. MASTER_SISWA: PKLTEST01 & PKLTEST02
+    const existingSiswa = readAll_(SHEET.SISWA);
+    const dummySiswaDef = [
+      { nis: 'PKLTEST01', nama: 'Siswa Uji PKL 1', jk: 'L' },
+      { nis: 'PKLTEST02', nama: 'Siswa Uji PKL 2', jk: 'P' }
+    ];
+    dummySiswaDef.forEach(ds => {
+      if (!existingSiswa.some(s => String(s.nis || '').trim() === ds.nis)) {
+        appendRow_(SHEET.SISWA, {
+          nis: ds.nis,
+          nama: ds.nama,
+          kelas: DUMMY_PKL_IDS_.KELAS_NAMA,
+          jk: ds.jk,
+          status: 'AKTIF',
+          uid_rfid: '',
+          foto_url: '',
+          tgl_daftar: today,
+          catatan: 'DATA DUMMY UJI COBA PKL (Aman dihapus lewat tombol Bersihkan Data Dummy)',
+          no_hp_ortu: ''
+        }, ['nis', 'tgl_daftar']);
+        created.push('Siswa ' + ds.nis);
+      }
+    });
+
+    // 3. MASTER_GURU: G_PKLTEST (PIN 123456, role PEMBIMBING_PKL)
+    if (!readAll_(SHEET.GURU).some(g => String(g.id_guru || '').trim() === DUMMY_PKL_IDS_.GURU_ID)) {
+      appendRow_(SHEET.GURU, {
+        id_guru: DUMMY_PKL_IDS_.GURU_ID,
+        nama: 'Pembimbing Uji PKL',
+        pin: '123456',
+        role: 'PEMBIMBING_PKL',
+        status: 'AKTIF',
+        no_hp: '',
+        uid_rfid: ''
+      }, ['id_guru', 'pin']);
+      created.push('Guru G_PKLTEST');
+    }
+
+    // 4. TEMPAT_PKL: DUDI-TEST
+    if (!readAll_(SHEET.TEMPAT_PKL).some(t => String(t.id_tempat || '').trim() === DUMMY_PKL_IDS_.TEMPAT_ID)) {
+      appendRow_(SHEET.TEMPAT_PKL, {
+        id_tempat: DUMMY_PKL_IDS_.TEMPAT_ID,
+        nama_tempat: 'Lokasi Uji Coba PKL',
+        alamat: 'Klik Edit lalu tombol "Ambil Lokasi Saya Sekarang" untuk uji radius GPS',
+        lat: '',
+        lng: '',
+        radius_m: 150,
+        pembimbing_dudi: 'Pembimbing DU/DI Uji',
+        no_hp_dudi: '',
+        status: 'AKTIF'
+      }, ['id_tempat']);
+      created.push('Tempat DUDI-TEST');
+    }
+
+    // 5. PENEMPATAN_PKL: PKLP-TEST01 (PIN 111111) & PKLP-TEST02 (PIN 222222)
+    const existingPen = readAll_(SHEET.PENEMPATAN_PKL);
+    const dummyPenDef = [
+      { id: 'PKLP-TEST01', nis: 'PKLTEST01', nama: 'Siswa Uji PKL 1', pin: '111111' },
+      { id: 'PKLP-TEST02', nis: 'PKLTEST02', nama: 'Siswa Uji PKL 2', pin: '222222' }
+    ];
+    dummyPenDef.forEach(dp => {
+      if (!existingPen.some(x => String(x.id_penempatan || '').trim() === dp.id)) {
+        appendRow_(SHEET.PENEMPATAN_PKL, {
+          id_penempatan: dp.id,
+          nis: dp.nis,
+          nama: dp.nama,
+          kelas: DUMMY_PKL_IDS_.KELAS_NAMA,
+          id_tempat: DUMMY_PKL_IDS_.TEMPAT_ID,
+          nama_tempat: 'Lokasi Uji Coba PKL',
+          id_pembimbing: DUMMY_PKL_IDS_.GURU_ID,
+          nama_pembimbing: 'Pembimbing Uji PKL',
+          tgl_mulai: today,
+          tgl_selesai: selesai,
+          pin_pkl: dp.pin,
+          status: 'AKTIF'
+        }, ['id_penempatan', 'nis', 'tgl_mulai', 'tgl_selesai', 'pin_pkl']);
+        created.push('Penempatan ' + dp.nis);
+      }
+    });
+
+    catatAudit_({
+      id_guru: sesi.id_guru,
+      nama_guru: sesi.nama,
+      aksi: 'BUAT_DATA_DUMMY_PKL',
+      modul: 'PKL',
+      detail: created.length ? created.join(', ') : 'Sudah tersedia sebelumnya'
+    });
+
+    return {
+      ok: true,
+      message: created.length
+        ? 'Data dummy uji coba PKL berhasil disiapkan (' + created.length + ' item baru).'
+        : 'Seluruh data dummy uji coba PKL sudah tersedia dan siap digunakan.',
+      akun: {
+        siswa_1: { nis: 'PKLTEST01', pin: '111111' },
+        siswa_2: { nis: 'PKLTEST02', pin: '222222' },
+        pembimbing: { id_guru: 'G_PKLTEST', pin: '123456', role: 'PEMBIMBING_PKL' },
+        tempat: { id_tempat: 'DUDI-TEST', nama_tempat: 'Lokasi Uji Coba PKL' }
+      }
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function bersihkanDataDummyPkl_(token) {
+  try {
+    const sesi = verifikasiToken_(token);
+    if (!isSuperAdminRole_(sesi.role)) {
+      return { ok: false, message: 'Fitur Bersihkan Data Dummy hanya tersedia untuk SUPER_ADMIN.' };
+    }
+
+    const ss = getSS_();
+    let totalBarisDihapus = 0;
+    let totalFotoDrive = 0;
+
+    // 1. Pindahkan foto selfie milik siswa dummy di Google Drive ke Trash
+    readAll_(SHEET.PRESENSI_PKL).forEach(r => {
+      if (DUMMY_PKL_IDS_.SISWA.includes(String(r.nis || '').trim())) {
+        if (trashDriveFileAman_(r.foto_file_id)) totalFotoDrive++;
+      }
+    });
+
+    // Helper hapus baris yang cocok secara bottom-up (AMAN 100%, tidak menyentuh data asli!)
+    const deleteMatchingRows = (sheetName, predicate) => {
+      const sh = ss.getSheetByName(sheetName);
+      if (!sh || sh.getLastRow() < 2) return 0;
+      const vals = sh.getDataRange().getValues();
+      const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+      const rowsToDelete = [];
+      for (let i = 1; i < vals.length; i++) {
+        const obj = {};
+        for (let j = 0; j < hdr.length; j++) obj[hdr[j]] = vals[i][j];
+        if (predicate(obj)) rowsToDelete.push(i + 1);
+      }
+      for (let k = rowsToDelete.length - 1; k >= 0; k--) {
+        sh.deleteRow(rowsToDelete[k]);
+      }
+      return rowsToDelete.length;
+    };
+
+    const isDummyNis = o => DUMMY_PKL_IDS_.SISWA.includes(String(o.nis || '').trim());
+    totalBarisDihapus += deleteMatchingRows(SHEET.PRESENSI_PKL, isDummyNis);
+    totalBarisDihapus += deleteMatchingRows(SHEET.GERBANG, isDummyNis);
+    totalBarisDihapus += deleteMatchingRows(SHEET.REKAP_SISWA, isDummyNis);
+    totalBarisDihapus += deleteMatchingRows(SHEET.KETERANGAN, isDummyNis);
+    totalBarisDihapus += deleteMatchingRows(SHEET.PENEMPATAN_PKL, o =>
+      DUMMY_PKL_IDS_.PENEMPATAN.includes(String(o.id_penempatan || '').trim()) || isDummyNis(o)
+    );
+    totalBarisDihapus += deleteMatchingRows(SHEET.TEMPAT_PKL, o =>
+      String(o.id_tempat || '').trim() === DUMMY_PKL_IDS_.TEMPAT_ID
+    );
+    totalBarisDihapus += deleteMatchingRows(SHEET.SISWA, isDummyNis);
+    totalBarisDihapus += deleteMatchingRows(SHEET.GURU, o =>
+      String(o.id_guru || '').trim() === DUMMY_PKL_IDS_.GURU_ID
+    );
+    totalBarisDihapus += deleteMatchingRows(SHEET.KELAS, o =>
+      String(o.id_kelas || '').trim() === DUMMY_PKL_IDS_.KELAS_ID ||
+      String(o.nama_kelas || '').trim() === DUMMY_PKL_IDS_.KELAS_NAMA
+    );
+
+    SpreadsheetApp.flush();
+    const cache = CacheService.getScriptCache();
+    DUMMY_PKL_IDS_.SISWA.forEach(n => {
+      cache.put('pkl_pin_ver_' + String(n).toLowerCase(), 'REVOKED_' + Date.now(), 21600);
+    });
+    catatAudit_({
+      id_guru: sesi.id_guru,
+      nama_guru: sesi.nama,
+      aksi: 'BERSIHKAN_DATA_DUMMY_PKL',
+      modul: 'PKL',
+      detail: totalBarisDihapus + ' baris dummy dihapus, ' + totalFotoDrive + ' foto Drive dibersihkan'
+    });
+
+    return {
+      ok: true,
+      message: 'Seluruh data uji coba PKL berhasil dibersihkan (' + totalBarisDihapus + ' baris data & ' + totalFotoDrive + ' foto Drive). Data asli sekolah tetap 100% aman.',
+      baris_dihapus: totalBarisDihapus,
+      foto_dihapus: totalFotoDrive
+    };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+// --- 6. TELEGRAM MONITORING & NOTIFIKASI PKL ---
+function bangunRekapPklTelegram_(setting) {
+  const s = setting || (getPengaturan_(null).data || {});
+  const sekolah = s.nama_sekolah || 'SMK Bhakti Kencana Ciawi';
+  const today = todayStr_();
+  const pklAktifMap = getAktifPklNisMap_(today);
+  const nisList = Object.keys(pklAktifMap);
+
+  if (!nisList.length) {
+    return {
+      text: '🏥 <b>MONITORING PKL HARI INI</b>\n🏫 ' + tgEsc_(sekolah) + ' | 📅 ' + today +
+        '\n\nℹ️ Belum ada siswa dengan jadwal PKL aktif pada hari ini.' + tgWaktuUpdate_(),
+      reply_markup: { inline_keyboard: [[{ text: '🔄 Refresh', callback_data: 'mn:PKL' }, { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }]] }
+    };
+  }
+
+  const logsToday = readAll_(SHEET.PRESENSI_PKL).filter(r =>
+    getTanggalBersih_(r.tanggal) === today &&
+    !['MINTA_ULANG', 'TOLAK_ALPA'].includes(String(r.validasi || '').trim().toUpperCase())
+  );
+  const ketToday = {};
+  readAll_(SHEET.KETERANGAN).forEach(k => {
+    if (getTanggalBersih_(k.tanggal) === today) {
+      ketToday[String(k.nis || '').trim()] = String(k.status || '').trim().toUpperCase();
+    }
+  });
+
+  const datangByNis = {};
+  const pulangByNis = {};
+  logsToday.forEach(l => {
+    const n = String(l.nis || '').trim();
+    const j = String(l.jenis || '').trim().toUpperCase();
+    if (j === 'DATANG' && !datangByNis[n]) datangByNis[n] = l;
+    if (j === 'PULANG' && !pulangByNis[n]) pulangByNis[n] = l;
+  });
+
+  let hadir = 0, sudahPulang = 0, sakit = 0, izin = 0, alpa = 0;
+  const luarRadiusList = [];
+  const belumList = [];
+
+  nisList.forEach(nis => {
+    const pen = pklAktifMap[nis];
+    const dt = datangByNis[nis];
+    if (dt) {
+      hadir++;
+      if (pulangByNis[nis]) sudahPulang++;
+      if (String(dt.status_lokasi || '').trim().toUpperCase() === 'LUAR_RADIUS') {
+        luarRadiusList.push({
+          nama: pen.nama || dt.nama || nis,
+          tempat: pen.nama_tempat || dt.nama_tempat || '-',
+          jarak: dt.jarak_m
+        });
+      }
+    } else if (ketToday[nis]) {
+      const st = ketToday[nis];
+      if (st === 'SAKIT') sakit++;
+      else if (st === 'IZIN') izin++;
+      else if (st === 'ALPA') alpa++;
+    } else {
+      belumList.push({ nama: pen.nama || nis, kelas: pen.kelas || '', tempat: pen.nama_tempat || '-' });
+    }
+  });
+
+  let txt = '🏥 <b>MONITORING PKL HARI INI</b>\n' +
+    '🏫 ' + tgEsc_(sekolah) + ' | 📅 ' + today + '\n\n' +
+    '👥 Total Siswa PKL Aktif: <b>' + nisList.length + '</b>\n' +
+    '✅ Hadir PKL: <b>' + hadir + '</b> (Pulang: ' + sudahPulang + ')\n' +
+    '🩺 Sakit: <b>' + sakit + '</b> | 📝 Izin: <b>' + izin + '</b> | ❌ Alpa: <b>' + alpa + '</b>\n' +
+    '⏳ Belum Absen: <b>' + belumList.length + '</b>\n';
+
+  if (luarRadiusList.length > 0) {
+    txt += '\n⚠️ <b>Di Luar Radius (' + luarRadiusList.length + '):</b>\n' +
+      luarRadiusList.slice(0, 12).map((x, i) =>
+        (i + 1) + '. <b>' + tgEsc_(x.nama) + '</b> — ' + tgEsc_(x.tempat) + (x.jarak !== '' && x.jarak !== null ? ' (<code>' + x.jarak + ' m</code>)' : '')
+      ).join('\n') + '\n';
+  }
+  if (belumList.length > 0) {
+    txt += '\n⏳ <b>Belum Absen PKL (' + belumList.length + '):</b>\n' +
+      belumList.slice(0, 15).map((x, i) =>
+        (i + 1) + '. ' + tgEsc_(x.nama) + ' (' + tgEsc_(x.kelas) + ') — <i>' + tgEsc_(x.tempat) + '</i>'
+      ).join('\n') + (belumList.length > 15 ? '\n…dan ' + (belumList.length - 15) + ' lainnya.' : '') + '\n';
+  }
+  txt += tgWaktuUpdate_();
+
+  return {
+    text: txt,
+    reply_markup: {
+      inline_keyboard: [[
+        { text: '🔄 Refresh', callback_data: 'mn:PKL' },
+        { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }
+      ]]
+    }
+  };
+}
+
+function notifTelegramPklLuarRadius_(logObj, penempatan, radiusM) {
+  const setting = getPengaturan_(null).data || {};
+  const cfg = tgConfig_(setting);
+  if (!cfg.aktif || !cfg.token || !cfg.notifPklRadius) return;
+  const targetChat = cfg.chatPkl || cfg.chatPimpinan;
+  if (!targetChat) return;
+
+  const mapsUrl = (logObj.lat !== null && logObj.lng !== null)
+    ? 'https://www.google.com/maps?q=' + logObj.lat + ',' + logObj.lng
+    : '';
+  const msg =
+    '⚠️ <b>ALERT PKL — ABSEN DI LUAR RADIUS</b>\n\n' +
+    '👤 Siswa: <b>' + tgEsc_(logObj.nama) + '</b> (' + tgEsc_(logObj.kelas) + ')\n' +
+    '🏥 Tempat PKL: <b>' + tgEsc_(logObj.nama_tempat) + '</b>\n' +
+    '👨‍🏫 Pembimbing: ' + tgEsc_((penempatan && penempatan.nama_pembimbing) || '-') + '\n' +
+    '🕒 Jenis & Jam: <b>' + tgEsc_(logObj.jenis) + '</b> pukul <code>' + tgEsc_(logObj.jam) + ' WIB</code>\n' +
+    '📍 Jarak: <b>' + logObj.jarak_m + ' meter</b> (batas radius ' + radiusM + ' m)\n' +
+    (logObj.catatan_siswa ? '💬 Keterangan Siswa: <i>' + tgEsc_(logObj.catatan_siswa) + '</i>\n' : '') +
+    (mapsUrl ? '\n🗺️ <a href="' + mapsUrl + '">Lihat Titik GPS di Google Maps</a>' : '') +
+    '\n\n<i>Silakan cek foto selfie & validasi di Portal Admin → Menu PKL.</i>';
+
+  kirimTelegram_(cfg.token, targetChat, msg);
+}
+

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Cek Kehadiran & Poin — SMK Bhakti Kencana Ciawi</title>
+<title>Cek Kehadiran, PKL & Poin — SMK Bhakti Kencana Ciawi</title>
 <meta name="theme-color" content="#0F2B5B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -102,6 +102,18 @@
   .chip.ok{background:#D1FAE5;color:#047857;border-color:#A7F3D0}
   .chip.warn{background:#FEF3C7;color:#92400E;border-color:#FDE68A}
   .chip.err{background:#FEE2E2;color:#B91C1C;border-color:#FECACA}
+  .chip.pkl{background:#E0E7FF;color:#3730A3;border-color:#C7D2FE}
+
+  /* PKL ACTIVE BANNER */
+  .pkl-banner{background:linear-gradient(135deg,#EEF2FF 0%,#F8FAFF 100%);border-radius:16px;padding:1.15rem 1.35rem;box-shadow:0 4px 16px rgba(49,46,129,.08);border:1.5px solid #C7D2FE;border-left:5px solid #4F46E5;margin-bottom:1.15rem}
+  .pkl-banner-head{display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap;margin-bottom:.65rem}
+  .pkl-banner-title{font-size:.76rem;font-weight:900;color:#4338CA;text-transform:uppercase;letter-spacing:.05em;display:flex;align-items:center;gap:.45rem}
+  .pkl-pill-aktif{display:inline-flex;align-items:center;gap:.35rem;padding:.24rem .65rem;border-radius:999px;background:#4F46E5;color:#fff;font-size:.7rem;font-weight:800;letter-spacing:.03em}
+  .pkl-place-name{font-size:1.05rem;font-weight:900;color:#1E1B4B;margin-bottom:.25rem}
+  .pkl-place-addr{font-size:.82rem;color:#475569;font-weight:600;margin-bottom:.6rem;line-height:1.45}
+  .pkl-meta-grid{display:flex;flex-wrap:wrap;gap:.5rem 1.15rem;font-size:.8rem;color:#334155;font-weight:600}
+  .pkl-meta-grid span{display:inline-flex;align-items:center;gap:.38rem}
+  .pkl-meta-grid i{color:#4F46E5}
 
   /* STAT GRID */
   .stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:.9rem;margin-bottom:1.25rem}
@@ -134,6 +146,22 @@
   .badge.sakit,.badge.terlambat,.badge.pulang-awal{background:#FEF3C7;color:#92400E}
   .badge.alpa{background:#FEE2E2;color:#B91C1C}
   .badge.muted{background:#F1F5F9;color:#64748B}
+  .badge.pkl{background:#E0E7FF;color:#3730A3}
+  .badge.luar{background:#FFEDD5;color:#9A3412}
+
+  .pkl-btn-group{display:inline-flex;gap:.35rem;flex-wrap:wrap;justify-content:center}
+  .pkl-btn{display:inline-flex;align-items:center;gap:.3rem;padding:.3rem .62rem;border-radius:8px;font-size:.73rem;font-weight:800;border:1px solid #BFDBFE;background:#EFF6FF;color:#1D4ED8;cursor:pointer;text-decoration:none;font-family:inherit;transition:.15s;white-space:nowrap}
+  .pkl-btn:hover{background:#DBEAFE}
+  .pkl-btn.map{border-color:#A7F3D0;background:#ECFDF5;color:#047857}
+  .pkl-btn.map:hover{background:#D1FAE5}
+
+  .foto-preview-box{background:#0F172A;border-radius:14px;overflow:hidden;margin:.75rem 0;text-align:center;min-height:200px;display:flex;align-items:center;justify-content:center}
+  .foto-preview-box img{max-width:100%;max-height:56vh;object-fit:contain;display:block;margin:0 auto}
+  .foto-meta-box{background:#F8FAFF;border:1px solid #DBEAFE;border-radius:12px;padding:.8rem .95rem;font-size:.82rem;color:#334155;line-height:1.55;margin-bottom:.85rem}
+  .foto-modal-actions{display:flex;gap:.55rem;flex-wrap:wrap;margin-bottom:.75rem}
+  .foto-modal-actions a{flex:1;min-width:140px;text-align:center;padding:.65rem .85rem;border-radius:10px;font-size:.82rem;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:.4rem}
+  .foto-modal-actions a.btn-drive{background:#EFF6FF;color:#1D4ED8;border:1.5px solid #BFDBFE}
+  .foto-modal-actions a.btn-maps{background:#ECFDF5;color:#047857;border:1.5px solid #A7F3D0}
 
   .empty-data{text-align:center;padding:1.85rem;color:var(--muted);font-weight:600;font-size:.88rem}
   .empty-data i{font-size:1.85rem;opacity:.4;display:block;margin-bottom:.45rem}
@@ -210,7 +238,7 @@
   <div class="brand">
     <img src="https://i.ibb.co.com/qYCXWRYX/Logo-SMK-BKC.png" alt="Logo" onerror="this.style.display='none'">
     <div>
-      <h1>Cek Kehadiran &amp; Poin</h1>
+      <h1>Cek Kehadiran, PKL &amp; Poin</h1>
       <div class="sub">SMK Bhakti Kencana Ciawi</div>
     </div>
   </div>
@@ -226,8 +254,8 @@
     <!-- HERO -->
     <div class="hero">
       <div class="icon"><i class="fas fa-magnifying-glass-chart"></i></div>
-      <h2>Cek Kehadiran &amp; Poin Siswa</h2>
-      <p>Masukkan NIS atau nama siswa untuk melihat status kehadiran hari ini, riwayat gerbang masuk &amp; pulang, presensi sholat, dan saldo poin disiplin secara real-time.</p>
+      <h2>Cek Kehadiran, PKL &amp; Poin Siswa</h2>
+      <p>Masukkan NIS atau nama siswa untuk melihat status kehadiran hari ini, lokasi &amp; foto presensi PKL, riwayat gerbang masuk &amp; pulang, presensi sholat, dan saldo poin disiplin secara real-time.</p>
     </div>
 
     <!-- SEARCH -->
@@ -282,13 +310,31 @@
         </ul>
       </div>
       <div class="guide-step">
-        <h4>3️⃣ Saldo Poin Disiplin &amp; Zona Karakter</h4>
+        <h4>3️⃣ Presensi PKL (Praktik Kerja Lapangan)</h4>
+        <ul>
+          <li>Bagi siswa yang sedang mengikuti PKL, portal otomatis menampilkan <b>Tempat PKL, Pembimbing Sekolah, dan Periode</b>.</li>
+          <li>Orang tua dapat melihat riwayat absen Datang &amp; Pulang PKL, jarak lokasi GPS, status validasi guru pembimbing, serta membuka <b>Foto Selfie</b> dan titik <b>Google Maps</b>.</li>
+        </ul>
+      </div>
+      <div class="guide-step">
+        <h4>4️⃣ Saldo Poin Disiplin &amp; Zona Karakter</h4>
         <ul>
           <li>Menampilkan saldo poin terkini (mulai dari <b>100</b> poin), kategori Zona Karakter (Hijau s.d. Kritis), serta rincian catatan pelanggaran maupun prestasi.</li>
         </ul>
       </div>
     </div>
     <button type="button" class="btn-close-modal" id="btn-tutup-panduan">Saya Mengerti</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-foto-pkl">
+  <div class="modal">
+    <h2 id="foto-pkl-title"><i class="fas fa-camera"></i> Bukti Presensi PKL</h2>
+    <p class="sub-title" id="foto-pkl-sub"></p>
+    <div class="foto-preview-box" id="foto-pkl-box"></div>
+    <div class="foto-meta-box" id="foto-pkl-meta"></div>
+    <div class="foto-modal-actions" id="foto-pkl-actions"></div>
+    <button type="button" class="btn-close-modal" id="btn-tutup-foto-pkl">Tutup</button>
   </div>
 </div>
 
@@ -300,6 +346,8 @@ const API_URL = window.BKC_API_URL || 'https://script.google.com/macros/s/AKfycb
 const $ = (id) => document.getElementById(id);
 
 let lastCandidates = [];
+let lastPklRiwayat = [];
+let lastSiswaNama = '';
 
 // ==================== UTIL ====================
 function toast(msg, isErr) {
@@ -369,6 +417,11 @@ function todayWIB() {
   return new Date(Date.now() + (7 * 3600000)).toISOString().slice(0, 10);
 }
 
+function safeHttpsUrl(url) {
+  const s = String(url || '').trim();
+  return /^https:\/\//i.test(s) ? s : '';
+}
+
 function badgeStatusGerbang(st, tipe, tgl) {
   const u = String(st || '-').toUpperCase();
   if (!u || u === '-') {
@@ -377,11 +430,77 @@ function badgeStatusGerbang(st, tipe, tgl) {
     }
     return '<span class="badge muted">Belum Tap</span>';
   }
+  if (u === 'HADIR_PKL') return '<span class="badge pkl">Hadir PKL</span>';
+  if (u === 'PULANG_PKL') return '<span class="badge pkl">Pulang PKL</span>';
   if (u === 'TEPAT_WAKTU') return '<span class="badge tepat">Tepat Waktu</span>';
   if (u === 'TERLAMBAT') return '<span class="badge terlambat">Terlambat</span>';
   if (u === 'PULANG_AWAL') return '<span class="badge pulang-awal">Pulang Awal</span>';
   if (u === 'PULANG') return '<span class="badge pulang">Pulang</span>';
   return `<span class="badge ${tipe === 'pulang' ? 'pulang' : 'hadir'}">${escapeHtml(u.replace(/_/g, ' '))}</span>`;
+}
+
+function badgeLokasiPkl(statusLokasi, jarakM) {
+  const u = String(statusLokasi || 'TERCATAT').toUpperCase();
+  const jarakTxt = (jarakM !== null && jarakM !== undefined && !isNaN(Number(jarakM))) ? ` (${Math.round(Number(jarakM))} m)` : '';
+  if (u === 'DI_LOKASI') return `<span class="badge hadir">Di Lokasi${escapeHtml(jarakTxt)}</span>`;
+  if (u === 'LUAR_RADIUS') return `<span class="badge luar">Luar Radius${escapeHtml(jarakTxt)}</span>`;
+  return `<span class="badge pkl">Tercatat${escapeHtml(jarakTxt)}</span>`;
+}
+
+function badgeValidasiPkl(validasi) {
+  const u = String(validasi || 'MENUNGGU').toUpperCase();
+  if (u === 'SAH') return '<span class="badge hadir">Sah</span>';
+  if (u === 'TOLAK_ALPA' || u === 'DITOLAK') return '<span class="badge alpa">Ditolak (Alpa)</span>';
+  if (u === 'MINTA_ULANG') return '<span class="badge terlambat">Minta Ulang</span>';
+  return '<span class="badge izin">Menunggu</span>';
+}
+
+function bukaModalFotoPkl(idx) {
+  const item = lastPklRiwayat[idx];
+  if (!item) return;
+  const thumbUrl = safeHttpsUrl(item.foto_thumb);
+  const fullUrl = safeHttpsUrl(item.foto_full);
+  const mapsUrl = safeHttpsUrl(item.maps_url);
+
+  $('foto-pkl-title').innerHTML = `<i class="fas fa-camera"></i> Presensi PKL (${escapeHtml(item.jenis || 'DATANG')})`;
+  $('foto-pkl-sub').textContent = `${lastSiswaNama || 'Siswa'} · ${hariIndo(item.tanggal)}, ${formatTanggal(item.tanggal)} · ${item.jam || '-'} WIB`;
+
+  if (thumbUrl) {
+    $('foto-pkl-box').innerHTML = `<img src="${escapeHtml(thumbUrl)}" alt="Foto Presensi PKL" loading="lazy">`;
+  } else {
+    $('foto-pkl-box').innerHTML = `<div style="padding:2rem;color:#CBD5E1;font-size:.85rem;font-weight:700"><i class="fas fa-image" style="font-size:1.8rem;display:block;margin-bottom:.4rem;opacity:.6"></i>Foto tidak tersedia</div>`;
+  }
+
+  let metaHtml = `<div><b>Tempat PKL:</b> ${escapeHtml(item.nama_tempat || '-')}</div>`;
+  metaHtml += `<div><b>Status Lokasi:</b> ${badgeLokasiPkl(item.status_lokasi, item.jarak_m)}`;
+  if (item.akurasi_m !== null && item.akurasi_m !== undefined && !isNaN(Number(item.akurasi_m))) {
+    metaHtml += ` <span style="color:#64748B;font-size:.75rem">(akurasi GPS ±${Math.round(Number(item.akurasi_m))} m)</span>`;
+  }
+  metaHtml += `</div>`;
+  metaHtml += `<div><b>Validasi Pembimbing:</b> ${badgeValidasiPkl(item.validasi)}</div>`;
+  if (item.catatan_siswa) {
+    metaHtml += `<div><b>Catatan Siswa:</b> ${escapeHtml(item.catatan_siswa)}</div>`;
+  }
+  if (item.catatan_validasi) {
+    metaHtml += `<div><b>Catatan Pembimbing:</b> ${escapeHtml(item.catatan_validasi)}</div>`;
+  }
+  $('foto-pkl-meta').innerHTML = metaHtml;
+
+  let actionsHtml = '';
+  if (fullUrl) {
+    actionsHtml += `<a class="btn-drive" href="${escapeHtml(fullUrl)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-up-right-from-square"></i> Buka Foto Asli</a>`;
+  }
+  if (mapsUrl) {
+    actionsHtml += `<a class="btn-maps" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-map-location-dot"></i> Lihat di Google Maps</a>`;
+  }
+  $('foto-pkl-actions').innerHTML = actionsHtml;
+  $('foto-pkl-actions').style.display = actionsHtml ? 'flex' : 'none';
+
+  $('modal-foto-pkl').classList.add('show');
+}
+
+function tutupModalFotoPkl() {
+  $('modal-foto-pkl').classList.remove('show');
 }
 
 // ==================== RENDER STATE ====================
@@ -436,6 +555,10 @@ function renderSiswa(res, showBackToCandidates) {
   const sholat = res.sholat || [];
   const ring = res.ringkasan || null;
   const hariIni = res.hari_ini || null;
+  const pklAktif = res.pkl_aktif || null;
+  const pklRiwayat = Array.isArray(res.pkl_riwayat) ? res.pkl_riwayat : [];
+  lastPklRiwayat = pklRiwayat;
+  lastSiswaNama = s.nama || '';
 
   // Normalisasi baris gerbang (mendukung format baru masuk+pulang maupun format lama sesi PAGI)
   const gerbang = gerbangRaw.map(g => {
@@ -509,15 +632,27 @@ function renderSiswa(res, showBackToCandidates) {
     const tglLabel = `${hariIndo(hariIni.tanggal)}, ${formatTanggal(hariIni.tanggal)}`;
     const hasMasuk = hariIni.jam_masuk && hariIni.jam_masuk !== '-';
     const hasPulang = hariIni.jam_pulang && hariIni.jam_pulang !== '-';
-    let cardCls = 'warn', statusUtama = 'Belum ada tap masuk hari ini', statusDetail = '';
+    const stMasukUpper = String(hariIni.status_masuk || '').toUpperCase();
+    const stPulangUpper = String(hariIni.status_pulang || '').toUpperCase();
+    let cardCls = 'warn';
+    let statusUtama = pklAktif ? 'Belum ada presensi PKL hari ini' : 'Belum ada tap masuk hari ini';
+    let statusDetail = pklAktif ? `Sedang menjalani PKL di ${pklAktif.nama_tempat || '-'}` : '';
 
     if (hasMasuk) {
-      const telat = String(hariIni.status_masuk).toUpperCase() === 'TERLAMBAT';
-      cardCls = telat ? 'warn' : 'ok';
-      statusUtama = `Masuk pukul ${hariIni.jam_masuk} WIB (${telat ? 'Terlambat' : 'Tepat Waktu'})`;
-      statusDetail = hasPulang
-        ? `Sudah tap pulang pukul ${hariIni.jam_pulang} WIB (${String(hariIni.status_pulang).toUpperCase() === 'PULANG_AWAL' ? 'Pulang Awal' : 'Pulang'})`
-        : 'Belum tap pulang hari ini';
+      if (stMasukUpper === 'HADIR_PKL') {
+        cardCls = 'ok';
+        statusUtama = `Hadir PKL pukul ${hariIni.jam_masuk} WIB`;
+        statusDetail = hasPulang
+          ? `Sudah absen pulang PKL pukul ${hariIni.jam_pulang} WIB`
+          : 'Belum absen pulang PKL hari ini';
+      } else {
+        const telat = stMasukUpper === 'TERLAMBAT';
+        cardCls = telat ? 'warn' : 'ok';
+        statusUtama = `Masuk pukul ${hariIni.jam_masuk} WIB (${telat ? 'Terlambat' : 'Tepat Waktu'})`;
+        statusDetail = hasPulang
+          ? `Sudah tap pulang pukul ${hariIni.jam_pulang} WIB (${stPulangUpper === 'PULANG_AWAL' ? 'Pulang Awal' : 'Pulang'})`
+          : 'Belum tap pulang hari ini';
+      }
     } else if (hariIni.keterangan_status) {
       const ks = String(hariIni.keterangan_status).toUpperCase();
       cardCls = ks === 'ALPA' ? 'err' : 'warn';
@@ -526,6 +661,9 @@ function renderSiswa(res, showBackToCandidates) {
     }
 
     const chips = [];
+    if (pklAktif) {
+      chips.push(`<span class="chip pkl"><i class="fas fa-briefcase"></i> Sedang PKL</span>`);
+    }
     if (hariIni.sholat && hariIni.sholat.length) {
       chips.push(`<span class="chip ok"><i class="fas fa-mosque mr-1"></i>Sholat: ${escapeHtml(hariIni.sholat.join(', '))}</span>`);
     }
@@ -544,6 +682,23 @@ function renderSiswa(res, showBackToCandidates) {
           ${statusDetail ? `<div class="today-sub">${escapeHtml(statusDetail)}</div>` : ''}
         </div>
         <div class="today-chips">${chips.join('')}</div>
+      </div>`;
+  }
+
+  // Banner Info PKL Aktif (muncul otomatis bagi siswa yang sedang PKL)
+  if (pklAktif) {
+    html += `
+      <div class="pkl-banner">
+        <div class="pkl-banner-head">
+          <div class="pkl-banner-title"><i class="fas fa-briefcase"></i> Praktik Kerja Lapangan (PKL)</div>
+          <span class="pkl-pill-aktif"><i class="fas fa-circle-check"></i> SEDANG PKL</span>
+        </div>
+        <div class="pkl-place-name">${escapeHtml(pklAktif.nama_tempat || '-')}</div>
+        ${pklAktif.alamat ? `<div class="pkl-place-addr"><i class="fas fa-location-dot" style="color:#4F46E5;margin-right:.35rem"></i>${escapeHtml(pklAktif.alamat)}</div>` : ''}
+        <div class="pkl-meta-grid">
+          <span><i class="fas fa-chalkboard-user"></i> Pembimbing: <b>${escapeHtml(pklAktif.nama_pembimbing || '-')}</b></span>
+          <span><i class="fas fa-calendar-days"></i> Periode: <b>${escapeHtml(formatTanggal(pklAktif.tgl_mulai))} – ${escapeHtml(formatTanggal(pklAktif.tgl_selesai))}</b></span>
+        </div>
       </div>`;
   }
 
@@ -572,10 +727,47 @@ function renderSiswa(res, showBackToCandidates) {
       </div>
     </div>`;
 
+  // === Riwayat Presensi PKL (jika sedang atau pernah PKL) ===
+  if (pklAktif || pklRiwayat.length > 0) {
+    html += `
+      <div class="card">
+        <h4><i class="fas fa-briefcase" style="color:#4F46E5"></i> Riwayat Presensi PKL <span class="hint-count">${pklRiwayat.length ? pklRiwayat.length + ' catatan terbaru' : ''}</span></h4>`;
+    if (!pklRiwayat.length) {
+      html += `<div class="empty-data"><i class="fas fa-camera"></i>Belum ada catatan presensi PKL yang masuk.</div>`;
+    } else {
+      html += `<div style="overflow-x:auto"><table>
+        <thead><tr><th>Tanggal</th><th class="center">Jenis</th><th class="center">Jam</th><th>Tempat PKL</th><th class="center">Lokasi</th><th class="center">Validasi</th><th class="center">Bukti</th></tr></thead><tbody>`;
+      pklRiwayat.slice(0, 20).forEach((item, idx) => {
+        const jenisU = String(item.jenis || 'DATANG').toUpperCase();
+        const jenisBadge = jenisU === 'PULANG'
+          ? '<span class="badge pulang">Pulang</span>'
+          : '<span class="badge pkl">Datang</span>';
+        const mapsUrl = safeHttpsUrl(item.maps_url);
+        const hasFoto = Boolean(safeHttpsUrl(item.foto_thumb) || safeHttpsUrl(item.foto_full));
+        html += `<tr>
+          <td><b>${escapeHtml(formatTanggal(item.tanggal))}</b><div style="font-size:.7rem;color:var(--muted)">${escapeHtml(hariIndo(item.tanggal))}</div></td>
+          <td class="center">${jenisBadge}</td>
+          <td class="num">${escapeHtml(item.jam || '-')}</td>
+          <td>${escapeHtml(item.nama_tempat || '-')}${item.catatan_siswa ? `<div style="font-size:.72rem;color:#64748B;margin-top:.15rem">Ket: ${escapeHtml(item.catatan_siswa)}</div>` : ''}</td>
+          <td class="center">${badgeLokasiPkl(item.status_lokasi, item.jarak_m)}</td>
+          <td class="center">${badgeValidasiPkl(item.validasi)}</td>
+          <td class="center">
+            <div class="pkl-btn-group">
+              ${hasFoto ? `<button type="button" class="pkl-btn btn-cek-foto-pkl" data-idx="${idx}"><i class="fas fa-image"></i> Foto</button>` : '<span class="badge muted">-</span>'}
+              ${mapsUrl ? `<a class="pkl-btn map" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-map-pin"></i> Peta</a>` : ''}
+            </div>
+          </td>
+        </tr>`;
+      });
+      html += `</tbody></table></div>`;
+    }
+    html += `</div>`;
+  }
+
   // === Riwayat Kehadiran Gerbang ===
   html += `
     <div class="card">
-      <h4><i class="fas fa-door-open"></i> Riwayat Kehadiran Gerbang <span class="hint-count">${gerbang.length ? gerbang.length + ' hari terbaru' : ''}</span></h4>`;
+      <h4><i class="fas fa-door-open"></i> Riwayat Kehadiran Gerbang &amp; Harian <span class="hint-count">${gerbang.length ? gerbang.length + ' hari terbaru' : ''}</span></h4>`;
   if (!gerbang.length) {
     html += `<div class="empty-data"><i class="fas fa-inbox"></i>Belum ada data kehadiran gerbang.</div>`;
   } else {
@@ -668,6 +860,13 @@ function renderSiswa(res, showBackToCandidates) {
       renderCandidates(lastCandidates, $('search-input').value.trim());
     });
   }
+
+  $('result').querySelectorAll('.btn-cek-foto-pkl').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = parseInt(btn.dataset.idx, 10);
+      if (!isNaN(idx)) bukaModalFotoPkl(idx);
+    });
+  });
 
   setTimeout(() => {
     $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -766,7 +965,14 @@ function tutupPanduanCek() { $('modal-panduan').classList.remove('show'); }
 $('btn-panduan').addEventListener('click', bukaPanduanCek);
 $('btn-tutup-panduan').addEventListener('click', tutupPanduanCek);
 $('modal-panduan').addEventListener('click', (e) => { if (e.target === $('modal-panduan')) tutupPanduanCek(); });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('modal-panduan').classList.contains('show')) tutupPanduanCek(); });
+$('btn-tutup-foto-pkl').addEventListener('click', tutupModalFotoPkl);
+$('modal-foto-pkl').addEventListener('click', (e) => { if (e.target === $('modal-foto-pkl')) tutupModalFotoPkl(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if ($('modal-foto-pkl').classList.contains('show')) tutupModalFotoPkl();
+    else if ($('modal-panduan').classList.contains('show')) tutupPanduanCek();
+  }
+});
 </script>
 </body>
 </html>

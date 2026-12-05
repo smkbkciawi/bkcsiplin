@@ -336,27 +336,27 @@
     opacity: 1;
   }
 
-  /* FEATURED CEK PUBLIK BANNER */
+  /* FEATURED BANNER: CEK PUBLIK */
   .banner-cek {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
-    padding: 1.55rem 1.75rem;
+    padding: 1.45rem 1.7rem;
     margin-bottom: 2rem;
     --card-spot: rgba(124, 58, 237, 0.14);
   }
   .banner-left {
     display: flex;
     align-items: center;
-    gap: 1.25rem;
+    gap: 1.15rem;
     min-width: 0;
     position: relative;
     z-index: 1;
   }
   .banner-icon {
-    width: 56px;
-    height: 56px;
+    width: 54px;
+    height: 54px;
     border-radius: 14px;
     background: linear-gradient(135deg, #6D28D9, #4F46E5);
     color: #FFFFFF;
@@ -369,19 +369,19 @@
     font-size: .78rem;
     font-weight: 600;
     color: #6D28D9;
-    margin-bottom: .25rem;
+    margin-bottom: .22rem;
   }
   html.dark .banner-meta { color: #C4B5FD; }
   .banner-title {
-    font-size: 1.22rem;
+    font-size: 1.18rem;
     font-weight: 800;
     letter-spacing: -0.015em;
     color: var(--text);
     line-height: 1.25;
   }
   .banner-desc {
-    margin-top: .25rem;
-    font-size: .9rem;
+    margin-top: .22rem;
+    font-size: .88rem;
     color: var(--muted);
     font-weight: 500;
     line-height: 1.45;
@@ -392,11 +392,11 @@
     display: inline-flex;
     align-items: center;
     gap: .5rem;
-    padding: .7rem 1.2rem;
+    padding: .7rem 1.15rem;
     border-radius: 11px;
     background: #4F46E5;
     color: #FFFFFF;
-    font-size: .88rem;
+    font-size: .86rem;
     font-weight: 700;
     white-space: nowrap;
     flex-shrink: 0;
@@ -434,17 +434,17 @@
     font-weight: 500;
   }
 
-  /* PORTAL BENTO GRID (4 UTAMA) */
+  /* PORTAL BENTO GRID (5 PORTAL UTAMA) */
   .portal-grid {
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 1.15rem;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 1rem;
   }
   .portal-card {
     display: flex;
     flex-direction: column;
-    padding: 1.45rem;
-    gap: .85rem;
+    padding: 1.25rem;
+    gap: .8rem;
     min-height: 226px;
   }
   .portal-top {
@@ -560,6 +560,15 @@
     --p-accent: #93C5FD;
   }
 
+  .portal-card.teal {
+    --p-grad: linear-gradient(135deg, #0D9488, #0369A1);
+    --p-accent: #0F766E;
+    --card-spot: rgba(13, 148, 136, 0.15);
+  }
+  html.dark .portal-card.teal {
+    --p-accent: #5EEAD4;
+  }
+
   /* FOOTER */
   footer {
     position: relative;
@@ -599,7 +608,11 @@
   html.dark .server-status.err { color: #FCA5A5; }
 
   /* RESPONSIVE */
-  @media (max-width: 1024px) {
+  @media (max-width: 1080px) {
+    .portal-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.1rem; }
+    .portal-card { padding: 1.35rem; }
+  }
+  @media (max-width: 760px) {
     .portal-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 720px) {
@@ -785,23 +798,23 @@
     </div>
   </section>
 
-  <!-- CEK PUBLIK -->
+  <!-- LAYANAN ORANG TUA & SISWA -->
   <a href="cek.html" class="bento-card banner-cek" data-tilt="subtle">
     <div class="banner-left">
       <div class="banner-icon"><i class="fas fa-magnifying-glass-chart"></i></div>
       <div>
         <div class="banner-meta">Tanpa Login · Orang Tua &amp; Siswa</div>
-        <div class="banner-title">Cek Kehadiran &amp; Poin Siswa</div>
-        <p class="banner-desc">Pantau status tap gerbang masuk/pulang, catatan sholat, dan saldo poin kedisiplinan secara langsung.</p>
+        <div class="banner-title">Cek Kehadiran, PKL &amp; Poin Siswa</div>
+        <p class="banner-desc">Pantau presensi gerbang, bukti absen PKL, catatan sholat, dan saldo poin siswa secara langsung.</p>
       </div>
     </div>
     <div class="banner-cta">Cek Sekarang <i class="fas fa-arrow-right"></i></div>
   </a>
 
-  <!-- 4 PORTAL UTAMA -->
+  <!-- 5 PORTAL UTAMA -->
   <div class="section-head">
-    <h2 class="section-title">Portal Petugas &amp; Manajemen</h2>
-    <span class="section-note">Gunakan ID Guru &amp; PIN sesuai kewenangan role</span>
+    <h2 class="section-title">Portal Layanan &amp; Manajemen</h2>
+    <span class="section-note">Masuk menggunakan ID Guru &amp; PIN (atau NIS &amp; PIN untuk Portal PKL)</span>
   </div>
 
   <div class="portal-grid">
@@ -856,11 +869,26 @@
         <span class="portal-num">04</span>
       </div>
       <div class="portal-body">
-        <h3 class="portal-title">Admin</h3>
-        <p class="portal-desc">Dashboard eksekutif, master data sekolah, raport, keterangan absen, dan laporan.</p>
+        <h3 class="portal-title">Admin &amp; PKL</h3>
+        <p class="portal-desc">Dashboard eksekutif, monitoring &amp; validasi PKL, master data sekolah, raport, dan laporan.</p>
       </div>
       <div class="portal-foot">
-        <span class="portal-role">Super Admin · Kepsek · BK · Waka · Wali Kelas</span>
+        <span class="portal-role">Admin · Kepsek · BK · Waka · Wali · PKL</span>
+        <span class="portal-arrow">Buka <i class="fas fa-arrow-right"></i></span>
+      </div>
+    </a>
+
+    <a href="pkl.html" class="bento-card portal-card teal" data-tilt="card">
+      <div class="portal-top">
+        <div class="portal-icon"><i class="fas fa-briefcase-medical"></i></div>
+        <span class="portal-num">05</span>
+      </div>
+      <div class="portal-body">
+        <h3 class="portal-title">Portal PKL</h3>
+        <p class="portal-desc">Absen datang &amp; pulang langsung dari lokasi praktik (DU/DI) dengan foto selfie dan titik GPS.</p>
+      </div>
+      <div class="portal-foot">
+        <span class="portal-role">Siswa PKL (NIS &amp; PIN)</span>
         <span class="portal-arrow">Buka <i class="fas fa-arrow-right"></i></span>
       </div>
     </a>
@@ -887,9 +915,9 @@
     <p class="modal-sub">Setiap modul menggunakan kewenangan role akun masing-masing. Berikut daftar akses setiap portal:</p>
     <div class="guide-list">
       <div class="guide-step">
-        <h4>Cek Kehadiran &amp; Poin Siswa (Tanpa Login)</h4>
+        <h4>Cek Kehadiran, PKL &amp; Poin Siswa (Tanpa Login)</h4>
         <ul>
-          <li>Terbuka untuk <b>Orang Tua &amp; Siswa</b> tanpa perlu ID Guru atau PIN. Cukup cari NIS atau nama siswa.</li>
+          <li>Terbuka untuk <b>Orang Tua &amp; Siswa</b> tanpa perlu ID Guru atau PIN. Cukup cari NIS atau nama siswa — termasuk status &amp; foto bukti absensi PKL jika sedang praktik di DU/DI.</li>
         </ul>
       </div>
       <div class="guide-step">
@@ -914,9 +942,16 @@
         </ul>
       </div>
       <div class="guide-step">
-        <h4>04 · Portal Admin</h4>
+        <h4>04 · Portal Admin &amp; PKL</h4>
         <ul>
-          <li><b>Role Login:</b> <code>SUPER_ADMIN</code> (penuh), <code>GURU_BK / WAKA_KESISWAAN</code> (Tatib, Absen, Laporan, Raport), <code>KEPSEK</code> (Dashboard, Absen, Laporan, Raport), dan <code>WALI_KELAS</code> (khusus kelas binaan).</li>
+          <li><b>Role Login:</b> <code>SUPER_ADMIN</code> (penuh), <code>GURU_BK / WAKA_KESISWAAN</code> (Tatib, Absen, PKL, Laporan, Raport), <code>KEPSEK</code> (Dashboard, PKL, Absen, Laporan, Raport), <code>KOORDINATOR_PKL</code> (kelola Tempat, Penempatan &amp; Monitoring PKL), <code>PEMBIMBING_PKL</code> (monitoring &amp; validasi foto siswa bimbingan sendiri), dan <code>WALI_KELAS</code> (khusus kelas binaan).</li>
+        </ul>
+      </div>
+      <div class="guide-step">
+        <h4>05 · Portal PKL (Siswa PKL)</h4>
+        <ul>
+          <li>Khusus <b>Siswa yang sedang PKL aktif</b>. Login menggunakan <b>NIS</b> dan <b>PIN PKL 6 digit</b> yang diberikan Pembimbing/Koordinator PKL.</li>
+          <li>Absen <b>Datang</b> &amp; <b>Pulang</b> wajib foto selfie kamera langsung dengan stempel waktu &amp; titik lokasi GPS.</li>
         </ul>
       </div>
     </div>

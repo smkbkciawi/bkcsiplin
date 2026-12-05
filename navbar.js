@@ -16,7 +16,7 @@
     { href: 'gerbang.html', label: 'Gerbang', icon: ICONS.gerbang, roles: ['GURU_PIKET', 'SUPER_ADMIN'], match: ['gerbang.html', 'gerbang2online.html'] },
     { href: 'sholat.html', label: 'Sholat', icon: ICONS.sholat, roles: ['GURU_PIKET', 'GURU_BK', 'WAKA_KESISWAAN', 'WALI_KELAS', 'KEPSEK', 'SUPER_ADMIN'], match: ['sholat.html'] },
     { href: 'disiplin.html', label: 'Disiplin', icon: ICONS.disiplin, roles: ['GURU_BK', 'WAKA_KESISWAAN', 'WALI_KELAS', 'SUPER_ADMIN', 'KEPSEK', 'PETUGAS_OSIS'], match: ['disiplin.html'] },
-    { href: 'admin.html', label: 'Admin', icon: ICONS.admin, roles: ['SUPER_ADMIN', 'KEPSEK', 'GURU_BK', 'WAKA_KESISWAAN', 'WALI_KELAS'], match: ['admin.html'] }
+    { href: 'admin.html', label: 'Admin', icon: ICONS.admin, roles: ['SUPER_ADMIN', 'KEPSEK', 'GURU_BK', 'WAKA_KESISWAAN', 'WALI_KELAS', 'KOORDINATOR_PKL', 'PEMBIMBING_PKL'], match: ['admin.html'] }
   ];
 
   function getActiveAuth() {

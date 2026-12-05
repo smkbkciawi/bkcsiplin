@@ -317,6 +317,7 @@
           <li class="nav-item" data-role="admin"><a href="#" class="nav-link" data-page="tatib"><i class="nav-icon fas fa-book"></i><p>Tata Tertib</p></a></li>
           <li class="nav-item" data-role="admin"><a href="#" class="nav-link" data-page="rfid"><i class="nav-icon fas fa-wifi"></i><p>Pendaftaran RFID</p></a></li>
           <li class="nav-item" data-role="admin"><a href="#" class="nav-link" data-page="naikkelas"><i class="nav-icon fas fa-arrow-up"></i><p>Naik Kelas</p></a></li>
+          <li class="nav-item" data-role="all"><a href="#" class="nav-link" data-page="pkl"><i class="nav-icon fas fa-briefcase-medical"></i><p>PKL</p></a></li>
           <li class="nav-item" data-role="all"><a href="#" class="nav-link" data-page="keterangan"><i class="nav-icon fas fa-notes-medical"></i><p>Keterangan Absen</p></a></li>
           <li class="nav-item" data-role="all"><a href="#" class="nav-link" data-page="laporan-siswa"><i class="nav-icon fas fa-user-graduate"></i><p>Laporan Siswa</p></a></li>
           <li class="nav-item" data-role="all"><a href="#" class="nav-link" data-page="raport"><i class="nav-icon fas fa-file-alt"></i><p>Raport Siswa</p></a></li>
@@ -1259,6 +1260,10 @@
                     <label for="set-tg-chat-wali">Chat ID Grup 2 — Wali Kelas <span class="text-muted font-weight-normal">(Opsional — kosongkan jika hanya pakai 1 grup)</span></label>
                     <input type="text" id="set-tg-chat-wali" placeholder="Opsional, contoh: -1009876543210">
                   </div>
+                  <div class="field">
+                    <label for="set-tg-chat-pkl">Chat ID Grup 3 — Pembimbing / Pokja PKL <span class="text-muted font-weight-normal">(Opsional — kosongkan jika gabung Grup 1)</span></label>
+                    <input type="text" id="set-tg-chat-pkl" placeholder="Opsional, contoh: -1005556667778">
+                  </div>
                   <div class="d-flex flex-wrap mb-2" style="gap:.45rem">
                     <button type="button" class="btn btn-sm btn-outline-info font-weight-bold" id="btn-tg-deteksi"><i class="fas fa-search mr-1"></i>Deteksi Chat ID Grup</button>
                     <button type="button" class="btn btn-sm btn-info font-weight-bold" id="btn-tg-tes"><i class="fas fa-paper-plane mr-1"></i>Tes Kirim Pesan</button>
@@ -1298,11 +1303,15 @@
                     </div>
                     <div class="form-check mb-1">
                       <input class="form-check-input" type="checkbox" id="set-tg-perintah" checked>
-                      <label class="form-check-label small" for="set-tg-perintah"><b>Perintah 2 Arah &amp; Panel Menu</b> (<code>/menu</code>, <code>/rekap</code>, <code>/kelas</code>, <code>/sholat</code>, <code>/telat</code>, <code>/belum</code>, <code>/cek</code>, <code>/guru</code>, <code>/pending</code>, <code>/zona</code>, <code>/id</code>)</label>
+                      <label class="form-check-label small" for="set-tg-perintah"><b>Perintah 2 Arah &amp; Panel Menu</b> (<code>/menu</code>, <code>/rekap</code>, <code>/pkl</code>, <code>/kelas</code>, <code>/sholat</code>, <code>/telat</code>, <code>/belum</code>, <code>/cek</code>, <code>/guru</code>, <code>/pending</code>, <code>/zona</code>, <code>/id</code>)</label>
                     </div>
-                    <div class="form-check mb-0">
+                    <div class="form-check mb-1">
                       <input class="form-check-input" type="checkbox" id="set-tg-validasi" checked>
                       <label class="form-check-label small" for="set-tg-validasi"><b>Tombol Pilah &amp; Sahkan Laporan OSIS di Grup 1</b> (<code>✅ Setujui</code> / <code>❌ Tolak</code>)</label>
+                    </div>
+                    <div class="form-check mb-0">
+                      <input class="form-check-input" type="checkbox" id="set-tg-notif-pkl-radius" checked>
+                      <label class="form-check-label small" for="set-tg-notif-pkl-radius"><b>Alert Real-Time Siswa PKL Absen di Luar Radius</b> (ke Grup PKL / Grup 1)</label>
                     </div>
                   </div>
                   <div class="field mb-3">
@@ -1427,6 +1436,13 @@
                     <span class="badge badge-light border ml-1" id="reset-cnt-poin">…</span>
                   </label>
                 </div>
+                <div class="form-check mb-2">
+                  <input class="form-check-input reset-kat-cb" type="checkbox" id="reset-cb-pkl" value="presensi_pkl">
+                  <label class="form-check-label small" for="reset-cb-pkl">
+                    <b>Presensi PKL</b> <span class="text-muted">(Log selfie &amp; kehadiran PKL — Master Tempat &amp; Penempatan tetap utuh)</span>
+                    <span class="badge badge-light border ml-1" id="reset-cnt-presensi_pkl">…</span>
+                  </label>
+                </div>
                 <div class="form-check mb-0">
                   <input class="form-check-input reset-kat-cb" type="checkbox" id="reset-cb-audit" value="audit">
                   <label class="form-check-label small" for="reset-cb-audit">
@@ -1464,6 +1480,194 @@
         </div>
       </div>
 
+      <!-- MENU PKL (MONITORING, PENEMPATAN & TEMPAT PKL) -->
+      <div id="page-pkl" style="display:none">
+        <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap:.6rem">
+          <ul class="nav nav-pills" id="pkl-main-tabs" style="gap:.35rem">
+            <li class="nav-item">
+              <a class="nav-link active font-weight-bold" href="#" data-pkl-tab="monitoring"><i class="fas fa-satellite-dish mr-1"></i>Monitoring &amp; Laporan</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link font-weight-bold" href="#" data-pkl-tab="penempatan"><i class="fas fa-users-cog mr-1"></i>Penempatan Siswa</a>
+            </li>
+            <li class="nav-item" id="pkl-tab-nav-tempat">
+              <a class="nav-link font-weight-bold" href="#" data-pkl-tab="tempat"><i class="fas fa-hospital mr-1"></i>Daftar Tempat PKL</a>
+            </li>
+          </ul>
+          <div class="d-flex flex-wrap align-items-center" style="gap:.4rem">
+            <span class="badge badge-info px-2 py-2" id="pkl-scope-badge" style="font-size:.76rem"></span>
+            <button type="button" class="btn btn-sm btn-outline-primary font-weight-bold" id="btn-pkl-refresh"><i class="fas fa-sync-alt mr-1"></i>Muat Ulang</button>
+          </div>
+        </div>
+
+        <!-- TAB 1: MONITORING & LAPORAN PKL -->
+        <div id="pkl-pane-monitoring">
+          <div class="row mb-2">
+            <div class="col-6 col-md-2 mb-2"><div class="small-box bg-primary mb-0"><div class="inner py-2"><h4 class="mb-0 font-weight-bold" id="pkl-kpi-total">0</h4><p class="mb-0 small">Total PKL</p></div></div></div>
+            <div class="col-6 col-md-2 mb-2"><div class="small-box bg-success mb-0"><div class="inner py-2"><h4 class="mb-0 font-weight-bold" id="pkl-kpi-hadir">0</h4><p class="mb-0 small">Hadir</p></div></div></div>
+            <div class="col-6 col-md-2 mb-2"><div class="small-box bg-secondary mb-0"><div class="inner py-2"><h4 class="mb-0 font-weight-bold" id="pkl-kpi-belum">0</h4><p class="mb-0 small">Belum Absen</p></div></div></div>
+            <div class="col-6 col-md-2 mb-2"><div class="small-box bg-info mb-0"><div class="inner py-2"><h4 class="mb-0 font-weight-bold" id="pkl-kpi-sia">0</h4><p class="mb-0 small">Sakit/Izin/Alpa</p></div></div></div>
+            <div class="col-6 col-md-2 mb-2"><div class="small-box bg-warning mb-0"><div class="inner py-2"><h4 class="mb-0 font-weight-bold" id="pkl-kpi-luar">0</h4><p class="mb-0 small">Luar Radius</p></div></div></div>
+            <div class="col-6 col-md-2 mb-2"><div class="small-box bg-danger mb-0"><div class="inner py-2"><h4 class="mb-0 font-weight-bold" id="pkl-kpi-wait">0</h4><p class="mb-0 small">Menunggu Sah</p></div></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem">
+                <div class="btn-group btn-group-sm" id="pkl-mon-subtabs">
+                  <button type="button" class="btn btn-primary active" data-sub="harian"><i class="fas fa-camera mr-1"></i>Log Selfie &amp; Validasi</button>
+                  <button type="button" class="btn btn-outline-primary" data-sub="rekap"><i class="fas fa-table mr-1"></i>Rekap &amp; Belum Absen</button>
+                </div>
+                <div class="d-flex flex-wrap" style="gap:.4rem">
+                  <button type="button" class="btn btn-sm btn-outline-success font-weight-bold" id="btn-pkl-export-xlsx"><i class="fas fa-file-excel mr-1"></i>Export Excel</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger font-weight-bold" id="btn-pkl-export-pdf"><i class="fas fa-file-pdf mr-1"></i>Export PDF</button>
+                </div>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row mb-3">
+                <div class="col-6 col-md-2 mb-2">
+                  <label class="small font-weight-bold mb-1">Dari Tanggal</label>
+                  <input type="date" id="pkl-f-dari" class="form-control form-control-sm">
+                </div>
+                <div class="col-6 col-md-2 mb-2">
+                  <label class="small font-weight-bold mb-1">Sampai</label>
+                  <input type="date" id="pkl-f-sampai" class="form-control form-control-sm">
+                </div>
+                <div class="col-md-2 mb-2">
+                  <label class="small font-weight-bold mb-1">Tempat PKL</label>
+                  <select id="pkl-f-tempat" class="form-control form-control-sm"><option value="">Semua Tempat</option></select>
+                </div>
+                <div class="col-md-2 mb-2">
+                  <label class="small font-weight-bold mb-1">Status Lokasi / Validasi</label>
+                  <select id="pkl-f-status" class="form-control form-control-sm">
+                    <option value="">Semua Status</option>
+                    <option value="LUAR_RADIUS">Luar Radius Saja</option>
+                    <option value="MENUNGGU">Menunggu Validasi</option>
+                    <option value="SAH">Sudah Disahkan</option>
+                    <option value="MINTA_ULANG">Minta Selfie Ulang</option>
+                    <option value="TOLAK_ALPA">Ditolak (Alpa)</option>
+                    <option value="BELUM">Belum Absen (Rekap)</option>
+                  </select>
+                </div>
+                <div class="col-md-2 mb-2">
+                  <label class="small font-weight-bold mb-1">Cari Siswa</label>
+                  <input type="text" id="pkl-f-cari" class="form-control form-control-sm" placeholder="Nama / NIS...">
+                </div>
+                <div class="col-md-2 mb-2 d-flex align-items-end" style="gap:.35rem">
+                  <button type="button" class="btn btn-sm btn-primary btn-block font-weight-bold" id="btn-pkl-terapkan"><i class="fas fa-filter mr-1"></i>Tampilkan</button>
+                </div>
+              </div>
+
+              <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0" id="tbl-pkl-mon">
+                  <thead class="thead-light" id="pkl-mon-thead"></thead>
+                  <tbody id="pkl-mon-tbody">
+                    <tr><td colspan="9" class="text-center text-muted py-4">Memuat monitoring PKL...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <div class="small text-muted mt-2" id="pkl-mon-footer"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: PENEMPATAN SISWA PKL -->
+        <div id="pkl-pane-penempatan" style="display:none">
+          <!-- PANEL UJI COBA DUMMY PKL (KHUSUS SUPER_ADMIN) -->
+          <div class="card border-warning mb-3" id="pkl-dummy-card" style="display:none;border-top:3px solid #D97706">
+            <div class="card-body py-2 px-3">
+              <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:.6rem">
+                <div>
+                  <div class="font-weight-bold" style="color:#92400E"><i class="fas fa-flask mr-1"></i>Mode Uji Coba PKL (Data Dummy Terisolasi — Khusus Super Admin)</div>
+                  <div class="small text-muted" id="pkl-dummy-desc">
+                    Buat akun uji coba (<code>PKLTEST01</code> PIN <code>111111</code>, <code>PKLTEST02</code> PIN <code>222222</code>, Pembimbing <code>G_PKLTEST</code> PIN <code>123456</code>, Tempat <code>DUDI-TEST</code>) tanpa mengganggu data asli siswa/guru.
+                  </div>
+                </div>
+                <div class="d-flex flex-wrap" style="gap:.4rem">
+                  <button type="button" class="btn btn-sm btn-warning font-weight-bold" id="btn-pkl-buat-dummy"><i class="fas fa-magic mr-1"></i>Buat Data Dummy Uji Coba</button>
+                  <button type="button" class="btn btn-sm btn-outline-danger font-weight-bold" id="btn-pkl-bersih-dummy"><i class="fas fa-broom mr-1"></i>Bersihkan Data Dummy</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem">
+              <h3 class="card-title mb-0 font-weight-bold"><i class="fas fa-users-cog mr-1"></i>Daftar Penempatan Siswa PKL</h3>
+              <div class="d-flex flex-wrap" style="gap:.4rem">
+                <button type="button" class="btn btn-sm btn-primary font-weight-bold pkl-master-only" id="btn-pkl-add-penempatan"><i class="fas fa-user-plus mr-1"></i>Tempatkan Siswa</button>
+                <button type="button" class="btn btn-sm btn-outline-primary font-weight-bold pkl-master-only" id="btn-pkl-import-penempatan"><i class="fas fa-file-import mr-1"></i>Import Excel</button>
+                <button type="button" class="btn btn-sm btn-success font-weight-bold" id="btn-pkl-export-pin"><i class="fas fa-key mr-1"></i>Export Akun &amp; PIN</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="row mb-3">
+                <div class="col-md-4 mb-2"><input type="text" id="pkl-pen-cari" class="form-control form-control-sm" placeholder="Cari NIS / Nama / Kelas / Tempat..."></div>
+                <div class="col-md-3 mb-2">
+                  <select id="pkl-pen-filter-status" class="form-control form-control-sm">
+                    <option value="AKTIF">Status: AKTIF</option>
+                    <option value="SEMUA">Semua Status</option>
+                    <option value="PINDAH">PINDAH</option>
+                    <option value="SELESAI">SELESAI</option>
+                    <option value="NONAKTIF">NONAKTIF</option>
+                  </select>
+                </div>
+              </div>
+              <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0">
+                  <thead class="thead-light">
+                    <tr>
+                      <th>NIS</th>
+                      <th>Siswa &amp; Kelas</th>
+                      <th>Tempat PKL</th>
+                      <th>Pembimbing Sekolah</th>
+                      <th>Periode</th>
+                      <th>PIN PKL</th>
+                      <th>Status</th>
+                      <th style="width:150px">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pkl-pen-tbody">
+                    <tr><td colspan="8" class="text-center text-muted py-4">Memuat penempatan PKL...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: MASTER TEMPAT PKL (DU/DI) -->
+        <div id="pkl-pane-tempat" style="display:none">
+          <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:.5rem">
+              <h3 class="card-title mb-0 font-weight-bold"><i class="fas fa-hospital mr-1"></i>Master Tempat PKL (DU/DI)</h3>
+              <button type="button" class="btn btn-sm btn-primary font-weight-bold pkl-master-only" id="btn-pkl-add-tempat"><i class="fas fa-plus mr-1"></i>Tambah Tempat PKL</button>
+            </div>
+            <div class="card-body">
+              <div class="mb-3"><input type="text" id="pkl-tmp-cari" class="form-control form-control-sm" style="max-width:340px" placeholder="Cari nama tempat / alamat / pembimbing DU/DI..."></div>
+              <div class="table-responsive">
+                <table class="table table-hover table-sm align-middle mb-0">
+                  <thead class="thead-light">
+                    <tr>
+                      <th>ID</th>
+                      <th>Nama Tempat PKL &amp; Alamat</th>
+                      <th>Titik GPS &amp; Radius</th>
+                      <th>Pembimbing DU/DI</th>
+                      <th>Status</th>
+                      <th style="width:120px">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody id="pkl-tmp-tbody">
+                    <tr><td colspan="6" class="text-center text-muted py-4">Memuat daftar tempat PKL...</td></tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
     </div></section>
   </div>
 
@@ -1484,10 +1688,11 @@
     <p class="sub" style="margin-bottom:.65rem">Masuk menggunakan ID Guru / Nama dan PIN.</p>
     <div class="role-note">
       <b>Pembagian Role Login:</b><br>
-      &bull; <b>SUPER_ADMIN</b>: Akses penuh semua menu.<br>
-      &bull; <b>GURU_BK / WAKA_KESISWAAN</b>: Dashboard, Tatib, Absen, Laporan, Raport.<br>
-      &bull; <b>KEPSEK</b>: Dashboard Eksekutif, Keterangan Absen, Laporan, Raport.<br>
-      &bull; <b>WALI_KELAS</b>: Khusus siswa kelas binaan (Dashboard, Absen, Laporan, Raport).
+      &bull; <b>SUPER_ADMIN</b>: Akses penuh semua menu termasuk PKL.<br>
+      &bull; <b>GURU_BK / WAKA_KESISWAAN</b>: Dashboard, Tatib, PKL, Absen, Laporan, Raport.<br>
+      &bull; <b>KEPSEK</b>: Dashboard Eksekutif, PKL, Keterangan Absen, Laporan, Raport.<br>
+      &bull; <b>KOORDINATOR_PKL / PEMBIMBING_PKL</b>: Kelola / pantau &amp; validasi absensi siswa PKL.<br>
+      &bull; <b>WALI_KELAS</b>: Khusus siswa kelas binaan (Dashboard, PKL, Absen, Laporan, Raport).
     </div>
     <div class="alert-box err" id="login-alert" style="display:none;color:#B91C1C;text-align:center;font-size:.85rem;font-weight:700;margin-bottom:.5rem"></div>
     <div class="field"><label>ID Guru / Nama</label><input type="text" id="login-user" placeholder="Contoh: G002" autocomplete="username"></div>
@@ -1562,6 +1767,8 @@
         <label class="check-role"><input type="checkbox" value="SUPER_ADMIN"> SUPER_ADMIN</label>
         <label class="check-role"><input type="checkbox" value="KEPSEK"> KEPSEK</label>
         <label class="check-role"><input type="checkbox" value="WALI_KELAS"> WALI_KELAS</label>
+        <label class="check-role"><input type="checkbox" value="KOORDINATOR_PKL"> KOORDINATOR_PKL</label>
+        <label class="check-role"><input type="checkbox" value="PEMBIMBING_PKL"> PEMBIMBING_PKL</label>
         <label class="check-role"><input type="checkbox" value="PETUGAS_OSIS"> PETUGAS_OSIS (Khusus Lapor Disiplin)</label>
       </div>
     </div>
@@ -1687,10 +1894,12 @@
       <div class="guide-step">
         <h4>🔑 Matriks Role Login Portal Admin</h4>
         <ul>
-          <li><b>SUPER_ADMIN:</b> Seluruh menu (Master Siswa/Kelas/Guru, RFID, Naik Kelas, Pengaturan Sekolah, Cetak Kartu, Tatib, Absen, Laporan, Raport).</li>
-          <li><b>GURU_BK &amp; WAKA_KESISWAAN:</b> Dashboard Eksekutif, Manajemen Tata Tertib &amp; Saldo Awal, Keterangan Absen, Laporan Siswa &amp; Guru, Raport.</li>
-          <li><b>KEPSEK:</b> Dashboard Eksekutif, Keterangan Absen, Laporan Siswa &amp; Guru, dan Raport Karakter.</li>
-          <li><b>WALI_KELAS:</b> Dashboard Wali Kelas, input Izin/Sakit/Alpa, Laporan Kehadiran Siswa, serta Cetak Raport khusus kelas binaannya.</li>
+          <li><b>SUPER_ADMIN:</b> Seluruh menu (Master Siswa/Kelas/Guru, PKL, RFID, Naik Kelas, Pengaturan Sekolah, Cetak Kartu, Tatib, Absen, Laporan, Raport).</li>
+          <li><b>GURU_BK &amp; WAKA_KESISWAAN:</b> Dashboard Eksekutif, PKL, Manajemen Tata Tertib &amp; Saldo Awal, Keterangan Absen, Laporan Siswa &amp; Guru, Raport.</li>
+          <li><b>KEPSEK:</b> Dashboard Eksekutif, Monitoring PKL, Keterangan Absen, Laporan Siswa &amp; Guru, dan Raport Karakter.</li>
+          <li><b>KOORDINATOR_PKL:</b> Pengelolaan penuh Master Tempat PKL, Penempatan Siswa PKL, Export PIN, Monitoring &amp; Laporan PKL, Keterangan Absen, dan Raport.</li>
+          <li><b>PEMBIMBING_PKL:</b> Monitoring, validasi foto selfie (Sahkan / Minta Ulang / Tolak→Alpa), reset PIN, dan input Izin/Sakit/Alpa khusus siswa bimbingan PKL miliknya.</li>
+          <li><b>WALI_KELAS:</b> Dashboard Wali Kelas, pantauan PKL kelasnya, input Izin/Sakit/Alpa, Laporan Kehadiran Siswa, serta Cetak Raport khusus kelas binaannya.</li>
           <li><b>PETUGAS_OSIS:</b> Tidak dapat masuk ke Admin; hanya bisa mencatat laporan pelanggaran di halaman Kedisiplinan yang wajib divalidasi Guru BK / Waka Kesiswaan.</li>
         </ul>
       </div>
@@ -1734,6 +1943,149 @@
       </div>
     </div>
     <button type="button" class="btn-primary-full" id="btn-tutup-panduan">Saya Mengerti</button>
+  </div>
+</div>
+
+<!-- MODAL TEMPAT PKL (DU/DI) -->
+<div class="overlay-modal" id="modal-pkl-tempat">
+  <div class="overlay-box" style="max-width:540px">
+    <h2 id="modal-pkl-tempat-title">Tambah Tempat PKL (DU/DI)</h2>
+    <div class="alert-box err" id="pkl-tmp-alert" style="display:none;color:#B91C1C;text-align:center;font-size:.84rem;font-weight:700;margin-bottom:.5rem"></div>
+    <input type="hidden" id="pkl-tmp-id" value="">
+    <div class="field"><label>Nama Tempat PKL / Instansi (DU/DI)</label><input type="text" id="pkl-tmp-nama" placeholder="Contoh: RSUD SMC / Apotek Kimia Farma Ciawi"></div>
+    <div class="field"><label>Alamat Lengkap</label><input type="text" id="pkl-tmp-alamat" placeholder="Jl. ..."></div>
+    <div class="field">
+      <label>Tempel Koordinat dari Google Maps <span class="text-muted font-weight-normal">(Opsional — otomatis isi Lat &amp; Lng)</span></label>
+      <div class="d-flex" style="gap:.4rem">
+        <input type="text" id="pkl-tmp-gmaps-paste" placeholder="-7.152341, 108.158291 atau link Google Maps">
+        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap font-weight-bold" id="btn-pkl-gps-now" title="Gunakan lokasi perangkat saat ini"><i class="fas fa-location-crosshairs mr-1"></i>Lokasi Saya</button>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Latitude</label><input type="text" id="pkl-tmp-lat" placeholder="-7.152341"></div>
+      <div class="field"><label>Longitude</label><input type="text" id="pkl-tmp-lng" placeholder="108.158291"></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Radius Toleransi (meter)</label><input type="number" id="pkl-tmp-radius" value="150" min="20" max="5000"></div>
+      <div class="field"><label>Status</label><select id="pkl-tmp-status"><option value="AKTIF">AKTIF</option><option value="NONAKTIF">NONAKTIF</option></select></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Pembimbing DU/DI <span class="text-muted font-weight-normal">(Opsional)</span></label><input type="text" id="pkl-tmp-pemb" placeholder="Nama pembimbing instansi"></div>
+      <div class="field"><label>No HP DU/DI <span class="text-muted font-weight-normal">(Opsional)</span></label><input type="text" id="pkl-tmp-hp" placeholder="08..."></div>
+    </div>
+    <button type="button" class="btn-primary-full" id="btn-pkl-simpan-tempat">Simpan Tempat PKL</button>
+    <button type="button" class="btn-secondary-full" id="btn-pkl-batal-tempat">Batal</button>
+  </div>
+</div>
+
+<!-- MODAL PENEMPATAN SISWA PKL -->
+<div class="overlay-modal" id="modal-pkl-penempatan">
+  <div class="overlay-box wide" style="max-width:620px">
+    <h2 id="modal-pkl-pen-title">Tempatkan Siswa PKL</h2>
+    <div class="alert-box err" id="pkl-pen-alert" style="display:none;color:#B91C1C;text-align:center;font-size:.84rem;font-weight:700;margin-bottom:.5rem"></div>
+    <input type="hidden" id="pkl-pen-id" value="">
+
+    <div id="pkl-pen-siswa-picker-wrap">
+      <div class="form-row">
+        <div class="field">
+          <label>Filter Kelas Siswa</label>
+          <select id="pkl-pen-kelas-filter"><option value="">— Pilih Kelas —</option></select>
+        </div>
+        <div class="field">
+          <label>Cari Nama / NIS</label>
+          <input type="text" id="pkl-pen-siswa-search" placeholder="Ketik nama atau NIS...">
+        </div>
+      </div>
+      <div class="field">
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label class="mb-0">Pilih Siswa (<span id="pkl-pen-selected-count">0</span> dipilih)</label>
+          <div>
+            <button type="button" class="btn btn-xs btn-outline-primary" id="btn-pkl-pilih-semua-siswa">Pilih Semua Tampil</button>
+            <button type="button" class="btn btn-xs btn-outline-secondary" id="btn-pkl-batal-semua-siswa">Reset</button>
+          </div>
+        </div>
+        <div id="pkl-pen-siswa-list" style="max-height:175px;overflow-y:auto;border:1.5px solid #E5EEFF;border-radius:8px;padding:.5rem;background:#F8FAFF;font-size:.83rem">
+          <div class="text-muted text-center py-3">Pilih kelas atau ketik nama siswa di atas.</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="pkl-pen-edit-siswa-info" class="alert alert-light border small mb-2" style="display:none"></div>
+
+    <div class="form-row">
+      <div class="field"><label>Tempat PKL (DU/DI)</label><select id="pkl-pen-tempat"></select></div>
+      <div class="field"><label>Guru Pembimbing Sekolah</label><select id="pkl-pen-pembimbing"></select></div>
+    </div>
+    <div class="form-row">
+      <div class="field"><label>Tanggal Mulai PKL</label><input type="date" id="pkl-pen-mulai"></div>
+      <div class="field"><label>Tanggal Selesai PKL</label><input type="date" id="pkl-pen-selesai"></div>
+    </div>
+    <div class="field" id="pkl-pen-status-wrap" style="display:none">
+      <label>Status Penempatan</label>
+      <select id="pkl-pen-status">
+        <option value="AKTIF">AKTIF</option>
+        <option value="SELESAI">SELESAI</option>
+        <option value="PINDAH">PINDAH</option>
+        <option value="NONAKTIF">NONAKTIF</option>
+      </select>
+    </div>
+    <div class="form-check mb-3" id="pkl-pen-pindah-wrap">
+      <input class="form-check-input" type="checkbox" id="pkl-pen-pindah-oto">
+      <label class="form-check-label small" for="pkl-pen-pindah-oto">Jika siswa sudah aktif di tempat lain, tutup otomatis penempatan lama sebagai <b>PINDAH</b></label>
+    </div>
+    <button type="button" class="btn-primary-full" id="btn-pkl-simpan-penempatan">Simpan Penempatan</button>
+    <button type="button" class="btn-secondary-full" id="btn-pkl-batal-penempatan">Batal</button>
+  </div>
+</div>
+
+<!-- MODAL FOTO & VALIDASI ABSENSI PKL -->
+<div class="overlay-modal" id="modal-pkl-foto">
+  <div class="overlay-box" style="max-width:540px">
+    <h2 id="pkl-foto-title" style="font-size:1.05rem;margin-bottom:.5rem">Bukti Selfie PKL</h2>
+    <div style="background:#0F172A;border-radius:10px;overflow:hidden;text-align:center;margin-bottom:.75rem">
+      <img id="pkl-foto-img" alt="Foto selfie PKL" referrerpolicy="no-referrer" style="max-width:100%;max-height:48vh;object-fit:contain">
+    </div>
+    <div id="pkl-foto-detail" class="small mb-2" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:.6rem .75rem;line-height:1.5"></div>
+    <div class="d-flex flex-wrap mb-2" style="gap:.4rem">
+      <a id="pkl-foto-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary"><i class="fas fa-map-marker-alt mr-1"></i>Buka Google Maps</a>
+      <a id="pkl-foto-full-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary"><i class="fas fa-external-link-alt mr-1"></i>Buka Ukuran Penuh</a>
+    </div>
+    <div id="pkl-foto-val-section" style="border-top:1px solid #E2E8F0;padding-top:.75rem;margin-top:.5rem">
+      <div class="field mb-2">
+        <label for="pkl-val-catatan">Catatan Validasi <span class="text-muted font-weight-normal">(Wajib untuk Minta Ulang / Tolak Alpa)</span></label>
+        <input type="text" id="pkl-val-catatan" maxlength="250" placeholder="Contoh: Foto buram / di luar area praktik tanpa keterangan">
+      </div>
+      <div class="d-flex flex-wrap" style="gap:.4rem">
+        <button type="button" class="btn btn-sm btn-success font-weight-bold flex-fill" id="btn-pkl-val-sah"><i class="fas fa-check mr-1"></i>Sahkan</button>
+        <button type="button" class="btn btn-sm btn-warning font-weight-bold flex-fill" id="btn-pkl-val-ulang"><i class="fas fa-redo mr-1"></i>Minta Selfie Ulang</button>
+        <button type="button" class="btn btn-sm btn-danger font-weight-bold flex-fill" id="btn-pkl-val-tolak"><i class="fas fa-times mr-1"></i>Tolak &rarr; Alpa</button>
+      </div>
+    </div>
+    <button type="button" class="btn-secondary-full mt-2" id="btn-pkl-tutup-foto">Tutup</button>
+  </div>
+</div>
+
+<!-- MODAL INPUT KETERANGAN CEPAT PKL (SAKIT / IZIN / ALPA) -->
+<div class="overlay-modal" id="modal-pkl-ket">
+  <div class="overlay-box" style="max-width:440px">
+    <h2>Input Keterangan Siswa PKL</h2>
+    <div id="pkl-ket-siswa-info" class="small text-muted mb-2"></div>
+    <input type="hidden" id="pkl-ket-nis">
+    <input type="hidden" id="pkl-ket-tanggal">
+    <div class="field">
+      <label>Status Ketidakhadiran</label>
+      <select id="pkl-ket-status">
+        <option value="SAKIT">SAKIT</option>
+        <option value="IZIN">IZIN</option>
+        <option value="ALPA">ALPA</option>
+      </select>
+    </div>
+    <div class="field">
+      <label>Keterangan Singkat</label>
+      <input type="text" id="pkl-ket-alasan" placeholder="Contoh: Surat dokter / izin orang tua">
+    </div>
+    <button type="button" class="btn-primary-full" id="btn-pkl-simpan-ket">Simpan Keterangan</button>
+    <button type="button" class="btn-secondary-full" id="btn-pkl-batal-ket">Batal</button>
   </div>
 </div>
 
@@ -1912,6 +2264,19 @@ function isSuperAdmin_(roleStr) {
 function canAccessTatib_(roleStr) {
   const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim());
   return ['SUPER_ADMIN','GURU_BK','WAKA_KESISWAAN'].some(r => arr.includes(r));
+}
+function isKoordinatorPkl_(roleStr) {
+  return String(roleStr || '').toUpperCase().split(',').map(r => r.trim()).includes('KOORDINATOR_PKL');
+}
+function isPembimbingPkl_(roleStr) {
+  return String(roleStr || '').toUpperCase().split(',').map(r => r.trim()).includes('PEMBIMBING_PKL');
+}
+function canManagePklMaster_(roleStr) {
+  const arr = String(roleStr || '').toUpperCase().split(',').map(r => r.trim());
+  return ['SUPER_ADMIN','WAKA_KESISWAAN','KOORDINATOR_PKL'].some(r => arr.includes(r));
+}
+function isWaliKelas_(roleStr) {
+  return String(roleStr || '').toUpperCase().split(',').map(r => r.trim()).includes('WALI_KELAS');
 }
 function isAktifStatus_(st) {
   const s = String(st == null ? '' : st).trim().toUpperCase();
@@ -2120,20 +2485,30 @@ async function afterLogin() {
   $('user-name').textContent = state.petugas + ' (' + state.role + ')';
   $('sesi-pill').style.display = 'inline-flex';
   $('btn-logout').style.display = 'inline-block';
-  if (isAdminRole_(state.role)) {
+  const admin = isAdminRole_(state.role);
+  const koorPkl = isKoordinatorPkl_(state.role);
+  const pembPkl = isPembimbingPkl_(state.role);
+  const wali = isWaliKelas_(state.role);
+
+  if (admin) {
     $('header-portal-label').textContent = 'Portal Eksekutif';
+  } else if (koorPkl) {
+    $('header-portal-label').textContent = 'Portal Koordinator PKL';
+  } else if (pembPkl && !wali) {
+    $('header-portal-label').textContent = 'Portal Pembimbing PKL';
   } else {
     $('header-portal-label').textContent = 'Portal Wali Kelas';
   }
+
   await loadMasterKelas();
   terapkanRoleMenu();
-  if (!isAdminRole_(state.role)) {
+  if (!admin && wali) {
     try {
       const resKelas = await apiCall('getSiswaKelasSaya');
       const kelasAmpu = (resKelas.ok && resKelas.kelas_ampu) ? resKelas.kelas_ampu : [];
       if (kelasAmpu.length) {
-        $('header-portal-label').innerHTML = 'Wali Kelas: <strong>' + kelasAmpu.map(escapeHtml).join(', ') + '</strong>';
-      } else {
+        $('header-portal-label').innerHTML = 'Wali Kelas: <strong>' + kelasAmpu.map(escapeHtml).join(', ') + '</strong>' + (pembPkl ? ' · Pembimbing PKL' : '');
+      } else if (!pembPkl && !koorPkl) {
         $('header-portal-label').innerHTML = '<span style="color:#B91C1C">Belum ditugaskan sebagai wali kelas</span>';
       }
     } catch (e) {
@@ -2142,7 +2517,10 @@ async function afterLogin() {
   }
   mulaiIdleWatcher(); mulaiHeartbeat();
   if (window.bkcRefreshNav) window.bkcRefreshNav();
-  loadPage('dashboard');
+
+  // Auto-landing ke halaman PKL untuk pure KOORDINATOR_PKL / PEMBIMBING_PKL
+  const landingPage = (!admin && !wali && (koorPkl || pembPkl)) ? 'pkl' : 'dashboard';
+  loadPage(landingPage);
 }
 
 async function doLogout(reason, goHomeOnManual = false) {
@@ -2203,11 +2581,13 @@ $('btn-logout-now').addEventListener('click', () => doLogout('Idle', false));
 
 // ============ ROLE MENU ============
 function terapkanRoleMenu() {
-  const rolesArr = String(state.role || '').toUpperCase().split(',').map(r => r.trim());
   const admin = isAdminRole_(state.role);
   const isSuper = isSuperAdmin_(state.role);
   const bolehTatib = canAccessTatib_(state.role);
-  const isWaliOnly = !admin && rolesArr.includes('WALI_KELAS');
+  const koorPkl = isKoordinatorPkl_(state.role);
+  const pembPkl = isPembimbingPkl_(state.role);
+  const wali = isWaliKelas_(state.role);
+  const isPurePkl = !admin && !wali && (koorPkl || pembPkl);
 
   document.querySelectorAll('.nav-sidebar .nav-item[data-role]').forEach(li => {
     const need = li.dataset.role;
@@ -2216,19 +2596,30 @@ function terapkanRoleMenu() {
     else li.style.display = '';
   });
 
-  if (isWaliOnly) {
-    ['siswa','kelas','guru','tatib','rfid','naikkelas','pengaturan','kartu','laporan-guru'].forEach(p => {
+  const setNavVis = (pages, visible) => {
+    pages.forEach(p => {
       const li = document.querySelector('.nav-sidebar .nav-link[data-page="' + p + '"]');
-      if (li) li.parentElement.style.display = 'none';
+      if (li) li.parentElement.style.display = visible ? '' : 'none';
     });
+  };
+
+  if (!admin && wali) {
+    setNavVis(['siswa','kelas','guru','tatib','rfid','naikkelas','pengaturan','kartu','laporan-guru'], false);
+  }
+  if (isPurePkl) {
+    setNavVis(['dashboard','siswa','kelas','guru','tatib','rfid','naikkelas','pengaturan','kartu','laporan-guru'], false);
+    // Pure PEMBIMBING_PKL fokus ke PKL + Keterangan Absen (bimbingan sendiri)
+    if (!koorPkl) {
+      setNavVis(['laporan-siswa','raport'], false);
+    } else {
+      setNavVis(['laporan-siswa','raport'], true);
+    }
+    setNavVis(['pkl','keterangan'], true);
   }
   if ($('lap-kelas-wrap')) $('lap-kelas-wrap').style.display = '';
 
   if (!isSuper) {
-    ['siswa','kelas','guru','rfid','naikkelas','pengaturan'].forEach(p => {
-      const li = document.querySelector('.nav-sidebar .nav-link[data-page="' + p + '"]');
-      if (li) li.parentElement.style.display = 'none';
-    });
+    setNavVis(['siswa','kelas','guru','rfid','naikkelas','pengaturan'], false);
   }
   const liTatib = document.querySelector('.nav-sidebar .nav-link[data-page="tatib"]');
   if (liTatib) liTatib.parentElement.style.display = bolehTatib ? '' : 'none';
@@ -2240,6 +2631,12 @@ function terapkanRoleMenu() {
     rfidCard.classList.toggle('clickable', isSuper);
     rfidCard.onclick = isSuper ? () => loadPage('rfid') : null;
   }
+
+  // Visibilitas kontrol master PKL & dummy uji coba
+  const canMasterPkl = canManagePklMaster_(state.role);
+  document.querySelectorAll('.pkl-master-only').forEach(el => { el.style.display = canMasterPkl ? '' : 'none'; });
+  if ($('pkl-tab-nav-tempat')) $('pkl-tab-nav-tempat').style.display = (canMasterPkl || admin) ? '' : 'none';
+  if ($('pkl-dummy-card')) $('pkl-dummy-card').style.display = isSuper ? '' : 'none';
 }
 
 // ============ IDLE & HEARTBEAT ============
@@ -2299,7 +2696,7 @@ function isSafeToAutoRefresh_() {
 async function autoRefreshCurrentPage_() {
   if (!isSafeToAutoRefresh_()) return;
   const p = state.currentPage || 'dashboard';
-  const eligible = ['dashboard', 'siswa', 'kelas', 'guru', 'tatib', 'rfid', 'keterangan'];
+  const eligible = ['dashboard', 'siswa', 'kelas', 'guru', 'tatib', 'rfid', 'pkl', 'keterangan'];
   if (!eligible.includes(p)) return;
   state.autoReloadBusy = true;
   state.lastAutoRefreshAt = Date.now();
@@ -2310,6 +2707,7 @@ async function autoRefreshCurrentPage_() {
     else if (p === 'guru') await loadGuru();
     else if (p === 'tatib') await loadTatib();
     else if (p === 'rfid') await loadRfid();
+    else if (p === 'pkl') await loadPklMonitoring_(true);
     else if (p === 'keterangan') await loadKeteranganHariIni();
   } catch (_) {}
   finally { state.autoReloadBusy = false; }
@@ -2408,6 +2806,8 @@ function bukaModalWaOrtu_(info) {
     isi = `Assalamu'alaikum Wr. Wb.\nYth. Bapak/Ibu Orang Tua/Wali dari *${nama}* (${kelas}),\n\nMenginformasikan perkembangan kedisiplinan ananda saat ini:\n• Sisa Poin: *${info.saldo != null ? info.saldo : '-'}*\n• Status Pembinaan: *Zona ${info.zona || '-'}*\n\nMohon kerja sama Bapak/Ibu dalam pembinaan ananda. Rincian catatan dapat dilihat melalui:\n${cekUrl}\n\nTerima kasih.\n_BK / Kesiswaan SMK Bhakti Kencana Ciawi_`;
   } else if (info.konteks === 'ket') {
     isi = `Assalamu'alaikum Wr. Wb.\nYth. Bapak/Ibu Orang Tua/Wali dari *${nama}* (${kelas}),\n\nMenginformasikan bahwa keterangan absen ananda hari ini (${tglLabel}) telah kami catat sebagai *${info.status || '-'}* (${info.keterangan || '-'}).\n\nSemoga sehat selalu dan terima kasih atas konfirmasinya.\n_SMK Bhakti Kencana Ciawi_`;
+  } else if (info.konteks === 'pkl') {
+    isi = `Assalamu'alaikum Wr. Wb.\nYth. Bapak/Ibu Orang Tua/Wali dari *${nama}* (${kelas}),\n\nMenginformasikan terkait kehadiran PKL ananda di *${info.tempat || 'tempat PKL'}* pada tanggal ${tglLabel}: ${info.pesan_pkl || 'mohon konfirmasi kehadiran ananda hari ini'}.\n\nPantau kehadiran & foto bukti PKL ananda melalui:\n${cekUrl}\n(Masukkan NIS: *${nis}*)\n\nTerima kasih.\n_Pembimbing PKL SMK Bhakti Kencana Ciawi_`;
   } else {
     isi = `Assalamu'alaikum Wr. Wb.\nYth. Bapak/Ibu Orang Tua/Wali dari *${nama}* (${kelas}),\n\nBerikut tautan pemantauan kehadiran dan poin kedisiplinan ananda di SMK Bhakti Kencana Ciawi:\n${cekUrl}\n(Masukkan NIS: *${nis}*)\n\nTerima kasih.\n_SMK Bhakti Kencana Ciawi_`;
   }
@@ -2536,12 +2936,13 @@ function loadPage(page) {
   document.querySelectorAll('.nav-sidebar .nav-link[data-page]').forEach(l => {
     l.classList.toggle('active', l.dataset.page === page);
   });
-  ['dashboard','siswa','kelas','guru','tatib','rfid','naikkelas','keterangan','laporan-siswa','raport','laporan-guru','pengaturan','kartu'].forEach(p => {
+  ['dashboard','siswa','kelas','guru','tatib','rfid','naikkelas','pkl','keterangan','laporan-siswa','raport','laporan-guru','pengaturan','kartu'].forEach(p => {
     const el = $('page-' + p); if (el) el.style.display = (p === page) ? '' : 'none';
   });
   const titles = {
     dashboard:'Dashboard', siswa:'Master Siswa', kelas:'Master Kelas', guru:'Master Guru',
     tatib:'Tata Tertib & Saldo Awal', rfid:'Pendaftaran RFID', naikkelas:'Naik Kelas',
+    pkl:'Monitoring & Manajemen PKL',
     keterangan:'Keterangan Absen', 'laporan-siswa':'Laporan Siswa', 'laporan-guru':'Laporan Guru',
     pengaturan:'Pengaturan', kartu:'Cetak Kartu', raport:'Raport Siswa'
   };
@@ -2554,6 +2955,7 @@ function loadPage(page) {
   if (page === 'guru') loadGuru();
   if (page === 'tatib') loadTatib();
   if (page === 'rfid') loadRfid();
+  if (page === 'pkl') initPklPage_();
   if (page === 'keterangan') initKeterangan();
   if (page === 'laporan-siswa') initLaporan();
   if (page === 'raport') initRaport();
@@ -4277,18 +4679,22 @@ function renderLaporan() {
         const isKetAbsen = ['IZIN', 'SAKIT', 'ALPA'].includes(r.status_masuk);
         const badgeMasuk = isKetAbsen
           ? `<span class="status-chip ${r.status_masuk.toLowerCase()}">${escapeHtml(r.status_masuk)}</span>${r.keterangan_absen ? `<div class="text-muted" style="font-size:.7rem;margin-top:2px">${escapeHtml(r.keterangan_absen)}</div>` : ''}`
-          : (r.status_masuk === 'TERLAMBAT'
-            ? '<span class="badge badge-warning">TERLAMBAT</span>'
-            : (r.status_masuk === '-' ? '<span class="text-muted">-</span>' : `<span class="badge badge-success">${escapeHtml(r.status_masuk)}</span>`));
+          : (r.status_masuk === 'HADIR_PKL'
+            ? '<span class="badge badge-info">HADIR PKL</span>'
+            : (r.status_masuk === 'TERLAMBAT'
+              ? '<span class="badge badge-warning">TERLAMBAT</span>'
+              : (r.status_masuk === '-' ? '<span class="text-muted">-</span>' : `<span class="badge badge-success">${escapeHtml(r.status_masuk)}</span>`)));
         const isPulangCepat = r.status_pulang === 'PULANG_CEPAT' || r.status_pulang === 'PULANG_AWAL';
         const isPastDay = r.tanggal && r.tanggal < todayStr;
         const badgePulang = isKetAbsen
           ? '<span class="text-muted">-</span>'
           : ((!r.jam_pulang || r.jam_pulang === '-')
             ? (isPastDay ? '<span class="badge badge-warning">Tidak Tap Pulang</span>' : '<span class="badge badge-secondary">Belum Tap</span>')
-            : (isPulangCepat
-              ? '<span class="badge badge-warning">PULANG AWAL</span>'
-              : `<span class="badge badge-info">${escapeHtml(r.status_pulang || 'PULANG')}</span>`));
+            : (r.status_pulang === 'PULANG_PKL'
+              ? '<span class="badge badge-info">PULANG PKL</span>'
+              : (isPulangCepat
+                ? '<span class="badge badge-warning">PULANG AWAL</span>'
+                : `<span class="badge badge-info">${escapeHtml(r.status_pulang || 'PULANG')}</span>`)));
         return `<tr>
           <td>${escapeHtml(formatTanggal(r.tanggal))}</td>
           <td class="font-weight-bold">${escapeHtml(r.nis)}</td>
@@ -5264,6 +5670,7 @@ async function loadPengaturan() {
     if ($('set-tg-token')) $('set-tg-token').value = s.tg_bot_token || '';
     if ($('set-tg-chat-pimpinan')) $('set-tg-chat-pimpinan').value = s.tg_chat_pimpinan || '';
     if ($('set-tg-chat-wali')) $('set-tg-chat-wali').value = s.tg_chat_walikelas || '';
+    if ($('set-tg-chat-pkl')) $('set-tg-chat-pkl').value = s.tg_chat_pkl || '';
     if ($('set-tg-notif-osis')) $('set-tg-notif-osis').checked = String(s.tg_notif_osis || 'YA').toUpperCase() === 'YA';
     if ($('set-tg-notif-zona')) $('set-tg-notif-zona').checked = String(s.tg_notif_zona || 'YA').toUpperCase() === 'YA';
     if ($('set-tg-notif-telat')) $('set-tg-notif-telat').checked = String(s.tg_notif_telat || 'YA').toUpperCase() === 'YA';
@@ -5272,6 +5679,7 @@ async function loadPengaturan() {
     if ($('set-tg-rekap-mingguan')) $('set-tg-rekap-mingguan').checked = String(s.tg_rekap_mingguan || 'YA').toUpperCase() === 'YA';
     if ($('set-tg-perintah')) $('set-tg-perintah').checked = String(s.tg_perintah_aktif || 'YA').toUpperCase() === 'YA';
     if ($('set-tg-validasi')) $('set-tg-validasi').checked = String(s.tg_validasi_aktif || 'YA').toUpperCase() === 'YA';
+    if ($('set-tg-notif-pkl-radius')) $('set-tg-notif-pkl-radius').checked = String(s.tg_notif_pkl_radius || 'YA').toUpperCase() === 'YA';
     if ($('set-tg-validator-ids')) $('set-tg-validator-ids').value = s.tg_validator_ids || '';
     updateTgUiState_();
 
@@ -5349,7 +5757,7 @@ if ($('btn-maint-simpan')) {
 let resetRingkasanCache_ = {};
 async function loadRingkasanResetData_() {
   if (!isSuperAdmin_(state.role)) return;
-  const keys = ['absensi_siswa', 'absensi_guru', 'sholat', 'poin', 'audit'];
+  const keys = ['absensi_siswa', 'absensi_guru', 'sholat', 'poin', 'presensi_pkl', 'audit'];
   keys.forEach(k => {
     const el = $('reset-cnt-' + k);
     if (el) el.textContent = '…';
@@ -5407,6 +5815,7 @@ if ($('btn-buka-modal-reset')) {
       absensi_guru: 'Absensi Guru (Log & Rekap Guru)',
       sholat: 'Presensi Sholat & Udzur Syar\'i',
       poin: 'Poin BK & Kedisiplinan (Saldo kembali ke Poin Awal)',
+      presensi_pkl: 'Presensi PKL (Log Selfie & Kehadiran PKL)',
       audit: 'Log Audit Aktivitas'
     };
     $('reset-modal-ringkasan').innerHTML = '<ul class="mb-0 pl-3">' + dipilih.map(k => {
@@ -5515,6 +5924,7 @@ $('btn-simpan-pengaturan').addEventListener('click', async () => {
     tg_bot_token: tgToken,
     tg_chat_pimpinan: tgChatPimpinan,
     tg_chat_walikelas: $('set-tg-chat-wali') ? $('set-tg-chat-wali').value.trim() : '',
+    tg_chat_pkl: $('set-tg-chat-pkl') ? $('set-tg-chat-pkl').value.trim() : '',
     tg_notif_osis: ($('set-tg-notif-osis') && $('set-tg-notif-osis').checked) ? 'YA' : 'TIDAK',
     tg_notif_zona: ($('set-tg-notif-zona') && $('set-tg-notif-zona').checked) ? 'YA' : 'TIDAK',
     tg_notif_telat: ($('set-tg-notif-telat') && $('set-tg-notif-telat').checked) ? 'YA' : 'TIDAK',
@@ -5523,6 +5933,7 @@ $('btn-simpan-pengaturan').addEventListener('click', async () => {
     tg_rekap_mingguan: ($('set-tg-rekap-mingguan') && $('set-tg-rekap-mingguan').checked) ? 'YA' : 'TIDAK',
     tg_perintah_aktif: ($('set-tg-perintah') && $('set-tg-perintah').checked) ? 'YA' : 'TIDAK',
     tg_validasi_aktif: ($('set-tg-validasi') && $('set-tg-validasi').checked) ? 'YA' : 'TIDAK',
+    tg_notif_pkl_radius: ($('set-tg-notif-pkl-radius') && $('set-tg-notif-pkl-radius').checked) ? 'YA' : 'TIDAK',
     tg_validator_ids: $('set-tg-validator-ids') ? $('set-tg-validator-ids').value.trim() : ''
   }, jamPulangPerHari);
   const btn = $('btn-simpan-pengaturan');
@@ -5615,8 +6026,17 @@ if ($('btn-tg-deteksi')) {
           $('set-tg-chat-wali').value = item.id;
           toast('Chat ID Grup Wali Kelas diisi: ' + (item.title || item.id));
         });
+        const btnK = document.createElement('button');
+        btnK.type = 'button';
+        btnK.className = 'btn btn-xs btn-outline-success';
+        btnK.textContent = 'Grup PKL';
+        btnK.addEventListener('click', () => {
+          if ($('set-tg-chat-pkl')) $('set-tg-chat-pkl').value = item.id;
+          toast('Chat ID Grup PKL diisi: ' + (item.title || item.id));
+        });
         acts.appendChild(btnP);
         acts.appendChild(btnW);
+        acts.appendChild(btnK);
         row.appendChild(info);
         row.appendChild(acts);
         box.appendChild(row);
@@ -5631,7 +6051,8 @@ if ($('btn-tg-tes')) {
     jalankanAksiTelegram_('btn-tg-tes', 'Mengirim Tes…', 'tesTelegram', {
       tg_bot_token: $('set-tg-token').value.trim(),
       tg_chat_pimpinan: $('set-tg-chat-pimpinan').value.trim(),
-      tg_chat_walikelas: $('set-tg-chat-wali').value.trim()
+      tg_chat_walikelas: $('set-tg-chat-wali').value.trim(),
+      tg_chat_pkl: $('set-tg-chat-pkl') ? $('set-tg-chat-pkl').value.trim() : ''
     });
   });
 }
@@ -5757,12 +6178,19 @@ function cetakKartuSekarang() {
 // ============ IMPORT EXCEL ============
 function openImport(mode) {
   state.importMode = mode; state.importRows = [];
-  const titles = { siswa: 'Import Data Siswa', guru: 'Import Data Guru', tatib: 'Import Tata Tertib', saldoAwal: 'Import Saldo Awal Poin (Buku Manual)' };
+  const titles = {
+    siswa: 'Import Data Siswa',
+    guru: 'Import Data Guru',
+    tatib: 'Import Tata Tertib',
+    saldoAwal: 'Import Saldo Awal Poin (Buku Manual)',
+    penempatanPkl: 'Import Penempatan Siswa PKL'
+  };
   const subs = {
     siswa: 'File .xlsx dengan header: nis, nama, kelas, jk, status, uid_rfid.',
     guru: 'File .xlsx dengan header: id_guru, nama, pin, role, status, no_hp.',
     tatib: 'File .xlsx dengan header: kode, kategori, deskripsi, poin, jenis, aktif.',
-    saldoAwal: 'File .xlsx dengan header: nis, sisa_poin, catatan (kolom nama & kelas opsional).'
+    saldoAwal: 'File .xlsx dengan header: nis, sisa_poin, catatan (kolom nama & kelas opsional).',
+    penempatanPkl: 'File .xlsx dengan header: nis, id_tempat (atau nama_tempat), id_pembimbing (atau nama_pembimbing), tgl_mulai, tgl_selesai (pin_pkl opsional, kosongkan = otomatis 6 digit).'
   };
   $('import-title').textContent = titles[mode] || 'Import Excel';
   $('import-sub').textContent = subs[mode] || 'Pilih file .xlsx.';
@@ -5920,6 +6348,7 @@ $('btn-do-import').addEventListener('click', async () => {
   if (mode === 'guru') loadGuru();
   if (mode === 'tatib') loadTatib();
   if (mode === 'saldoAwal') initSaldoAwalAdmin();
+  if (mode === 'penempatanPkl') loadPklPenempatan_();
 });
 
 $('btn-cancel-import').addEventListener('click', () => $('modal-import').classList.remove('show'));
@@ -5940,7 +6369,7 @@ $('btn-download-template').addEventListener('click', () => {
     example = [
       ['G991','Contoh Guru 1, S.Pd.','123456','GURU_PIKET','AKTIF','081200000001'],
       ['G992','Contoh Guru 2, S.Pd.','123456','GURU_BK,WALI_KELAS','AKTIF','081200000002'],
-      ['G993','Contoh Guru 3, S.Si.','123456','WALI_KELAS','AKTIF','']
+      ['G993','Contoh Guru 3, S.Si.','123456','WALI_KELAS,PEMBIMBING_PKL','AKTIF','']
     ];
   } else if (mode === 'saldoAwal') {
     headers = ['nis','nama','kelas','sisa_poin','catatan'];
@@ -5948,6 +6377,12 @@ $('btn-download-template').addEventListener('click', () => {
       ['99991','Contoh Siswa 1','X Farmasi 1','85','Saldo bawaan buku manual BK'],
       ['99992','Contoh Siswa 2','X Farmasi 1','60','Sisa poin SP1 dari buku manual'],
       ['99993','Contoh Siswa 3','X Farmasi 1','100','Masih utuh 100']
+    ];
+  } else if (mode === 'penempatanPkl') {
+    headers = ['nis','id_tempat','id_pembimbing','tgl_mulai','tgl_selesai','pin_pkl'];
+    example = [
+      ['99991','RSUD SMC','G005','2026-07-01','2026-09-30',''],
+      ['99992','Apotek Kimia Farma','G006','2026-07-01','2026-09-30','']
     ];
   } else {
     headers = ['kode','kategori','deskripsi','poin','jenis','aktif'];
@@ -5957,9 +6392,9 @@ $('btn-download-template').addEventListener('click', () => {
       ['PR-91','PRESTASI','Juara lomba tingkat kabupaten (contoh)','20','PRESTASI','YA']
     ];
   }
-  const textCols = mode === 'siswa' ? [0, 5] : (mode === 'guru' ? [0, 2, 5] : (mode === 'saldoAwal' ? [0] : [0]));
+  const textCols = mode === 'siswa' ? [0, 5] : (mode === 'guru' ? [0, 2, 5] : (mode === 'penempatanPkl' ? [0, 3, 4, 5] : [0]));
   const ok = exportSingleSheetXlsx_('Template_' + mode, `Template_Import_${mode}_${todayISO()}.xlsx`, headers, example, textCols);
-  if (ok) toast('Template diunduh. Hapus 3 baris contoh sebelum upload.');
+  if (ok) toast('Template diunduh. Hapus baris contoh sebelum upload.');
 });
 
 // ============ EXPORT ============
@@ -6119,6 +6554,7 @@ function buildRaportPageHtml_(d) {
         <tbody>${rowsBulan}</tbody>
         <tfoot><tr style="background:#F8FAFF;font-weight:800"><td>JUMLAH</td><td>${totalHadir}</td><td>${totalIzin}</td><td>${totalSakit}</td><td>${totalAlpa}</td><td>${totalSemua}</td><td>${persenTotal}</td></tr></tfoot>
       </table>
+      ${(d.pkl_info && d.pkl_info.hari_pkl > 0) ? `<div style="font-size:.78rem;color:#0F766E;background:#F0FDFA;border:1px solid #99F6E4;border-radius:6px;padding:.45rem .65rem;margin-top:.4rem"><b>Catatan PKL:</b> Termasuk <b>${d.pkl_info.hari_pkl} hari</b> kehadiran Praktik Kerja Lapangan (PKL)${(d.pkl_info.tempat_list && d.pkl_info.tempat_list.length) ? ' di ' + d.pkl_info.tempat_list.map(escapeHtml).join(', ') : ''}.</div>` : ''}
 
       <div class="raport-section-title">B. Kedisiplinan & Poin</div>
       <div style="display:flex;gap:1.5rem;align-items:center;margin-bottom:.7rem;flex-wrap:wrap">
@@ -6350,6 +6786,843 @@ window.addEventListener('load', async () => {
     setTimeout(() => $(remAdmin ? 'login-pin' : 'login-user').focus(), 300);
   }
 });
+
+// =========================================================================
+// MODUL ADMIN PKL (MONITORING, PENEMPATAN, TEMPAT PKL, DUMMY & EXPORT)
+// =========================================================================
+const pklState = {
+  init: false,
+  tab: 'monitoring',
+  monSub: 'harian',
+  tempatList: [],
+  penempatanList: [],
+  monData: null,
+  guruList: [],
+  siswaAll: [],
+  selectedNisSet: new Set(),
+  activeFotoLog: null
+};
+
+function safeHttpsUrlPkl_(u) {
+  const s = String(u || '').trim();
+  return /^https:\/\//i.test(s) ? s : '';
+}
+
+function initPklPage_() {
+  if (!pklState.init) {
+    pklState.init = true;
+    const today = todayISO();
+    if ($('pkl-f-dari')) $('pkl-f-dari').value = today;
+    if ($('pkl-f-sampai')) $('pkl-f-sampai').value = today;
+
+    // Tab utama PKL
+    document.querySelectorAll('#pkl-main-tabs [data-pkl-tab]').forEach(a => {
+      a.addEventListener('click', (e) => {
+        e.preventDefault();
+        switchPklTab_(a.dataset.pklTab);
+      });
+    });
+
+    // Sub-tab monitoring (Log Selfie vs Rekap)
+    document.querySelectorAll('#pkl-mon-subtabs [data-sub]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        pklState.monSub = btn.dataset.sub;
+        document.querySelectorAll('#pkl-mon-subtabs [data-sub]').forEach(b => {
+          const act = b.dataset.sub === pklState.monSub;
+          b.className = act ? 'btn btn-primary active' : 'btn btn-outline-primary';
+        });
+        renderPklMonitoring_();
+      });
+    });
+
+    if ($('btn-pkl-refresh')) $('btn-pkl-refresh').addEventListener('click', () => refreshActivePklTab_());
+    if ($('btn-pkl-terapkan')) $('btn-pkl-terapkan').addEventListener('click', () => loadPklMonitoring_());
+    if ($('pkl-f-status')) $('pkl-f-status').addEventListener('change', () => renderPklMonitoring_());
+    if ($('pkl-f-cari')) $('pkl-f-cari').addEventListener('input', () => renderPklMonitoring_());
+    if ($('pkl-f-tempat')) $('pkl-f-tempat').addEventListener('change', () => loadPklMonitoring_());
+
+    // Export Excel & PDF Monitoring PKL
+    if ($('btn-pkl-export-xlsx')) $('btn-pkl-export-xlsx').addEventListener('click', exportPklMonitoringXlsx_);
+    if ($('btn-pkl-export-pdf')) $('btn-pkl-export-pdf').addEventListener('click', exportPklMonitoringPdf_);
+
+    // Penempatan events
+    if ($('pkl-pen-cari')) $('pkl-pen-cari').addEventListener('input', () => renderPklPenempatan_());
+    if ($('pkl-pen-filter-status')) $('pkl-pen-filter-status').addEventListener('change', () => loadPklPenempatan_());
+    if ($('btn-pkl-add-penempatan')) $('btn-pkl-add-penempatan').addEventListener('click', () => openModalPenempatanPkl_(null));
+    if ($('btn-pkl-import-penempatan')) $('btn-pkl-import-penempatan').addEventListener('click', () => openImport('penempatanPkl'));
+    if ($('btn-pkl-export-pin')) $('btn-pkl-export-pin').addEventListener('click', exportAkunPinPkl_);
+    if ($('btn-pkl-simpan-penempatan')) $('btn-pkl-simpan-penempatan').addEventListener('click', simpanPenempatanPklUi_);
+    if ($('btn-pkl-batal-penempatan')) $('btn-pkl-batal-penempatan').addEventListener('click', () => $('modal-pkl-penempatan').classList.remove('show'));
+    if ($('pkl-pen-kelas-filter')) $('pkl-pen-kelas-filter').addEventListener('change', renderPickerSiswaPkl_);
+    if ($('pkl-pen-siswa-search')) $('pkl-pen-siswa-search').addEventListener('input', renderPickerSiswaPkl_);
+    if ($('btn-pkl-pilih-semua-siswa')) $('btn-pkl-pilih-semua-siswa').addEventListener('click', () => {
+      document.querySelectorAll('#pkl-pen-siswa-list input[type="checkbox"]').forEach(cb => {
+        cb.checked = true;
+        pklState.selectedNisSet.add(cb.value);
+      });
+      $('pkl-pen-selected-count').textContent = pklState.selectedNisSet.size;
+    });
+    if ($('btn-pkl-batal-semua-siswa')) $('btn-pkl-batal-semua-siswa').addEventListener('click', () => {
+      pklState.selectedNisSet.clear();
+      document.querySelectorAll('#pkl-pen-siswa-list input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+      $('pkl-pen-selected-count').textContent = '0';
+    });
+
+    // Dummy Uji Coba (Super Admin)
+    if ($('btn-pkl-buat-dummy')) $('btn-pkl-buat-dummy').addEventListener('click', buatDataDummyPklUi_);
+    if ($('btn-pkl-bersih-dummy')) $('btn-pkl-bersih-dummy').addEventListener('click', bersihkanDataDummyPklUi_);
+
+    // Tempat PKL events
+    if ($('pkl-tmp-cari')) $('pkl-tmp-cari').addEventListener('input', () => renderPklTempat_());
+    if ($('btn-pkl-add-tempat')) $('btn-pkl-add-tempat').addEventListener('click', () => openModalTempatPkl_(null));
+    if ($('btn-pkl-simpan-tempat')) $('btn-pkl-simpan-tempat').addEventListener('click', simpanTempatPklUi_);
+    if ($('btn-pkl-batal-tempat')) $('btn-pkl-batal-tempat').addEventListener('click', () => $('modal-pkl-tempat').classList.remove('show'));
+    if ($('pkl-tmp-gmaps-paste')) $('pkl-tmp-gmaps-paste').addEventListener('input', parseGmapsPastePkl_);
+    if ($('btn-pkl-gps-now')) $('btn-pkl-gps-now').addEventListener('click', ambilLokasiSayaTempatPkl_);
+
+    // Modal Foto & Validasi
+    if ($('btn-pkl-tutup-foto')) $('btn-pkl-tutup-foto').addEventListener('click', () => $('modal-pkl-foto').classList.remove('show'));
+    if ($('btn-pkl-val-sah')) $('btn-pkl-val-sah').addEventListener('click', () => kirimValidasiPkl_('SAH'));
+    if ($('btn-pkl-val-ulang')) $('btn-pkl-val-ulang').addEventListener('click', () => kirimValidasiPkl_('MINTA_ULANG'));
+    if ($('btn-pkl-val-tolak')) $('btn-pkl-val-tolak').addEventListener('click', () => kirimValidasiPkl_('TOLAK_ALPA'));
+
+    // Modal Keterangan Cepat PKL
+    if ($('btn-pkl-batal-ket')) $('btn-pkl-batal-ket').addEventListener('click', () => $('modal-pkl-ket').classList.remove('show'));
+    if ($('btn-pkl-simpan-ket')) $('btn-pkl-simpan-ket').addEventListener('click', simpanKetCepatPkl_);
+  }
+
+  // Label cakupan role
+  const scopeEl = $('pkl-scope-badge');
+  if (scopeEl) {
+    if (isAdminRole_(state.role) || isKoordinatorPkl_(state.role)) {
+      scopeEl.textContent = 'Cakupan: Semua Siswa PKL';
+    } else if (isPembimbingPkl_(state.role) && isWaliKelas_(state.role)) {
+      scopeEl.textContent = 'Cakupan: Siswa Bimbingan PKL & Kelas Ampu';
+    } else if (isPembimbingPkl_(state.role)) {
+      scopeEl.textContent = 'Cakupan: Khusus Siswa Bimbingan PKL Saya';
+    } else {
+      scopeEl.textContent = 'Cakupan: Kelas Ampu Wali Kelas';
+    }
+  }
+
+  loadPklTempat_(true).then(() => refreshActivePklTab_());
+}
+
+function switchPklTab_(tab) {
+  pklState.tab = tab;
+  document.querySelectorAll('#pkl-main-tabs [data-pkl-tab]').forEach(a => {
+    a.classList.toggle('active', a.dataset.pklTab === tab);
+  });
+  $('pkl-pane-monitoring').style.display = tab === 'monitoring' ? '' : 'none';
+  $('pkl-pane-penempatan').style.display = tab === 'penempatan' ? '' : 'none';
+  $('pkl-pane-tempat').style.display = tab === 'tempat' ? '' : 'none';
+  refreshActivePklTab_();
+}
+
+function refreshActivePklTab_() {
+  if (pklState.tab === 'monitoring') loadPklMonitoring_();
+  else if (pklState.tab === 'penempatan') loadPklPenempatan_();
+  else if (pklState.tab === 'tempat') loadPklTempat_();
+}
+
+// --- TAB 1: MONITORING & VALIDASI PKL ---
+async function loadPklMonitoring_(silent) {
+  const dari = ($('pkl-f-dari') && $('pkl-f-dari').value) || todayISO();
+  const sampai = ($('pkl-f-sampai') && $('pkl-f-sampai').value) || dari;
+  const idTempat = ($('pkl-f-tempat') && $('pkl-f-tempat').value) || '';
+  if (!silent && $('pkl-mon-tbody')) {
+    $('pkl-mon-tbody').innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin mr-1"></i>Memuat monitoring PKL...</td></tr>';
+  }
+  try {
+    const res = await apiCall('getMonitoringPkl', { dari, sampai, id_tempat: idTempat }, true);
+    if (!res.ok || !res.data) {
+      if (!silent) toast(res.message || 'Gagal memuat monitoring PKL', true);
+      return;
+    }
+    pklState.monData = res.data;
+    const sum = res.data.summary || {};
+    $('pkl-kpi-total').textContent = sum.total_siswa || 0;
+    $('pkl-kpi-hadir').textContent = sum.hadir || 0;
+    $('pkl-kpi-belum').textContent = sum.belum || 0;
+    $('pkl-kpi-sia').textContent = sum.sakit_izin_alpa || 0;
+    $('pkl-kpi-luar').textContent = sum.luar_radius || 0;
+    $('pkl-kpi-wait').textContent = sum.menunggu_validasi || 0;
+    renderPklMonitoring_();
+  } catch (err) {
+    if (!silent) toast('Gagal memuat monitoring PKL: ' + err.message, true);
+  }
+}
+
+function getFilteredPklHarian_() {
+  const list = (pklState.monData && pklState.monData.harian) || [];
+  const fSt = ($('pkl-f-status') && $('pkl-f-status').value) || '';
+  const q = (($('pkl-f-cari') && $('pkl-f-cari').value) || '').trim().toLowerCase();
+  return list.filter(r => {
+    if (fSt === 'LUAR_RADIUS' && r.status_lokasi !== 'LUAR_RADIUS') return false;
+    if (['MENUNGGU','SAH','MINTA_ULANG','TOLAK_ALPA'].includes(fSt) && r.validasi !== fSt) return false;
+    if (q && !(String(r.nama).toLowerCase().includes(q) || String(r.nis).toLowerCase().includes(q) || String(r.nama_tempat).toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function getFilteredPklRekap_() {
+  const list = (pklState.monData && pklState.monData.rekap) || [];
+  const fSt = ($('pkl-f-status') && $('pkl-f-status').value) || '';
+  const q = (($('pkl-f-cari') && $('pkl-f-cari').value) || '').trim().toLowerCase();
+  return list.filter(r => {
+    if (fSt === 'BELUM' && r.status_hari !== 'BELUM') return false;
+    if (fSt === 'LUAR_RADIUS' && !(r.luar_radius > 0)) return false;
+    if (q && !(String(r.nama).toLowerCase().includes(q) || String(r.nis).toLowerCase().includes(q) || String(r.nama_tempat).toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function renderPklMonitoring_() {
+  if (!pklState.monData) return;
+  const thead = $('pkl-mon-thead');
+  const tbody = $('pkl-mon-tbody');
+  const footer = $('pkl-mon-footer');
+
+  if (pklState.monSub === 'harian') {
+    const rows = getFilteredPklHarian_();
+    thead.innerHTML = '<tr><th>Tanggal &amp; Jam</th><th>Siswa</th><th>Tempat PKL</th><th>Jenis</th><th>Lokasi &amp; Jarak</th><th>Validasi</th><th>Foto &amp; Aksi</th></tr>';
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="7" class="text-center text-muted py-4">Tidak ada log selfie PKL pada filter ini.</td></tr>';
+      footer.textContent = '0 log ditampilkan.';
+      return;
+    }
+    tbody.innerHTML = rows.map((r, idx) => {
+      const lokBadge = r.status_lokasi === 'DI_LOKASI'
+        ? `<span class="badge badge-success">Di Lokasi (${r.jarak_m != null ? r.jarak_m + 'm' : 'OK'})</span>`
+        : (r.status_lokasi === 'LUAR_RADIUS'
+          ? `<span class="badge badge-warning">Luar Radius (${r.jarak_m != null ? r.jarak_m + 'm' : '!'})</span>`
+          : '<span class="badge badge-info">GPS Tercatat</span>');
+      const valBadge = r.validasi === 'SAH'
+        ? '<span class="badge badge-success">SAH</span>'
+        : (r.validasi === 'MINTA_ULANG'
+          ? '<span class="badge badge-warning">MINTA ULANG</span>'
+          : (r.validasi === 'TOLAK_ALPA'
+            ? '<span class="badge badge-danger">DITOLAK (ALPA)</span>'
+            : '<span class="badge badge-secondary">MENUNGGU</span>'));
+      const mapsHref = (r.lat != null && r.lng != null) ? `https://www.google.com/maps?q=${encodeURIComponent(r.lat + ',' + r.lng)}` : '';
+      return `<tr>
+        <td><b>${escapeHtml(formatTanggal(r.tanggal))}</b><div class="small text-muted">${escapeHtml(r.jam)} WIB</div></td>
+        <td><b>${escapeHtml(r.nama)}</b><div class="small text-muted">${escapeHtml(r.nis)} · ${escapeHtml(r.kelas)}</div></td>
+        <td>${escapeHtml(r.nama_tempat)}<div class="small text-muted">Pemb: ${escapeHtml(r.nama_pembimbing || '-')}</div></td>
+        <td><span class="badge ${r.jenis === 'DATANG' ? 'badge-primary' : 'badge-info'}">${escapeHtml(r.jenis)}</span></td>
+        <td>${lokBadge}${r.catatan_siswa ? `<div class="small text-muted mt-1"><i class="fas fa-comment-alt"></i> ${escapeHtml(r.catatan_siswa)}</div>` : ''}</td>
+        <td>${valBadge}${r.catatan_validasi ? `<div class="small text-muted mt-1">${escapeHtml(r.catatan_validasi)}</div>` : ''}${r.divalidasi_oleh ? `<div class="small text-muted">oleh ${escapeHtml(r.divalidasi_oleh)}</div>` : ''}</td>
+        <td style="white-space:nowrap">
+          <button type="button" class="btn btn-xs btn-primary font-weight-bold" data-pkl-foto-idx="${idx}"><i class="fas fa-image mr-1"></i>${r.bisa_validasi ? 'Foto &amp; Validasi' : 'Lihat Foto'}</button>
+          ${mapsHref ? `<a href="${mapsHref}" target="_blank" rel="noopener noreferrer" class="btn btn-xs btn-outline-secondary ml-1" title="Google Maps"><i class="fas fa-map-marker-alt"></i></a>` : ''}
+          <button type="button" class="btn btn-xs btn-outline-success ml-1" data-pkl-wa-log="${idx}" title="WA Orang Tua"><i class="fab fa-whatsapp"></i></button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-pkl-foto-idx]').forEach(btn => {
+      btn.addEventListener('click', () => openModalFotoPkl_(rows[Number(btn.dataset.pklFotoIdx)]));
+    });
+    tbody.querySelectorAll('[data-pkl-wa-log]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const r = rows[Number(btn.dataset.pklWaLog)];
+        bukaModalWaOrtu_({
+          nis: r.nis, nama: r.nama, kelas: r.kelas, no_hp_ortu: r.no_hp_ortu,
+          konteks: 'pkl', tempat: r.nama_tempat,
+          pesan_pkl: `absensi ${r.jenis} pukul ${r.jam} WIB tercatat dengan status lokasi ${r.status_lokasi}`
+        });
+      });
+    });
+    footer.textContent = `Menampilkan ${rows.length} log selfie PKL.`;
+    return;
+  }
+
+  // Sub-tab Rekap & Belum Absen
+  const rekap = getFilteredPklRekap_();
+  thead.innerHTML = '<tr><th>NIS</th><th>Siswa &amp; Kelas</th><th>Tempat PKL</th><th>Pembimbing</th><th>Status / Jam</th><th>Hadir</th><th>Luar Rad.</th><th>S / I / A</th><th>Aksi</th></tr>';
+  if (!rekap.length) {
+    tbody.innerHTML = '<tr><td colspan="9" class="text-center text-muted py-4">Tidak ada siswa PKL pada filter ini.</td></tr>';
+    footer.textContent = '0 siswa ditampilkan.';
+    return;
+  }
+  const tglRef = ($('pkl-f-dari') && $('pkl-f-dari').value) || todayISO();
+  tbody.innerHTML = rekap.map((r, idx) => {
+    const stBadge = r.status_hari === 'HADIR'
+      ? `<span class="badge badge-success">HADIR</span> <span class="small text-muted">${escapeHtml(r.jam_datang_terakhir)}–${escapeHtml(r.jam_pulang_terakhir)}</span>`
+      : (r.status_hari === 'BELUM'
+        ? '<span class="badge badge-secondary">BELUM ABSEN</span>'
+        : `<span class="badge badge-warning">${escapeHtml(r.status_hari)}</span>`);
+    return `<tr>
+      <td class="font-weight-bold">${escapeHtml(r.nis)}</td>
+      <td><b>${escapeHtml(r.nama)}</b><div class="small text-muted">${escapeHtml(r.kelas)}</div></td>
+      <td>${escapeHtml(r.nama_tempat)}</td>
+      <td class="small">${escapeHtml(r.nama_pembimbing || '-')}</td>
+      <td>${stBadge}${r.keterangan_hari ? `<div class="small text-muted">${escapeHtml(r.keterangan_hari)}</div>` : ''}</td>
+      <td class="font-weight-bold">${r.hari_hadir}</td>
+      <td>${r.luar_radius > 0 ? `<span class="badge badge-warning">${r.luar_radius}</span>` : '0'}</td>
+      <td>${r.sakit} / ${r.izin} / ${r.alpa > 0 ? `<span class="badge badge-danger">${r.alpa}</span>` : '0'}</td>
+      <td style="white-space:nowrap">
+        ${r.bisa_validasi ? `<button type="button" class="btn btn-xs btn-outline-warning font-weight-bold" data-pkl-ket-idx="${idx}" title="Input Sakit/Izin/Alpa"><i class="fas fa-notes-medical"></i> S/I/A</button>` : ''}
+        <button type="button" class="btn btn-xs btn-outline-success ml-1" data-pkl-wa-rek="${idx}" title="WA Orang Tua"><i class="fab fa-whatsapp"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('[data-pkl-ket-idx]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = rekap[Number(btn.dataset.pklKetIdx)];
+      $('pkl-ket-nis').value = r.nis;
+      $('pkl-ket-tanggal').value = tglRef;
+      $('pkl-ket-siswa-info').innerHTML = `<b>${escapeHtml(r.nama)}</b> (${escapeHtml(r.kelas)}) · Tanggal: <b>${escapeHtml(formatTanggal(tglRef))}</b>`;
+      $('pkl-ket-status').value = 'IZIN';
+      $('pkl-ket-alasan').value = '';
+      $('modal-pkl-ket').classList.add('show');
+    });
+  });
+  tbody.querySelectorAll('[data-pkl-wa-rek]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = rekap[Number(btn.dataset.pklWaRek)];
+      bukaModalWaOrtu_({
+        nis: r.nis, nama: r.nama, kelas: r.kelas, no_hp_ortu: r.no_hp_ortu,
+        konteks: 'pkl', tempat: r.nama_tempat,
+        pesan_pkl: r.status_hari === 'BELUM' ? 'ananda belum melakukan absensi PKL hari ini' : `status PKL ananda tercatat ${r.status_hari}`
+      });
+    });
+  });
+  footer.textContent = `Menampilkan ${rekap.length} siswa PKL.`;
+}
+
+function openModalFotoPkl_(log) {
+  if (!log) return;
+  pklState.activeFotoLog = log;
+  $('pkl-foto-title').textContent = `Selfie ${log.jenis} · ${log.nama} (${log.kelas})`;
+  $('pkl-foto-img').src = safeHttpsUrlPkl_(log.foto_thumb_url) || '';
+  $('pkl-foto-detail').innerHTML = `
+    <div><b>Waktu:</b> ${escapeHtml(formatTanggal(log.tanggal))} pukul <b>${escapeHtml(log.jam)} WIB</b></div>
+    <div><b>Tempat PKL:</b> ${escapeHtml(log.nama_tempat)} · <b>Pembimbing:</b> ${escapeHtml(log.nama_pembimbing || '-')}</div>
+    <div><b>GPS:</b> ${log.lat != null ? `${log.lat}, ${log.lng} (±${log.akurasi_m}m)` : '-'} · <b>Status:</b> ${escapeHtml(log.status_lokasi)}${log.jarak_m != null ? ` (${log.jarak_m} m)` : ''}</div>
+    ${log.catatan_siswa ? `<div><b>Catatan Siswa:</b> ${escapeHtml(log.catatan_siswa)}</div>` : ''}
+    <div><b>Validasi Saat Ini:</b> <b>${escapeHtml(log.validasi)}</b>${log.catatan_validasi ? ` — ${escapeHtml(log.catatan_validasi)}` : ''}</div>
+  `;
+  const fullUrl = safeHttpsUrlPkl_(log.foto_view_url);
+  $('pkl-foto-full-link').href = fullUrl || '#';
+  $('pkl-foto-full-link').style.display = fullUrl ? '' : 'none';
+  const hasCoords = log.lat != null && log.lng != null;
+  $('pkl-foto-maps-link').href = hasCoords ? `https://www.google.com/maps?q=${encodeURIComponent(log.lat + ',' + log.lng)}` : '#';
+  $('pkl-foto-maps-link').style.display = hasCoords ? '' : 'none';
+  $('pkl-foto-val-section').style.display = log.bisa_validasi ? '' : 'none';
+  $('pkl-val-catatan').value = log.catatan_validasi || '';
+  $('modal-pkl-foto').classList.add('show');
+}
+
+async function kirimValidasiPkl_(aksi) {
+  const log = pklState.activeFotoLog;
+  if (!log) return;
+  const catatan = ($('pkl-val-catatan') && $('pkl-val-catatan').value.trim()) || '';
+  if ((aksi === 'MINTA_ULANG' || aksi === 'TOLAK_ALPA') && !catatan) {
+    toast('Harap isi catatan alasan terlebih dahulu sebelum memilih ' + (aksi === 'MINTA_ULANG' ? 'Minta Selfie Ulang' : 'Tolak → Alpa') + '.', true);
+    $('pkl-val-catatan').focus();
+    return;
+  }
+  if (aksi === 'TOLAK_ALPA') {
+    const ok = await askConfirm('Tolak Absensi & Tandai Alpa?', `Kehadiran ${log.nama} tanggal ${log.tanggal} akan dibatalkan dan diubah menjadi ALPA (foto tetap disimpan sebagai arsip). Lanjutkan?`, 'Ya, Tolak → Alpa', 'btn-danger');
+    if (!ok) return;
+  }
+  const btns = ['btn-pkl-val-sah','btn-pkl-val-ulang','btn-pkl-val-tolak'].map(id => $(id));
+  btns.forEach(b => { if (b) b.disabled = true; });
+  try {
+    const res = await apiCall('validasiAbsenPkl', { id_log: log.id_log, validasi: aksi, catatan_validasi: catatan }, true);
+    if (!res.ok) { toast(res.message || 'Gagal validasi', true); return; }
+    toast(res.message || 'Validasi tersimpan');
+    $('modal-pkl-foto').classList.remove('show');
+    loadPklMonitoring_();
+  } catch (err) {
+    toast('Gagal validasi: ' + err.message, true);
+  } finally {
+    btns.forEach(b => { if (b) b.disabled = false; });
+  }
+}
+
+async function simpanKetCepatPkl_() {
+  const nis = $('pkl-ket-nis').value;
+  const tanggal = $('pkl-ket-tanggal').value;
+  const status = $('pkl-ket-status').value;
+  const keterangan = $('pkl-ket-alasan').value.trim();
+  const btn = $('btn-pkl-simpan-ket');
+  btn.disabled = true;
+  try {
+    const res = await apiCall('simpanKeteranganAbsen', { nis, tanggal, status, keterangan: keterangan || ('Input dari Monitoring PKL') }, true);
+    if (!res.ok) { toast(res.message || 'Gagal menyimpan keterangan', true); return; }
+    toast('Keterangan ' + status + ' berhasil disimpan.');
+    $('modal-pkl-ket').classList.remove('show');
+    loadPklMonitoring_();
+  } catch (err) {
+    toast('Gagal: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// --- EXPORT EXCEL & PDF MONITORING PKL ---
+function exportPklMonitoringXlsx_() {
+  if (!pklState.monData) { toast('Belum ada data monitoring PKL.', true); return; }
+  const dari = pklState.monData.dari || todayISO();
+  const sampai = pklState.monData.sampai || dari;
+  if (pklState.monSub === 'harian') {
+    const rows = getFilteredPklHarian_();
+    if (!rows.length) { toast('Tidak ada log untuk diexport.', true); return; }
+    const headers = ['Tanggal', 'Jam', 'NIS', 'Nama', 'Kelas', 'Tempat PKL', 'Pembimbing', 'Jenis', 'Status Lokasi', 'Jarak (m)', 'Validasi', 'Catatan Siswa', 'Catatan Validasi', 'Link Foto'];
+    const data = rows.map(r => [r.tanggal, r.jam, r.nis, r.nama, r.kelas, r.nama_tempat, r.nama_pembimbing, r.jenis, r.status_lokasi, r.jarak_m != null ? r.jarak_m : '', r.validasi, r.catatan_siswa, r.catatan_validasi, r.foto_view_url || '']);
+    exportSingleSheetXlsx_('Log_PKL', `Log_Presensi_PKL_${dari}_sd_${sampai}.xlsx`, headers, data, [0, 1, 2]);
+  } else {
+    const rows = getFilteredPklRekap_();
+    if (!rows.length) { toast('Tidak ada rekap untuk diexport.', true); return; }
+    const headers = ['NIS', 'Nama', 'Kelas', 'Tempat PKL', 'Pembimbing', 'Status', 'Hari Hadir', 'Luar Radius', 'Sakit', 'Izin', 'Alpa', 'Jam Datang Terakhir', 'Jam Pulang Terakhir'];
+    const data = rows.map(r => [r.nis, r.nama, r.kelas, r.nama_tempat, r.nama_pembimbing, r.status_hari, r.hari_hadir, r.luar_radius, r.sakit, r.izin, r.alpa, r.jam_datang_terakhir, r.jam_pulang_terakhir]);
+    exportSingleSheetXlsx_('Rekap_PKL', `Rekap_PKL_${dari}_sd_${sampai}.xlsx`, headers, data, [0]);
+  }
+}
+
+function exportPklMonitoringPdf_() {
+  if (!pklState.monData || !window.jspdf || !window.jspdf.jsPDF) { toast('Pustaka PDF belum siap atau data kosong.', true); return; }
+  const { jsPDF } = window.jspdf;
+  const doc = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+  const dari = pklState.monData.dari || todayISO();
+  const sampai = pklState.monData.sampai || dari;
+
+  doc.setFontSize(13);
+  doc.setFont('helvetica', 'bold');
+  doc.text('LAPORAN MONITORING PRESENSI PKL — SMK BHAKTI KENCANA CIAWI', 14, 14);
+  doc.setFontSize(9);
+  doc.setFont('helvetica', 'normal');
+  doc.text(`Periode: ${dari} s/d ${sampai} · Dicetak oleh: ${state.petugas || '-'} · Tanggal Cetak: ${todayISO()}`, 14, 20);
+
+  if (pklState.monSub === 'harian') {
+    const rows = getFilteredPklHarian_();
+    doc.autoTable({
+      startY: 25,
+      head: [['Tanggal', 'Jam', 'NIS', 'Nama', 'Kelas', 'Tempat PKL', 'Jenis', 'Lokasi', 'Validasi']],
+      body: rows.map(r => [r.tanggal, r.jam, r.nis, r.nama, r.kelas, r.nama_tempat, r.jenis, r.status_lokasi + (r.jarak_m != null ? ` (${r.jarak_m}m)` : ''), r.validasi]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [15, 118, 110] }
+    });
+  } else {
+    const rows = getFilteredPklRekap_();
+    doc.autoTable({
+      startY: 25,
+      head: [['NIS', 'Nama', 'Kelas', 'Tempat PKL', 'Pembimbing', 'Status', 'Hadir', 'Luar Rad', 'S/I/A']],
+      body: rows.map(r => [r.nis, r.nama, r.kelas, r.nama_tempat, r.nama_pembimbing, r.status_hari, r.hari_hadir, r.luar_radius, `${r.sakit}/${r.izin}/${r.alpa}`]),
+      styles: { fontSize: 8, cellPadding: 2 },
+      headStyles: { fillColor: [15, 118, 110] }
+    });
+  }
+  if (typeof stampPdfPageNumbers_ === 'function') stampPdfPageNumbers_(doc);
+  doc.save(`Laporan_PKL_${pklState.monSub}_${dari}_sd_${sampai}.pdf`);
+}
+
+// --- TAB 2: PENEMPATAN SISWA PKL & DUMMY UJI COBA ---
+async function loadPklPenempatan_() {
+  const st = ($('pkl-pen-filter-status') && $('pkl-pen-filter-status').value) || 'AKTIF';
+  if ($('pkl-pen-tbody')) $('pkl-pen-tbody').innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin mr-1"></i>Memuat penempatan PKL...</td></tr>';
+  try {
+    const res = await apiCall('getPenempatanPkl', { status: st }, true);
+    if (!res.ok) { toast(res.message || 'Gagal memuat penempatan PKL', true); return; }
+    pklState.penempatanList = Array.isArray(res.data) ? res.data : [];
+    renderPklPenempatan_();
+  } catch (err) {
+    toast('Gagal memuat penempatan: ' + err.message, true);
+  }
+}
+
+function renderPklPenempatan_() {
+  const q = (($('pkl-pen-cari') && $('pkl-pen-cari').value) || '').trim().toLowerCase();
+  const canMaster = canManagePklMaster_(state.role);
+  const rows = pklState.penempatanList.filter(r => {
+    if (!q) return true;
+    return String(r.nis).toLowerCase().includes(q) ||
+      String(r.nama).toLowerCase().includes(q) ||
+      String(r.kelas).toLowerCase().includes(q) ||
+      String(r.nama_tempat).toLowerCase().includes(q) ||
+      String(r.nama_pembimbing).toLowerCase().includes(q);
+  });
+  const tbody = $('pkl-pen-tbody');
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="8" class="text-center text-muted py-4">Belum ada data penempatan PKL pada filter ini.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((r, idx) => `<tr>
+    <td class="font-weight-bold">${escapeHtml(r.nis)}</td>
+    <td><b>${escapeHtml(r.nama)}</b><div class="small text-muted">${escapeHtml(r.kelas)}</div></td>
+    <td>${escapeHtml(r.nama_tempat)}</td>
+    <td class="small">${escapeHtml(r.nama_pembimbing || '-')}</td>
+    <td class="small">${escapeHtml(r.tgl_mulai)} s/d ${escapeHtml(r.tgl_selesai)}</td>
+    <td><code style="font-size:.88rem;font-weight:700">${escapeHtml(r.pin_pkl)}</code></td>
+    <td><span class="badge ${r.status === 'AKTIF' ? 'badge-success' : 'badge-secondary'}">${escapeHtml(r.status)}</span></td>
+    <td style="white-space:nowrap">
+      <button type="button" class="btn btn-xs btn-outline-warning" data-pkl-resetpin="${idx}" title="Reset PIN PKL"><i class="fas fa-key"></i></button>
+      ${canMaster ? `<button type="button" class="btn btn-xs btn-outline-primary ml-1" data-pkl-editpen="${idx}" title="Edit Penempatan"><i class="fas fa-edit"></i></button>
+      <button type="button" class="btn btn-xs btn-outline-danger ml-1" data-pkl-delpen="${idx}" title="Hapus"><i class="fas fa-trash"></i></button>` : ''}
+    </td>
+  </tr>`).join('');
+
+  tbody.querySelectorAll('[data-pkl-resetpin]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const r = rows[Number(btn.dataset.pklResetpin)];
+      if (!await askConfirm('Reset PIN PKL?', `Buat PIN 6 digit baru untuk ${r.nama} (${r.nis})? PIN lama tidak akan berlaku lagi.`, 'Ya, Reset PIN', 'btn-warning')) return;
+      const res = await apiCall('resetPinPkl', { id_penempatan: r.id_penempatan }, true);
+      if (!res.ok) { toast(res.message || 'Gagal reset PIN', true); return; }
+      toast(res.message);
+      loadPklPenempatan_();
+    });
+  });
+  tbody.querySelectorAll('[data-pkl-editpen]').forEach(btn => {
+    btn.addEventListener('click', () => openModalPenempatanPkl_(rows[Number(btn.dataset.pklEditpen)]));
+  });
+  tbody.querySelectorAll('[data-pkl-delpen]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const r = rows[Number(btn.dataset.pklDelpen)];
+      if (!await askConfirm('Hapus Penempatan PKL?', `Hapus data penempatan ${r.nama} di ${r.nama_tempat}?`, 'Ya, Hapus', 'btn-danger')) return;
+      const res = await apiCall('hapusPenempatanPkl', { id_penempatan: r.id_penempatan }, true);
+      if (!res.ok) { toast(res.message || 'Gagal menghapus', true); return; }
+      toast(res.message);
+      loadPklPenempatan_();
+    });
+  });
+}
+
+async function openModalPenempatanPkl_(editRow) {
+  $('pkl-pen-alert').style.display = 'none';
+  if (!pklState.tempatList.length) await loadPklTempat_(true);
+  if (!pklState.guruList.length) {
+    try {
+      const gRes = await apiCall('getMasterGuruFull');
+      if (gRes.ok && Array.isArray(gRes.data)) pklState.guruList = gRes.data.filter(g => isAktifStatus_(g.status));
+    } catch (_) {}
+  }
+  if (!editRow && !pklState.siswaAll.length) {
+    try {
+      const sRes = await apiCall('getMasterSiswa');
+      if (sRes.ok && Array.isArray(sRes.data)) pklState.siswaAll = sRes.data.filter(s => isAktifStatus_(s.status));
+    } catch (_) {}
+  }
+
+  // Isi dropdown Tempat PKL & Pembimbing
+  const aktifTempat = pklState.tempatList.filter(t => t.status !== 'NONAKTIF');
+  $('pkl-pen-tempat').innerHTML = '<option value="">— Pilih Tempat PKL —</option>' +
+    aktifTempat.map(t => `<option value="${escapeHtml(t.id_tempat)}">${escapeHtml(t.nama_tempat)}</option>`).join('');
+
+  // Prioritaskan guru yang punya role PEMBIMBING_PKL / KOORDINATOR_PKL di atas, lalu guru aktif lainnya
+  const sortedGuru = pklState.guruList.slice().sort((a, b) => {
+    const aP = String(a.role || '').toUpperCase().includes('PKL') ? 0 : 1;
+    const bP = String(b.role || '').toUpperCase().includes('PKL') ? 0 : 1;
+    return aP - bP || String(a.nama).localeCompare(String(b.nama));
+  });
+  $('pkl-pen-pembimbing').innerHTML = '<option value="">— Pilih Guru Pembimbing —</option>' +
+    sortedGuru.map(g => `<option value="${escapeHtml(g.id_guru)}">${escapeHtml(g.nama)} (${escapeHtml(g.id_guru)})</option>`).join('');
+
+  if (editRow) {
+    $('modal-pkl-pen-title').textContent = 'Edit Penempatan PKL';
+    $('pkl-pen-id').value = editRow.id_penempatan;
+    $('pkl-pen-siswa-picker-wrap').style.display = 'none';
+    $('pkl-pen-edit-siswa-info').style.display = '';
+    $('pkl-pen-edit-siswa-info').innerHTML = `Siswa: <b>${escapeHtml(editRow.nama)}</b> (${escapeHtml(editRow.kelas)}) · NIS: <b>${escapeHtml(editRow.nis)}</b>`;
+    $('pkl-pen-tempat').value = editRow.id_tempat;
+    $('pkl-pen-pembimbing').value = editRow.id_pembimbing;
+    $('pkl-pen-mulai').value = editRow.tgl_mulai;
+    $('pkl-pen-selesai').value = editRow.tgl_selesai;
+    $('pkl-pen-status-wrap').style.display = '';
+    $('pkl-pen-status').value = editRow.status || 'AKTIF';
+    $('pkl-pen-pindah-wrap').style.display = 'none';
+  } else {
+    $('modal-pkl-pen-title').textContent = 'Tempatkan Siswa PKL';
+    $('pkl-pen-id').value = '';
+    pklState.selectedNisSet.clear();
+    $('pkl-pen-selected-count').textContent = '0';
+    $('pkl-pen-siswa-picker-wrap').style.display = '';
+    $('pkl-pen-edit-siswa-info').style.display = 'none';
+    $('pkl-pen-status-wrap').style.display = 'none';
+    $('pkl-pen-pindah-wrap').style.display = '';
+    $('pkl-pen-pindah-oto').checked = false;
+    $('pkl-pen-mulai').value = todayISO();
+    const dEnd = new Date(); dEnd.setMonth(dEnd.getMonth() + 3);
+    $('pkl-pen-selesai').value = dEnd.toISOString().slice(0, 10);
+
+    const kelasUnik = Array.from(new Set(pklState.siswaAll.map(s => String(s.kelas || '').trim()).filter(Boolean))).sort();
+    $('pkl-pen-kelas-filter').innerHTML = '<option value="">— Semua / Pilih Kelas —</option>' +
+      kelasUnik.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+    $('pkl-pen-siswa-search').value = '';
+    renderPickerSiswaPkl_();
+  }
+  $('modal-pkl-penempatan').classList.add('show');
+}
+
+function renderPickerSiswaPkl_() {
+  const kls = ($('pkl-pen-kelas-filter') && $('pkl-pen-kelas-filter').value) || '';
+  const q = (($('pkl-pen-siswa-search') && $('pkl-pen-siswa-search').value) || '').trim().toLowerCase();
+  const box = $('pkl-pen-siswa-list');
+  if (!kls && !q) {
+    box.innerHTML = '<div class="text-muted text-center py-3">Pilih kelas atau ketik nama/NIS siswa di atas.</div>';
+    return;
+  }
+  const filtered = pklState.siswaAll.filter(s => {
+    if (kls && String(s.kelas || '').trim() !== kls) return false;
+    if (q && !(String(s.nama).toLowerCase().includes(q) || String(s.nis).toLowerCase().includes(q))) return false;
+    return true;
+  }).slice(0, 120);
+  if (!filtered.length) {
+    box.innerHTML = '<div class="text-muted text-center py-3">Tidak ada siswa yang cocok.</div>';
+    return;
+  }
+  box.innerHTML = filtered.map(s => {
+    const nis = String(s.nis || '').trim();
+    const checked = pklState.selectedNisSet.has(nis) ? 'checked' : '';
+    return `<label class="d-flex align-items-center mb-1" style="gap:.45rem;cursor:pointer">
+      <input type="checkbox" value="${escapeHtml(nis)}" ${checked}>
+      <span><b>${escapeHtml(s.nama)}</b> <span class="text-muted">(${escapeHtml(nis)} · ${escapeHtml(s.kelas)})</span></span>
+    </label>`;
+  }).join('');
+  box.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      if (cb.checked) pklState.selectedNisSet.add(cb.value);
+      else pklState.selectedNisSet.delete(cb.value);
+      $('pkl-pen-selected-count').textContent = pklState.selectedNisSet.size;
+    });
+  });
+}
+
+async function simpanPenempatanPklUi_() {
+  const idEdit = $('pkl-pen-id').value.trim();
+  const payload = {
+    id_penempatan: idEdit,
+    id_tempat: $('pkl-pen-tempat').value,
+    id_pembimbing: $('pkl-pen-pembimbing').value,
+    tgl_mulai: $('pkl-pen-mulai').value,
+    tgl_selesai: $('pkl-pen-selesai').value,
+    status: $('pkl-pen-status').value,
+    pindah_otomatis: $('pkl-pen-pindah-oto').checked,
+    nis_list: Array.from(pklState.selectedNisSet)
+  };
+  const errEl = $('pkl-pen-alert');
+  errEl.style.display = 'none';
+  if (!idEdit && !payload.nis_list.length) { errEl.textContent = 'Pilih minimal 1 siswa.'; errEl.style.display = 'block'; return; }
+  if (!payload.id_tempat || !payload.id_pembimbing) { errEl.textContent = 'Tempat PKL dan Guru Pembimbing wajib dipilih.'; errEl.style.display = 'block'; return; }
+
+  const btn = $('btn-pkl-simpan-penempatan');
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try {
+    const res = await apiCall('simpanPenempatanPkl', payload, true);
+    if (!res.ok) { errEl.textContent = res.message || 'Gagal menyimpan'; errEl.style.display = 'block'; return; }
+    toast(res.message || 'Penempatan PKL disimpan');
+    $('modal-pkl-penempatan').classList.remove('show');
+    loadPklPenempatan_();
+  } catch (err) {
+    errEl.textContent = 'Gagal: ' + err.message; errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Simpan Penempatan';
+  }
+}
+
+function exportAkunPinPkl_() {
+  const rows = pklState.penempatanList.filter(r => r.status === 'AKTIF');
+  if (!rows.length) { toast('Tidak ada penempatan PKL aktif untuk diexport.', true); return; }
+  const headers = ['NIS', 'Nama Siswa', 'Kelas', 'PIN PKL', 'Tempat PKL', 'Pembimbing Sekolah', 'Tgl Mulai', 'Tgl Selesai', 'Link Portal PKL'];
+  const linkPkl = window.location.origin + window.location.pathname.replace(/[^/]*$/, '') + 'pkl.html';
+  const data = rows.map(r => [r.nis, r.nama, r.kelas, r.pin_pkl, r.nama_tempat, r.nama_pembimbing, r.tgl_mulai, r.tgl_selesai, linkPkl]);
+  exportSingleSheetXlsx_('Akun_PIN_PKL', `Akun_PIN_PKL_${todayISO()}.xlsx`, headers, data, [0, 3, 6, 7]);
+}
+
+async function buatDataDummyPklUi_() {
+  if (!await askConfirm('Buat Data Dummy Uji Coba PKL?', 'Sistem akan membuat Kelas UJI_COBA_PKL, 2 Siswa Dummy (PKLTEST01 & PKLTEST02), 1 Pembimbing Dummy (G_PKLTEST), dan 1 Tempat Uji (DUDI-TEST). Data asli sekolah tidak akan tersentuh.', 'Ya, Buat Dummy', 'btn-warning')) return;
+  const btn = $('btn-pkl-buat-dummy');
+  btn.disabled = true;
+  try {
+    const res = await apiCall('buatDataDummyPkl', {}, true);
+    if (!res.ok) { toast(res.message || 'Gagal membuat dummy', true); return; }
+    toast(res.message || 'Data dummy siap digunakan!');
+    await loadPklTempat_(true);
+    loadPklPenempatan_();
+  } catch (err) {
+    toast('Gagal: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function bersihkanDataDummyPklUi_() {
+  if (!await askConfirm('Bersihkan Semua Data Dummy PKL?', 'Seluruh akun uji coba (PKLTEST01, PKLTEST02, G_PKLTEST, DUDI-TEST, UJI_COBA_PKL) beserta log absen & foto Drive percobaannya akan dihapus bersih. Data asli sekolah tetap 100% aman.', 'Ya, Bersihkan Dummy', 'btn-danger')) return;
+  const btn = $('btn-pkl-bersih-dummy');
+  btn.disabled = true;
+  try {
+    const res = await apiCall('bersihkanDataDummyPkl', {}, true);
+    if (!res.ok) { toast(res.message || 'Gagal membersihkan dummy', true); return; }
+    toast(res.message || 'Data dummy dibersihkan!');
+    await loadPklTempat_(true);
+    loadPklPenempatan_();
+  } catch (err) {
+    toast('Gagal: ' + err.message, true);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+// --- TAB 3: MASTER TEMPAT PKL (DU/DI) ---
+async function loadPklTempat_(silent) {
+  if (!silent && $('pkl-tmp-tbody')) {
+    $('pkl-tmp-tbody').innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4"><i class="fas fa-spinner fa-spin mr-1"></i>Memuat tempat PKL...</td></tr>';
+  }
+  try {
+    const res = await apiCall('getTempatPkl', {}, true);
+    if (!res.ok) { if (!silent) toast(res.message || 'Gagal memuat tempat PKL', true); return; }
+    pklState.tempatList = Array.isArray(res.data) ? res.data : [];
+    // Isi filter Tempat PKL di Tab Monitoring
+    if ($('pkl-f-tempat')) {
+      const cur = $('pkl-f-tempat').value;
+      $('pkl-f-tempat').innerHTML = '<option value="">Semua Tempat</option>' +
+        pklState.tempatList.map(t => `<option value="${escapeHtml(t.id_tempat)}">${escapeHtml(t.nama_tempat)}</option>`).join('');
+      if (cur) $('pkl-f-tempat').value = cur;
+    }
+    renderPklTempat_();
+  } catch (err) {
+    if (!silent) toast('Gagal memuat tempat PKL: ' + err.message, true);
+  }
+}
+
+function renderPklTempat_() {
+  const q = (($('pkl-tmp-cari') && $('pkl-tmp-cari').value) || '').trim().toLowerCase();
+  const canMaster = canManagePklMaster_(state.role);
+  const rows = pklState.tempatList.filter(t => {
+    if (!q) return true;
+    return String(t.nama_tempat).toLowerCase().includes(q) || String(t.alamat).toLowerCase().includes(q) || String(t.pembimbing_dudi).toLowerCase().includes(q);
+  });
+  const tbody = $('pkl-tmp-tbody');
+  if (!tbody) return;
+  if (!rows.length) {
+    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-4">Belum ada daftar tempat PKL.</td></tr>';
+    return;
+  }
+  tbody.innerHTML = rows.map((t, idx) => {
+    const hasGps = t.lat != null && t.lng != null && (t.lat !== 0 || t.lng !== 0);
+    const mapsUrl = hasGps ? `https://www.google.com/maps?q=${encodeURIComponent(t.lat + ',' + t.lng)}` : '';
+    return `<tr>
+      <td><code>${escapeHtml(t.id_tempat)}</code></td>
+      <td><b>${escapeHtml(t.nama_tempat)}</b><div class="small text-muted">${escapeHtml(t.alamat || '-')}</div></td>
+      <td class="small">
+        ${hasGps ? `<a href="${mapsUrl}" target="_blank" rel="noopener noreferrer" class="font-weight-bold">${t.lat}, ${t.lng}</a>` : '<span class="text-warning font-weight-bold">Belum diatur</span>'}
+        <div class="text-muted">Radius: ${t.radius_m || 150} m</div>
+      </td>
+      <td class="small">${escapeHtml(t.pembimbing_dudi || '-')}${t.no_hp_dudi ? `<div class="text-muted">${escapeHtml(t.no_hp_dudi)}</div>` : ''}</td>
+      <td><span class="badge ${t.status === 'AKTIF' ? 'badge-success' : 'badge-secondary'}">${escapeHtml(t.status)}</span></td>
+      <td style="white-space:nowrap">
+        ${canMaster ? `<button type="button" class="btn btn-xs btn-outline-primary" data-pkl-edittmp="${idx}" title="Edit Tempat"><i class="fas fa-edit"></i></button>
+        <button type="button" class="btn btn-xs btn-outline-danger ml-1" data-pkl-deltmp="${idx}" title="Hapus"><i class="fas fa-trash"></i></button>` : '<span class="text-muted small">Baca saja</span>'}
+      </td>
+    </tr>`;
+  }).join('');
+
+  tbody.querySelectorAll('[data-pkl-edittmp]').forEach(btn => {
+    btn.addEventListener('click', () => openModalTempatPkl_(rows[Number(btn.dataset.pklEdittmp)]));
+  });
+  tbody.querySelectorAll('[data-pkl-deltmp]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const t = rows[Number(btn.dataset.pklDeltmp)];
+      if (!await askConfirm('Hapus Tempat PKL?', `Hapus "${t.nama_tempat}" dari master tempat PKL?`, 'Ya, Hapus', 'btn-danger')) return;
+      const res = await apiCall('hapusTempatPkl', { id_tempat: t.id_tempat }, true);
+      if (!res.ok) { toast(res.message || 'Gagal menghapus', true); return; }
+      toast(res.message);
+      loadPklTempat_();
+    });
+  });
+}
+
+function openModalTempatPkl_(t) {
+  $('pkl-tmp-alert').style.display = 'none';
+  $('pkl-tmp-gmaps-paste').value = '';
+  if (t) {
+    $('modal-pkl-tempat-title').textContent = 'Edit Tempat PKL (DU/DI)';
+    $('pkl-tmp-id').value = t.id_tempat;
+    $('pkl-tmp-nama').value = t.nama_tempat || '';
+    $('pkl-tmp-alamat').value = t.alamat || '';
+    $('pkl-tmp-lat').value = t.lat != null ? t.lat : '';
+    $('pkl-tmp-lng').value = t.lng != null ? t.lng : '';
+    $('pkl-tmp-radius').value = t.radius_m || 150;
+    $('pkl-tmp-status').value = t.status || 'AKTIF';
+    $('pkl-tmp-pemb').value = t.pembimbing_dudi || '';
+    $('pkl-tmp-hp').value = t.no_hp_dudi || '';
+  } else {
+    $('modal-pkl-tempat-title').textContent = 'Tambah Tempat PKL (DU/DI)';
+    $('pkl-tmp-id').value = '';
+    $('pkl-tmp-nama').value = '';
+    $('pkl-tmp-alamat').value = '';
+    $('pkl-tmp-lat').value = '';
+    $('pkl-tmp-lng').value = '';
+    $('pkl-tmp-radius').value = 150;
+    $('pkl-tmp-status').value = 'AKTIF';
+    $('pkl-tmp-pemb').value = '';
+    $('pkl-tmp-hp').value = '';
+  }
+  $('modal-pkl-tempat').classList.add('show');
+}
+
+function parseGmapsPastePkl_() {
+  const txt = ($('pkl-tmp-gmaps-paste').value || '').trim();
+  const m = txt.match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);
+  if (m) {
+    $('pkl-tmp-lat').value = m[1];
+    $('pkl-tmp-lng').value = m[2];
+  }
+}
+
+function ambilLokasiSayaTempatPkl_() {
+  if (!navigator.geolocation) { toast('Browser tidak mendukung GPS.', true); return; }
+  const btn = $('btn-pkl-gps-now');
+  btn.disabled = true;
+  btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      $('pkl-tmp-lat').value = pos.coords.latitude.toFixed(6);
+      $('pkl-tmp-lng').value = pos.coords.longitude.toFixed(6);
+      toast('Koordinat lokasi Anda berhasil diambil (±' + Math.round(pos.coords.accuracy || 0) + ' m).');
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-location-crosshairs mr-1"></i>Lokasi Saya';
+    },
+    (err) => {
+      toast('Gagal mengambil GPS: ' + (err.code === 1 ? 'Izin lokasi ditolak' : 'Sinyal belum ditemukan'), true);
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-location-crosshairs mr-1"></i>Lokasi Saya';
+    },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+  );
+}
+
+async function simpanTempatPklUi_() {
+  const errEl = $('pkl-tmp-alert');
+  errEl.style.display = 'none';
+  const payload = {
+    id_tempat: $('pkl-tmp-id').value.trim(),
+    nama_tempat: $('pkl-tmp-nama').value.trim(),
+    alamat: $('pkl-tmp-alamat').value.trim(),
+    lat: $('pkl-tmp-lat').value.trim(),
+    lng: $('pkl-tmp-lng').value.trim(),
+    radius_m: $('pkl-tmp-radius').value,
+    status: $('pkl-tmp-status').value,
+    pembimbing_dudi: $('pkl-tmp-pemb').value.trim(),
+    no_hp_dudi: $('pkl-tmp-hp').value.trim()
+  };
+  if (!payload.nama_tempat) { errEl.textContent = 'Nama Tempat PKL wajib diisi.'; errEl.style.display = 'block'; return; }
+  const btn = $('btn-pkl-simpan-tempat');
+  btn.disabled = true; btn.textContent = 'Menyimpan…';
+  try {
+    const res = await apiCall('simpanTempatPkl', payload, true);
+    if (!res.ok) { errEl.textContent = res.message || 'Gagal menyimpan'; errEl.style.display = 'block'; return; }
+    toast(res.message || 'Tempat PKL disimpan');
+    $('modal-pkl-tempat').classList.remove('show');
+    loadPklTempat_();
+  } catch (err) {
+    errEl.textContent = 'Gagal: ' + err.message; errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false; btn.textContent = 'Simpan Tempat PKL';
+  }
+}
 </script>
 <script src="navbar.js"></script>
 </body>

@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Absen PKL Siswa — BKCSiplin SMK Bhakti Kencana Ciawi</title>
+<meta name="description" content="Portal absensi datang dan pulang siswa PKL SMK Bhakti Kencana Ciawi dengan foto selfie langsung dan titik lokasi GPS." />
+
+<meta name="theme-color" content="#0F766E" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="PKL BKCSiplin" />
+<link rel="manifest" href="manifest.json" />
+<link rel="icon" type="image/png" sizes="192x192" href="icons/pwa-192x192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png" />
+
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.2/css/all.min.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+<script>
+  (function () {
+    try {
+      const saved = localStorage.getItem('bkc_theme');
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      if (saved === 'dark' || (!saved && prefersDark)) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {}
+  })();
+</script>
+
+<style>
+  :root {
+    --bg: #F4F7FA;
+    --surface: #FFFFFF;
+    --surface-muted: #F1F5F9;
+    --text: #0F172A;
+    --text-soft: #334155;
+    --muted: #64748B;
+    --border: rgba(15, 23, 42, 0.10);
+    --border-strong: rgba(15, 23, 42, 0.18);
+    --brand: #0F766E;
+    --brand-dark: #115E59;
+    --brand-soft: rgba(15, 118, 110, 0.10);
+    --blue: #1D4ED8;
+    --blue-dark: #1E40AF;
+    --amber-bg: #FFFBEB;
+    --amber-border: #F59E0B;
+    --amber-text: #92400E;
+    --danger-bg: #FEF2F2;
+    --danger-border: #EF4444;
+    --danger-text: #991B1B;
+    --ok-bg: #ECFDF5;
+    --ok-border: #10B981;
+    --ok-text: #065F46;
+    --header-bg: rgba(255, 255, 255, 0.90);
+    --shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+
+  html.dark {
+    --bg: #080E1A;
+    --surface: #11192B;
+    --surface-muted: #1B263B;
+    --text: #F8FAFC;
+    --text-soft: #CBD5E1;
+    --muted: #94A3B8;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.20);
+    --brand: #14B8A6;
+    --brand-dark: #0D9488;
+    --brand-soft: rgba(20, 184, 166, 0.14);
+    --blue: #3B82F6;
+    --blue-dark: #2563EB;
+    --amber-bg: rgba(245, 158, 11, 0.14);
+    --amber-border: rgba(245, 158, 11, 0.45);
+    --amber-text: #FDE68A;
+    --danger-bg: rgba(239, 68, 68, 0.14);
+    --danger-border: rgba(239, 68, 68, 0.45);
+    --danger-text: #FCA5A5;
+    --ok-bg: rgba(16, 185, 129, 0.14);
+    --ok-border: rgba(16, 185, 129, 0.45);
+    --ok-text: #6EE7B7;
+    --header-bg: rgba(17, 25, 43, 0.90);
+    --shadow: 0 4px 16px rgba(0, 0, 0, 0.30);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+
+  body {
+    font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-font-smoothing: antialiased;
+    padding-bottom: env(safe-area-inset-bottom, 16px);
+  }
+
+  .mono {
+    font-family: 'JetBrains Mono', monospace;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* IN-APP BROWSER WARNING */
+  .inapp-banner {
+    display: none;
+    background: #B45309;
+    color: #FFFFFF;
+    padding: .72rem 1rem;
+    font-size: .82rem;
+    font-weight: 600;
+    text-align: center;
+    line-height: 1.45;
+  }
+  .inapp-banner.show { display: block; }
+  .inapp-banner i { margin-right: .4rem; }
+
+  /* STICKY TOPBAR (COMPACT <= 60px) */
+  header.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 40;
+    background: var(--header-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+  }
+  .topbar-inner {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: .62rem 1rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .65rem;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: .62rem;
+    text-decoration: none;
+    color: var(--text);
+    min-width: 0;
+  }
+  .brand-logo {
+    width: 36px;
+    height: 36px;
+    border-radius: 9px;
+    background: #FFFFFF;
+    padding: 3px;
+    object-fit: contain;
+    border: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: .95rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+  .brand-sub {
+    font-size: .7rem;
+    font-weight: 600;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: .4rem;
+    flex-shrink: 0;
+  }
+  .clock-chip {
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: .34rem .55rem;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: .92rem;
+    text-decoration: none;
+  }
+  .icon-btn:active { transform: scale(0.96); }
+  .icon-btn.danger { color: #DC2626; }
+  html.dark .icon-btn.danger { color: #FCA5A5; }
+
+  /* MAIN WRAPPER */
+  .app-shell {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 1rem 1rem 2.5rem;
+  }
+
+  /* CARD */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 1.15rem;
+    box-shadow: var(--shadow);
+    margin-bottom: .9rem;
+  }
+
+  /* LOGIN VIEW */
+  .login-wrap {
+    max-width: 440px;
+    margin: 1.25rem auto 0;
+  }
+  .login-hero {
+    text-align: center;
+    margin-bottom: 1.25rem;
+  }
+  .login-badge-icon {
+    width: 60px;
+    height: 60px;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0D9488, #0369A1);
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    font-size: 1.55rem;
+    margin: 0 auto .85rem;
+  }
+  .login-hero h1 {
+    font-size: 1.38rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: .25rem;
+  }
+  .login-hero p {
+    font-size: .86rem;
+    color: var(--muted);
+  }
+  .field {
+    margin-bottom: .95rem;
+  }
+  .field label {
+    display: block;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--text-soft);
+    margin-bottom: .35rem;
+  }
+  .field input[type="text"],
+  .field input[type="password"],
+  .field input[type="tel"],
+  .field textarea {
+    width: 100%;
+    min-height: 48px;
+    padding: .72rem .9rem;
+    border-radius: 11px;
+    border: 1.5px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--text);
+    font-family: inherit;
+    font-size: 1rem;
+    font-weight: 600;
+    outline: none;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus {
+    border-color: var(--brand);
+  }
+  .field textarea {
+    min-height: 76px;
+    resize: vertical;
+    font-size: .9rem;
+    font-weight: 500;
+  }
+  .remember-row {
+    display: flex;
+    align-items: center;
+    gap: .55rem;
+    margin-bottom: 1rem;
+    font-size: .84rem;
+    color: var(--text-soft);
+    cursor: pointer;
+    user-select: none;
+  }
+  .remember-row input {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--brand);
+  }
+
+  /* BUTTONS (TOUCH >= 48px) */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 48px;
+    padding: .75rem 1.1rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    font-family: inherit;
+    font-size: .94rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-decoration: none;
+    transition: transform .12s ease, opacity .15s ease, background-color .15s ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.98); }
+  .btn:disabled { opacity: .48; cursor: not-allowed; }
+  .btn-block { width: 100%; }
+  .btn-teal { background: #0F766E; color: #FFFFFF; }
+  .btn-teal:hover:not(:disabled) { background: #115E59; }
+  .btn-blue { background: #1D4ED8; color: #FFFFFF; }
+  .btn-blue:hover:not(:disabled) { background: #1E40AF; }
+  .btn-amber { background: #D97706; color: #FFFFFF; }
+  .btn-amber:hover:not(:disabled) { background: #B45309; }
+  .btn-ghost {
+    background: var(--surface-muted);
+    color: var(--text);
+    border-color: var(--border);
+  }
+  .btn-wa {
+    background: #16A34A;
+    color: #FFFFFF;
+    min-height: 42px;
+    padding: .5rem .85rem;
+    font-size: .82rem;
+    border-radius: 10px;
+  }
+  .btn-sm {
+    min-height: 38px;
+    padding: .42rem .75rem;
+    font-size: .8rem;
+    border-radius: 9px;
+  }
+
+  /* ALERTS / BANNERS */
+  .alert-box {
+    border-radius: 13px;
+    padding: .85rem 1rem;
+    font-size: .84rem;
+    line-height: 1.48;
+    margin-bottom: .9rem;
+    border: 1px solid transparent;
+  }
+  .alert-danger { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+  .alert-amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+  .alert-ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+  .alert-box strong { font-weight: 800; }
+
+  /* IDENTITY CARD */
+  .id-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    margin-bottom: .8rem;
+  }
+  .student-name {
+    font-size: 1.15rem;
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    line-height: 1.25;
+  }
+  .student-meta {
+    font-size: .82rem;
+    color: var(--muted);
+    font-weight: 600;
+    margin-top: .15rem;
+  }
+  .place-box {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: .8rem .9rem;
+    display: grid;
+    gap: .4rem;
+    font-size: .83rem;
+  }
+  .place-row {
+    display: flex;
+    align-items: flex-start;
+    gap: .55rem;
+    color: var(--text-soft);
+  }
+  .place-row i {
+    width: 16px;
+    text-align: center;
+    margin-top: 3px;
+    color: var(--brand);
+    flex-shrink: 0;
+  }
+  .place-row b { color: var(--text); }
+
+  /* TODAY ACTION GRID */
+  .section-label {
+    font-size: .78rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+    color: var(--muted);
+    margin-bottom: .65rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .today-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .7rem;
+    margin-bottom: .9rem;
+  }
+  .slot-box {
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    border-radius: 12px;
+    padding: .75rem .82rem;
+  }
+  .slot-box.done {
+    background: var(--ok-bg);
+    border-color: var(--ok-border);
+  }
+  .slot-title {
+    font-size: .74rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .03em;
+  }
+  .slot-time {
+    font-size: 1.25rem;
+    font-weight: 800;
+    color: var(--text);
+    margin-top: .15rem;
+  }
+  .slot-sub {
+    font-size: .74rem;
+    color: var(--text-soft);
+    margin-top: .15rem;
+    font-weight: 600;
+  }
+  .action-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .7rem;
+  }
+  .action-note {
+    margin-top: .65rem;
+    font-size: .78rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* STATS ROW */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .55rem;
+  }
+  .stat-cell {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: .62rem .45rem;
+    text-align: center;
+  }
+  .stat-val {
+    font-size: 1.18rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.1;
+  }
+  .stat-lbl {
+    font-size: .69rem;
+    font-weight: 700;
+    color: var(--muted);
+    margin-top: .22rem;
+  }
+
+  /* HISTORY LIST */
+  .history-item {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: .75rem;
+    padding: .75rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .history-item:last-child { border-bottom: none; padding-bottom: 0; }
+  .history-main { min-width: 0; flex: 1; }
+  .history-head {
+    display: flex;
+    align-items: center;
+    gap: .45rem;
+    flex-wrap: wrap;
+    font-size: .85rem;
+    font-weight: 800;
+  }
+  .history-sub {
+    font-size: .77rem;
+    color: var(--muted);
+    margin-top: .18rem;
+  }
+  .history-note {
+    font-size: .76rem;
+    color: var(--amber-text);
+    background: var(--amber-bg);
+    border-radius: 7px;
+    padding: .28rem .5rem;
+    margin-top: .32rem;
+    display: inline-block;
+  }
+  .status-txt {
+    font-size: .72rem;
+    font-weight: 800;
+    padding: .15rem .45rem;
+    border-radius: 6px;
+  }
+  .st-ok { background: var(--ok-bg); color: var(--ok-text); }
+  .st-warn { background: var(--amber-bg); color: var(--amber-text); }
+  .st-err { background: var(--danger-bg); color: var(--danger-text); }
+  .st-muted { background: var(--surface-muted); color: var(--muted); }
+
+  /* FULLSCREEN CAPTURE MODAL */
+  .modal-sheet {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(8, 13, 26, 0.78);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-sheet.show { display: flex; }
+  @media (min-width: 640px) {
+    .modal-sheet { align-items: center; padding: 1rem; }
+  }
+  .sheet-box {
+    width: 100%;
+    max-width: 520px;
+    max-height: 94vh;
+    overflow-y: auto;
+    background: var(--surface);
+    border-radius: 20px 20px 0 0;
+    padding: 1.1rem 1.1rem calc(1.1rem + env(safe-area-inset-bottom, 0px));
+    border: 1px solid var(--border);
+  }
+  @media (min-width: 640px) {
+    .sheet-box { border-radius: 20px; }
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    margin-bottom: .75rem;
+  }
+  .sheet-title {
+    font-size: 1.02rem;
+    font-weight: 800;
+  }
+  .cam-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    max-height: 54vh;
+    background: #0F172A;
+    border-radius: 14px;
+    overflow: hidden;
+    margin-bottom: .75rem;
+  }
+  .cam-stage video,
+  .cam-stage img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .cam-stage video.mirrored {
+    transform: scaleX(-1);
+  }
+  .cam-flip-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.28);
+    background: rgba(15, 23, 42, 0.65);
+    color: #FFFFFF;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 1rem;
+  }
+  .cam-overlay-info {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: .6rem .75rem;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.78));
+    color: #FFFFFF;
+    font-size: .74rem;
+    line-height: 1.35;
+  }
+  .gps-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    padding: .62rem .8rem;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-muted);
+    font-size: .8rem;
+    margin-bottom: .75rem;
+  }
+  .gps-bar.ok { background: var(--ok-bg); border-color: var(--ok-border); color: var(--ok-text); }
+  .gps-bar.warn { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber-text); }
+  .gps-bar.err { background: var(--danger-bg); border-color: var(--danger-border); color: var(--danger-text); }
+
+  .preview-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    font-size: .76rem;
+    color: var(--muted);
+    margin-bottom: .65rem;
+  }
+  .sheet-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .6rem;
+  }
+
+  /* PHOTO VIEWER MODAL */
+  .photo-view-img {
+    width: 100%;
+    max-height: 62vh;
+    object-fit: contain;
+    border-radius: 12px;
+    background: #0F172A;
+    margin-bottom: .75rem;
+  }
+
+  /* TOAST */
+  .toast-msg {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translateX(-50%) translateY(16px);
+    z-index: 120;
+    background: #0F172A;
+    color: #FFFFFF;
+    padding: .72rem 1.1rem;
+    border-radius: 12px;
+    font-size: .84rem;
+    font-weight: 700;
+    max-width: calc(100vw - 2rem);
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.30);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+    text-align: center;
+  }
+  .toast-msg.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  .toast-msg.ok { background: #065F46; }
+  .toast-msg.err { background: #991B1B; }
+
+  /* GPS / KAMERA GUIDE & REMINDER */
+  .gps-reminder-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: .45rem;
+    margin-top: .55rem;
+  }
+  .guide-tabs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .45rem;
+    margin-bottom: .85rem;
+  }
+  .guide-tab {
+    padding: .58rem .75rem;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-muted);
+    color: var(--text-soft);
+    font-family: inherit;
+    font-size: .82rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+  }
+  .guide-tab.active {
+    background: var(--teal);
+    border-color: var(--teal);
+    color: #FFFFFF;
+  }
+  .guide-steps {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: .55rem;
+    margin-bottom: .9rem;
+  }
+  .guide-steps li {
+    background: var(--surface-muted);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: .7rem .82rem;
+    font-size: .82rem;
+    line-height: 1.5;
+    color: var(--text-soft);
+  }
+  .guide-steps li b { color: var(--text); }
+  .gps-quick-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: .5rem;
+    flex-wrap: wrap;
+    margin-top: .7rem;
+    padding-top: .65rem;
+    border-top: 1px solid var(--border);
+    font-size: .78rem;
+    color: var(--muted);
+  }
+  .link-btn {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--teal);
+    font-family: inherit;
+    font-size: .79rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .32rem;
+  }
+  html.dark .link-btn { color: #5EEAD4; }
+  .inapp-copy-btn {
+    margin-left: .45rem;
+    margin-top: .25rem;
+    padding: .28rem .65rem;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.45);
+    background: rgba(15, 23, 42, 0.25);
+    color: #FFFFFF;
+    font-family: inherit;
+    font-size: .76rem;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: .3rem;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+
+<div class="inapp-banner" id="inapp-banner" role="alert">
+  <i class="fas fa-exclamation-triangle"></i>
+  Anda membuka halaman ini di dalam aplikasi (WhatsApp/Instagram/Facebook/TikTok). Agar <b>Kamera Selfie &amp; GPS</b> berjalan lancar, buka langsung di <b>Safari (iPhone)</b> atau <b>Chrome (Android)</b>.
+  <button type="button" class="inapp-copy-btn" id="btn-copy-pkl-link"><i class="fas fa-copy"></i> Salin Link</button>
+</div>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a href="index.html" class="brand-wrap">
+      <img src="https://i.ibb.co.com/qYCXWRYX/Logo-SMK-BKC.png" alt="Logo SMK BKC" class="brand-logo" referrerpolicy="no-referrer">
+      <div>
+        <div class="brand-title">Portal PKL</div>
+        <div class="brand-sub">SMK Bhakti Kencana Ciawi</div>
+      </div>
+    </a>
+    <div class="top-actions">
+      <span class="clock-chip mono" id="live-clock">--:--:--</span>
+      <button type="button" class="icon-btn hidden" id="btn-refresh" title="Muat Ulang Status" aria-label="Muat ulang status">
+        <i class="fas fa-rotate-right"></i>
+      </button>
+      <button type="button" class="icon-btn" id="btn-theme" title="Ganti Tema" aria-label="Ganti mode terang atau gelap">
+        <i class="fas fa-moon" id="theme-icon"></i>
+      </button>
+      <button type="button" class="icon-btn danger hidden" id="btn-logout" title="Keluar" aria-label="Keluar dari Portal PKL">
+        <i class="fas fa-right-from-bracket"></i>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="app-shell">
+  <!-- VIEW 1: LOGIN SISWA PKL -->
+  <section id="view-login" class="login-wrap">
+    <div class="login-hero">
+      <div class="login-badge-icon"><i class="fas fa-briefcase-medical"></i></div>
+      <h1>Absensi PKL Siswa</h1>
+      <p>Masuk menggunakan <b>NIS</b> dan <b>PIN PKL (6 digit)</b> dari Pembimbing atau Koordinator PKL.</p>
+    </div>
+
+    <div class="card">
+      <div id="login-error" class="alert-box alert-danger hidden" role="alert"></div>
+      <form id="form-login-pkl" autocomplete="off">
+        <div class="field">
+          <label for="input-nis">NIS Siswa</label>
+          <input type="text" id="input-nis" inputmode="text" placeholder="Contoh: 232410001" required autocomplete="username">
+        </div>
+        <div class="field">
+          <label for="input-pin">PIN PKL (6 Digit)</label>
+          <input type="password" id="input-pin" inputmode="numeric" maxlength="12" placeholder="Masukkan 6 digit PIN PKL" required autocomplete="current-password">
+        </div>
+        <label class="remember-row">
+          <input type="checkbox" id="chk-remember" checked>
+          <span>Ingat sesi login di HP ini</span>
+        </label>
+        <button type="submit" class="btn btn-teal btn-block" id="btn-login-submit">
+          <i class="fas fa-right-to-bracket"></i> Masuk Portal PKL
+        </button>
+      </form>
+      <div style="margin-top:.9rem; text-align:center;">
+        <a href="index.html" style="font-size:.83rem; font-weight:700; color:var(--muted); text-decoration:none;">
+          <i class="fas fa-arrow-left"></i> Kembali ke Beranda BKCSiplin
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 2: DASHBOARD SISWA PKL -->
+  <section id="view-main" class="hidden">
+    <div id="dummy-notice" class="alert-box alert-amber hidden">
+      <i class="fas fa-flask"></i> <strong>Mode Uji Coba Dummy:</strong> Akun ini adalah akun percobaan PKL. Jeda Datang &rarr; Pulang dipersingkat (10 detik) khusus untuk pengujian.
+    </div>
+
+    <!-- BANNER MINTA SELFIE ULANG -->
+    <div id="banner-minta-ulang" class="hidden"></div>
+
+    <!-- BANNER SHIFT MALAM KEMARIN -->
+    <div id="banner-shift-kemarin" class="alert-box alert-amber hidden">
+      <div style="font-weight:800; margin-bottom:.3rem;"><i class="fas fa-moon"></i> Shift Kemarin Belum Ditutup</div>
+      <div id="txt-shift-kemarin" style="margin-bottom:.6rem;"></div>
+      <button type="button" class="btn btn-amber btn-sm btn-block" id="btn-tutup-shift-kemarin">
+        <i class="fas fa-camera"></i> Tutup Pulang Shift Kemarin
+      </button>
+    </div>
+
+    <!-- KARTU IDENTITAS & TEMPAT PKL -->
+    <div class="card">
+      <div class="id-header">
+        <div>
+          <div class="student-name" id="st-nama">Memuat...</div>
+          <div class="student-meta"><span class="mono" id="st-nis">-</span> &middot; <span id="st-kelas">-</span></div>
+        </div>
+        <a id="btn-wa-pembimbing" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-wa hidden">
+          <i class="fab fa-whatsapp"></i> Pembimbing
+        </a>
+      </div>
+      <div class="place-box">
+        <div class="place-row"><i class="fas fa-hospital"></i><div><b id="pl-nama">-</b><div id="pl-alamat" style="font-size:.77rem; color:var(--muted);"></div></div></div>
+        <div class="place-row"><i class="fas fa-user-tie"></i><div>Pembimbing Sekolah: <b id="pl-pembimbing">-</b></div></div>
+        <div class="place-row"><i class="fas fa-calendar-days"></i><div>Periode: <b class="mono" id="pl-periode">-</b></div></div>
+      </div>
+    </div>
+
+    <!-- STATUS & TOMBOL ABSEN HARI INI -->
+    <div class="card">
+      <div class="section-label">
+        <span><i class="fas fa-clock"></i> Presensi Hari Ini</span>
+        <span class="mono" id="today-date-label">-</span>
+      </div>
+
+      <div id="ket-hari-ini-box" class="alert-box alert-amber hidden"></div>
+
+      <div class="today-grid">
+        <div class="slot-box" id="slot-datang">
+          <div class="slot-title">Datang</div>
+          <div class="slot-time mono" id="jam-datang">--:--</div>
+          <div class="slot-sub" id="sub-datang">Belum absen</div>
+        </div>
+        <div class="slot-box" id="slot-pulang">
+          <div class="slot-title">Pulang</div>
+          <div class="slot-time mono" id="jam-pulang">--:--</div>
+          <div class="slot-sub" id="sub-pulang">Belum absen</div>
+        </div>
+      </div>
+
+      <div class="action-pair">
+        <button type="button" class="btn btn-teal" id="btn-absen-datang">
+          <i class="fas fa-camera"></i> Absen Datang
+        </button>
+        <button type="button" class="btn btn-blue" id="btn-absen-pulang">
+          <i class="fas fa-right-from-bracket"></i> Absen Pulang
+        </button>
+      </div>
+      <div class="action-note" id="action-helper-note"></div>
+
+      <!-- PENGINGAT GPS MATI / BELUM DIIZINKAN (SEMUA HP) -->
+      <div id="dash-gps-reminder" class="alert-box alert-danger hidden" style="margin-top:.75rem; margin-bottom:0;" role="alert">
+        <div style="font-weight:800; margin-bottom:.25rem;"><i class="fas fa-location-dot"></i> Lokasi (GPS) HP / Browser Sedang Mati atau Diblokir</div>
+        <div id="dash-gps-reminder-msg">Aktifkan Lokasi/GPS di HP Anda dan izinkan akses Lokasi pada browser agar bisa melakukan absensi PKL.</div>
+        <div class="gps-reminder-actions">
+          <button type="button" class="btn btn-amber btn-sm" id="btn-dash-gps-guide">
+            <i class="fas fa-circle-question"></i> Cara Aktifkan GPS
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-dash-gps-test">
+            <i class="fas fa-location-crosshairs"></i> Cek GPS Sekarang
+          </button>
+        </div>
+      </div>
+
+      <div class="gps-quick-row">
+        <span><i class="fas fa-location-dot"></i> Pastikan GPS/Lokasi HP aktif sebelum absen.</span>
+        <button type="button" class="link-btn" id="btn-open-gps-guide">
+          <i class="fas fa-circle-info"></i> Panduan GPS &amp; Kamera
+        </button>
+      </div>
+    </div>
+
+    <!-- STATISTIK PRIBADI -->
+    <div class="card">
+      <div class="section-label"><span><i class="fas fa-chart-simple"></i> Ringkasan PKL Saya</span></div>
+      <div class="stats-grid">
+        <div class="stat-cell"><div class="stat-val mono" id="stat-hadir">0</div><div class="stat-lbl">Hadir</div></div>
+        <div class="stat-cell"><div class="stat-val mono" id="stat-luar">0</div><div class="stat-lbl">Luar Radius</div></div>
+        <div class="stat-cell"><div class="stat-val mono" id="stat-si">0</div><div class="stat-lbl">Sakit / Izin</div></div>
+        <div class="stat-cell"><div class="stat-val mono" id="stat-alpa">0</div><div class="stat-lbl">Alpa</div></div>
+      </div>
+    </div>
+
+    <!-- RIWAYAT PRESENSI PKL -->
+    <div class="card">
+      <div class="section-label">
+        <span><i class="fas fa-clock-rotate-left"></i> Riwayat Terakhir</span>
+        <span style="font-weight:600; text-transform:none;">Maks. 20 catatan</span>
+      </div>
+      <div id="riwayat-list">
+        <div style="font-size:.84rem; color:var(--muted); text-align:center; padding:1rem 0;">Belum ada riwayat presensi PKL.</div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- MODAL KAMERA SELFIE & GPS -->
+<div class="modal-sheet" id="modal-camera" role="dialog" aria-modal="true" aria-labelledby="cam-modal-title">
+  <div class="sheet-box">
+    <div class="sheet-head">
+      <div class="sheet-title" id="cam-modal-title">Absen Datang PKL</div>
+      <button type="button" class="icon-btn" id="btn-close-cam" aria-label="Tutup kamera">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+
+    <div id="cam-error-box" class="alert-box alert-danger hidden"></div>
+
+    <!-- STAGE 1: LIVE CAMERA -->
+    <div id="stage-live">
+      <div class="cam-stage">
+        <video id="cam-video" autoplay playsinline webkit-playsinline muted class="mirrored"></video>
+        <button type="button" class="cam-flip-btn" id="btn-flip-cam" title="Balik Kamera" aria-label="Ganti kamera depan atau belakang">
+          <i class="fas fa-camera-rotate"></i>
+        </button>
+        <div class="cam-overlay-info">
+          <div id="cam-ov-line1" style="font-weight:700;"></div>
+          <div id="cam-ov-line2" class="mono"></div>
+        </div>
+      </div>
+
+      <div class="gps-bar" id="gps-status-bar">
+        <div id="gps-status-text"><i class="fas fa-spinner fa-spin"></i> Mencari titik GPS lokasi Anda...</div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-refresh-gps">
+          <i class="fas fa-location-crosshairs"></i> Perbarui
+        </button>
+      </div>
+
+      <!-- PENGINGAT GPS MATI / AKURASI RENDAH (>500m / iPhone Lokasi Tepat Mati) -->
+      <div id="cam-gps-alert" class="alert-box alert-amber hidden" role="alert">
+        <div id="cam-gps-alert-title" style="font-weight:800; margin-bottom:.25rem;"></div>
+        <div id="cam-gps-alert-desc"></div>
+        <div class="gps-reminder-actions">
+          <button type="button" class="btn btn-amber btn-sm" id="btn-cam-gps-guide">
+            <i class="fas fa-circle-question"></i> Cara Aktifkan GPS
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cam-gps-retry">
+            <i class="fas fa-rotate-right"></i> Coba Kunci GPS Lagi
+          </button>
+        </div>
+      </div>
+
+      <button type="button" class="btn btn-teal btn-block" id="btn-capture-photo" disabled>
+        <i class="fas fa-camera"></i> Ambil Foto Selfie
+      </button>
+    </div>
+
+    <!-- STAGE 2: PREVIEW WATERMARK & KIRIM -->
+    <div id="stage-preview" class="hidden">
+      <div class="cam-stage">
+        <img id="preview-img" alt="Pratinjau foto selfie absen PKL">
+      </div>
+
+      <div class="preview-meta">
+        <span id="preview-size-info">Ukuran foto: -</span>
+        <span class="mono" id="preview-countdown">Berlaku 03:00</span>
+      </div>
+
+      <div class="gps-bar" id="preview-gps-bar">
+        <div id="preview-gps-text">-</div>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-preview-refresh-gps">
+          <i class="fas fa-location-crosshairs"></i> Perbarui GPS
+        </button>
+      </div>
+
+      <div id="preview-gps-alert" class="alert-box alert-amber hidden" role="alert">
+        <div id="preview-gps-alert-title" style="font-weight:800; margin-bottom:.25rem;"></div>
+        <div id="preview-gps-alert-desc"></div>
+        <div class="gps-reminder-actions">
+          <button type="button" class="btn btn-amber btn-sm" id="btn-preview-gps-guide">
+            <i class="fas fa-circle-question"></i> Cara Aktifkan Lokasi Tepat
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-preview-gps-retry">
+            <i class="fas fa-location-crosshairs"></i> Perbarui GPS
+          </button>
+        </div>
+      </div>
+
+      <div class="field hidden" id="wrap-catatan-siswa">
+        <label for="input-catatan-siswa">Keterangan (Opsional — misal: tugas luar / kunjungan / GPS meleset)</label>
+        <textarea id="input-catatan-siswa" maxlength="250" placeholder="Tulis keterangan singkat jika berada di luar radius lokasi PKL..."></textarea>
+      </div>
+
+      <div class="sheet-actions">
+        <button type="button" class="btn btn-ghost" id="btn-retake-photo">
+          <i class="fas fa-rotate-left"></i> Foto Ulang
+        </button>
+        <button type="button" class="btn btn-teal" id="btn-submit-absen">
+          <i class="fas fa-paper-plane"></i> Kirim Absen
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL PANDUAN AKTIFKAN GPS & KAMERA (iPHONE & ANDROID) -->
+<div class="modal-sheet" id="modal-gps-guide" role="dialog" aria-modal="true" aria-labelledby="gps-guide-title">
+  <div class="sheet-box">
+    <div class="sheet-head">
+      <div class="sheet-title" id="gps-guide-title"><i class="fas fa-location-dot" style="color:var(--teal);"></i> Panduan Aktifkan GPS &amp; Kamera</div>
+      <button type="button" class="icon-btn" id="btn-close-gps-guide" aria-label="Tutup panduan GPS">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+
+    <div class="guide-tabs">
+      <button type="button" class="guide-tab" id="tab-guide-ios" data-guide-os="ios">
+        <i class="fab fa-apple"></i> iPhone (Safari)
+      </button>
+      <button type="button" class="guide-tab" id="tab-guide-android" data-guide-os="android">
+        <i class="fab fa-android"></i> Android (Chrome)
+      </button>
+    </div>
+
+    <ol class="guide-steps" id="guide-panel-ios">
+      <li><b>1. Buka di Safari (Bukan WhatsApp/IG):</b> Jika tadi klik link dari WhatsApp, ketuk ikon Safari di pojok kanan bawah atau salin link <b>bkcsiplin.sch.id/pkl.html</b> lalu tempel di Safari.</li>
+      <li><b>2. Aktifkan Layanan Lokasi &amp; Lokasi Tepat:</b> Buka <b>Pengaturan iPhone &rarr; Privasi &amp; Keamanan &rarr; Layanan Lokasi</b> (nyalakan) &rarr; pilih <b>Situs Web Safari</b> &rarr; pilih <b>Saat Menggunakan App</b> dan pastikan tombol <b>Lokasi Tepat (Precise Location)</b> dalam kondisi <b>AKTIF (Hijau)</b>.</li>
+      <li><b>3. Izinkan Kamera &amp; Lokasi di Situs:</b> Di Safari, ketuk ikon <b>AA / pengaturan</b> di kiri bilah alamat &rarr; <b>Pengaturan Situs Web</b> &rarr; atur <b>Kamera = Izinkan</b> dan <b>Lokasi = Izinkan</b>.</li>
+      <li><b>4. Jika di Dalam Gedung:</b> Mendekat sebentar ke jendela atau pintu keluar agar sinyal GPS akurat (tidak meleset).</li>
+    </ol>
+
+    <ol class="guide-steps hidden" id="guide-panel-android">
+      <li><b>1. Buka di Google Chrome:</b> Jangan buka dari browser dalam WhatsApp/Instagram. Ketuk titik tiga pojok kanan atas lalu pilih <b>Buka di Chrome</b>.</li>
+      <li><b>2. Nyalakan Lokasi / GPS HP:</b> Tarik layar dari atas ke bawah lalu nyalakan ikon <b>Lokasi / GPS</b>. Untuk hasil paling akurat, buka <b>Pengaturan &rarr; Lokasi &rarr; Layanan Lokasi &rarr; Akurasi Lokasi Google</b> lalu aktifkan.</li>
+      <li><b>3. Izinkan Lokasi &amp; Kamera di Chrome:</b> Ketuk ikon <b>gembok / pengaturan</b> di sebelah alamat <b>bkcsiplin.sch.id</b> &rarr; pilih <b>Izin</b> &rarr; pastikan <b>Lokasi</b> dan <b>Kamera</b> dalam kondisi <b>Diizinkan</b>.</li>
+      <li><b>4. Jika GPS Masih Lambat:</b> Buka Google Maps sebentar 3 detik lalu kembali ke halaman ini dan klik <b>Perbarui GPS</b>.</li>
+    </ol>
+
+    <button type="button" class="btn btn-teal btn-block" id="btn-gps-guide-done">
+      <i class="fas fa-location-crosshairs"></i> Saya Sudah Aktifkan &mdash; Cek GPS Sekarang
+    </button>
+  </div>
+</div>
+
+<!-- MODAL LIHAT FOTO RIWAYAT -->
+<div class="modal-sheet" id="modal-photo-view" role="dialog" aria-modal="true" aria-labelledby="pv-title">
+  <div class="sheet-box">
+    <div class="sheet-head">
+      <div class="sheet-title" id="pv-title">Bukti Foto Selfie PKL</div>
+      <button type="button" class="icon-btn" id="btn-close-pv" aria-label="Tutup pratinjau foto">
+        <i class="fas fa-xmark"></i>
+      </button>
+    </div>
+    <img id="pv-img" class="photo-view-img" alt="Foto absensi PKL" referrerpolicy="no-referrer">
+    <div id="pv-meta" style="font-size:.82rem; color:var(--text-soft); margin-bottom:.8rem;"></div>
+    <div class="sheet-actions">
+      <a id="pv-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost hidden">
+        <i class="fas fa-map-location-dot"></i> Google Maps
+      </a>
+      <a id="pv-full-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-blue">
+        <i class="fas fa-up-right-from-square"></i> Ukuran Penuh
+      </a>
+    </div>
+  </div>
+</div>
+
+<div class="toast-msg" id="toast-msg" role="status"></div>
+
+<script src="api-config.js"></script>
+<script src="maintenance.js"></script>
+<script src="pwa.js" defer></script>
+<script>
+(function () {
+  const API_URL = window.BKC_API_URL || 'https://script.google.com/macros/s/AKfycbzrtKQLgECnB1PqFm9Tl9QpA79-y7XQFB5G96mfiXPwXupLAyucnqc16kKrYDjEYR1E/exec';
+  const STORAGE_TOKEN = 'bkc_pkl_token';
+
+  let pklToken = sessionStorage.getItem(STORAGE_TOKEN) || localStorage.getItem(STORAGE_TOKEN) || '';
+  let statusData = null;
+  let serverClockOffsetMs = 0;
+
+  // State Kamera & GPS
+  let activeJenis = 'DATANG';
+  let activeTargetTanggal = '';
+  let camStream = null;
+  let currentFacing = 'user';
+  let gpsWatchId = null;
+  let gpsFallbackTimer = null;
+  let currentGps = null; // { lat, lng, accuracy, distanceM, statusLokasi, ts }
+  let rawFrameCanvas = null; // Frame mentah tanpa watermark agar bisa di-restamp jika klik Perbarui GPS
+  let capturedBase64 = '';
+  let previewExpiryTimer = null;
+  let previewExpiresAt = 0;
+  let isSubmitting = false;
+
+  const $ = id => document.getElementById(id);
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function safeHttpsUrl(url) {
+    const s = String(url || '').trim();
+    return /^https:\/\//i.test(s) ? s : '';
+  }
+
+  function formatWaUrl(hp, text) {
+    let clean = String(hp || '').replace(/[^0-9]/g, '');
+    if (!clean) return '';
+    if (clean.startsWith('0')) clean = '62' + clean.slice(1);
+    else if (!clean.startsWith('62')) clean = '62' + clean;
+    return 'https://wa.me/' + clean + (text ? '?text=' + encodeURIComponent(text) : '');
+  }
+
+  let toastTimer = null;
+  function showToast(msg, type) {
+    const el = $('toast-msg');
+    el.textContent = msg;
+    el.className = 'toast-msg show ' + (type || '');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.className = 'toast-msg'; }, 3400);
+  }
+
+  // Deteksi perangkat & in-app browser (WA / IG / FB / LINE / TikTok)
+  const uaStr = navigator.userAgent || '';
+  const isIOSDevice = /iPad|iPhone|iPod/i.test(uaStr) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  (function checkInAppBrowser() {
+    if (/WhatsApp|Instagram|FBAN|FBAV|Line\/|MicroMessenger|BytedanceWebview|Musical_ly|TikTok/i.test(uaStr)) {
+      $('inapp-banner').classList.add('show');
+    }
+  })();
+
+  $('btn-copy-pkl-link').addEventListener('click', async () => {
+    const url = window.location.href;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(url);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = url;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        ta.remove();
+      }
+      showToast('Link disalin! Buka Safari/Chrome lalu tempel link.', 'ok');
+    } catch (_) {
+      showToast('Buka Safari/Chrome lalu ketik: bkcsiplin.sch.id/pkl.html', 'ok');
+    }
+  });
+
+  // Modal Panduan GPS & Kamera (otomatis pilih tab iPhone / Android)
+  function switchGuideTab(os) {
+    const isIos = os === 'ios';
+    $('tab-guide-ios').classList.toggle('active', isIos);
+    $('tab-guide-android').classList.toggle('active', !isIos);
+    $('guide-panel-ios').classList.toggle('hidden', !isIos);
+    $('guide-panel-android').classList.toggle('hidden', isIos);
+  }
+  function openGpsGuideModal() {
+    switchGuideTab(isIOSDevice ? 'ios' : 'android');
+    $('modal-gps-guide').classList.add('show');
+  }
+  function closeGpsGuideModal() {
+    $('modal-gps-guide').classList.remove('show');
+  }
+  $('tab-guide-ios').addEventListener('click', () => switchGuideTab('ios'));
+  $('tab-guide-android').addEventListener('click', () => switchGuideTab('android'));
+  $('btn-close-gps-guide').addEventListener('click', closeGpsGuideModal);
+  $('modal-gps-guide').addEventListener('click', (e) => {
+    if (e.target === $('modal-gps-guide')) closeGpsGuideModal();
+  });
+  ['btn-open-gps-guide', 'btn-dash-gps-guide', 'btn-cam-gps-guide', 'btn-preview-gps-guide'].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener('click', openGpsGuideModal);
+  });
+
+  // Cek izin GPS di Dashboard untuk memunculkan pengingat otomatis jika GPS diblokir
+  function checkDashboardGpsPermission() {
+    if (!navigator.geolocation) {
+      $('dash-gps-reminder-msg').textContent = 'Browser HP ini tidak mendukung GPS. Gunakan Safari (iPhone) atau Chrome (Android).';
+      $('dash-gps-reminder').classList.remove('hidden');
+      return;
+    }
+    if (navigator.permissions && navigator.permissions.query) {
+      navigator.permissions.query({ name: 'geolocation' }).then(st => {
+        const sync = () => {
+          $('dash-gps-reminder').classList.toggle('hidden', st.state !== 'denied');
+        };
+        sync();
+        st.onchange = sync;
+      }).catch(() => {});
+    }
+  }
+
+  function runQuickGpsCheck() {
+    if (!navigator.geolocation) {
+      showToast('Browser tidak mendukung GPS.', 'err');
+      return;
+    }
+    showToast('Memeriksa sinyal GPS HP Anda...', '');
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const acc = Math.round(pos.coords.accuracy || 0);
+        $('dash-gps-reminder').classList.add('hidden');
+        if (acc > 500) {
+          showToast(
+            isIOSDevice
+              ? `GPS aktif tapi kurang akurat (±${acc}m). Pastikan "Lokasi Tepat" di iPhone menyala.`
+              : `GPS aktif tapi kurang akurat (±${acc}m). Aktifkan Akurasi Tinggi di GPS HP.`,
+            'err'
+          );
+        } else {
+          showToast(`GPS aktif dan siap digunakan (akurasi ±${acc} m).`, 'ok');
+        }
+      },
+      (err) => {
+        $('dash-gps-reminder-msg').textContent = err.code === 1
+          ? 'Izin Lokasi di browser masih ditolak. Klik "Cara Aktifkan GPS" untuk melihat langkah mudahnya.'
+          : 'GPS/Lokasi HP Anda masih mati atau belum mendapat sinyal. Nyalakan Lokasi HP lalu coba lagi.';
+        $('dash-gps-reminder').classList.remove('hidden');
+        showToast('GPS belum aktif atau izin lokasi masih ditolak.', 'err');
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
+    );
+  }
+  $('btn-dash-gps-test').addEventListener('click', runQuickGpsCheck);
+  $('btn-gps-guide-done').addEventListener('click', () => {
+    closeGpsGuideModal();
+    if ($('modal-camera').classList.contains('show')) {
+      startGpsWatch(false);
+      if (!$('stage-live').classList.contains('hidden')) startCameraStream();
+    } else {
+      runQuickGpsCheck();
+    }
+  });
+
+  // Theme Toggle
+  function syncThemeIcon() {
+    const isDark = document.documentElement.classList.contains('dark');
+    $('theme-icon').className = isDark ? 'fas fa-sun' : 'fas fa-moon';
+  }
+  syncThemeIcon();
+  $('btn-theme').addEventListener('click', () => {
+    const isDark = document.documentElement.classList.toggle('dark');
+    try { localStorage.setItem('bkc_theme', isDark ? 'dark' : 'light'); } catch (_) {}
+    syncThemeIcon();
+  });
+
+  // Server-synced WIB clock
+  function getServerWibParts() {
+    const nowServer = Date.now() + serverClockOffsetMs;
+    const wib = new Date(nowServer + 7 * 3600000);
+    const yyyy = wib.getUTCFullYear();
+    const mm = String(wib.getUTCMonth() + 1).padStart(2, '0');
+    const dd = String(wib.getUTCDate()).padStart(2, '0');
+    const HH = String(wib.getUTCHours()).padStart(2, '0');
+    const MI = String(wib.getUTCMinutes()).padStart(2, '0');
+    const SS = String(wib.getUTCSeconds()).padStart(2, '0');
+    return { dateId: `${dd}/${mm}/${yyyy}`, isoDate: `${yyyy}-${mm}-${dd}`, time: `${HH}:${MI}:${SS}`, hm: `${HH}:${MI}` };
+  }
+
+  function tickClock() {
+    const p = getServerWibParts();
+    $('live-clock').textContent = p.time;
+    const ov2 = $('cam-ov-line2');
+    if (ov2 && !$('modal-camera').classList.contains('hidden')) {
+      ov2.textContent = `${p.dateId} ${p.time} WIB` + (currentGps ? ` · ±${currentGps.accuracy}m` : '');
+    }
+  }
+  setInterval(tickClock, 1000);
+  tickClock();
+
+  function haversineM(lat1, lng1, lat2, lng2) {
+    const R = 6371000;
+    const toRad = d => (d * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
+  }
+
+  async function apiPost(action, payload, timeoutMs) {
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = setTimeout(() => { if (ctrl) ctrl.abort(); }, timeoutMs || 25000);
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        credentials: 'omit',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, token: pklToken, payload: payload || {} }),
+        signal: ctrl ? ctrl.signal : undefined
+      });
+      clearTimeout(timer);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } catch (err) {
+      clearTimeout(timer);
+      if (err && err.name === 'AbortError') throw new Error('Koneksi lambat / timeout. Coba lagi.');
+      throw err;
+    }
+  }
+
+  function showLoginView(errMsg) {
+    $('view-login').classList.remove('hidden');
+    $('view-main').classList.add('hidden');
+    $('btn-logout').classList.add('hidden');
+    $('btn-refresh').classList.add('hidden');
+    if (errMsg) {
+      $('login-error').textContent = errMsg;
+      $('login-error').classList.remove('hidden');
+    } else {
+      $('login-error').classList.add('hidden');
+    }
+  }
+
+  function clearStoredToken() {
+    pklToken = '';
+    try {
+      sessionStorage.removeItem(STORAGE_TOKEN);
+      localStorage.removeItem(STORAGE_TOKEN);
+    } catch (_) {}
+  }
+
+  // LOGIN SUBMIT
+  $('form-login-pkl').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nis = $('input-nis').value.trim();
+    const pin = $('input-pin').value.trim();
+    const remember = $('chk-remember').checked;
+    if (!nis || !pin) return;
+
+    const btn = $('btn-login-submit');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memeriksa akun...';
+    $('login-error').classList.add('hidden');
+
+    try {
+      const res = await apiPost('loginPklSiswa', { nis, pin }, 20000);
+      if (!res || !res.ok || !res.token) {
+        $('login-error').textContent = (res && res.message) || 'Login gagal.';
+        $('login-error').classList.remove('hidden');
+        return;
+      }
+      pklToken = res.token;
+      try {
+        sessionStorage.setItem(STORAGE_TOKEN, pklToken);
+        if (remember) localStorage.setItem(STORAGE_TOKEN, pklToken);
+        else localStorage.removeItem(STORAGE_TOKEN);
+      } catch (_) {}
+      $('input-pin').value = '';
+      await loadStatus();
+    } catch (err) {
+      $('login-error').textContent = 'Gagal terhubung ke server: ' + err.message;
+      $('login-error').classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-right-to-bracket"></i> Masuk Portal PKL';
+    }
+  });
+
+  // LOGOUT
+  $('btn-logout').addEventListener('click', async () => {
+    const oldTok = pklToken;
+    clearStoredToken();
+    try { await fetch(API_URL, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'logoutPklSiswa', token: oldTok }) }); } catch (_) {}
+    showLoginView();
+    showToast('Anda telah keluar dari Portal PKL.');
+  });
+
+  $('btn-refresh').addEventListener('click', () => loadStatus(true));
+
+  // LOAD STATUS SISWA
+  async function loadStatus(isManual) {
+    if (!pklToken) { showLoginView(); return; }
+    if (isManual) $('btn-refresh').innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+    try {
+      const res = await apiPost('getStatusPklSiswa', {}, 20000);
+      if (!res || !res.ok || !res.data) {
+        const msg = (res && res.message) || 'Sesi PKL berakhir.';
+        if (/sesi|token|login/i.test(msg)) {
+          clearStoredToken();
+          showLoginView(msg);
+        } else {
+          showToast(msg, 'err');
+        }
+        return;
+      }
+      statusData = res.data;
+      if (typeof statusData.server_time_ms === 'number') {
+        serverClockOffsetMs = statusData.server_time_ms - Date.now();
+      }
+      renderDashboard();
+      if (isManual) showToast('Status PKL diperbarui.', 'ok');
+    } catch (err) {
+      showToast('Gagal memuat status: ' + err.message, 'err');
+      if (!statusData) showLoginView('Gagal terhubung ke server. Periksa internet lalu coba lagi.');
+    } finally {
+      $('btn-refresh').innerHTML = '<i class="fas fa-rotate-right"></i>';
+    }
+  }
+
+  function renderDashboard() {
+    const d = statusData;
+    if (!d) return;
+    $('view-login').classList.add('hidden');
+    $('view-main').classList.remove('hidden');
+    $('btn-logout').classList.remove('hidden');
+    $('btn-refresh').classList.remove('hidden');
+    checkDashboardGpsPermission();
+
+    $('dummy-notice').classList.toggle('hidden', !d.is_dummy);
+
+    // Identitas
+    $('st-nama').textContent = d.siswa.nama || '-';
+    $('st-nis').textContent = d.siswa.nis || '-';
+    $('st-kelas').textContent = d.siswa.kelas || '-';
+    $('pl-nama').textContent = d.penempatan.nama_tempat || '-';
+    $('pl-alamat').textContent = d.penempatan.alamat || '';
+    $('pl-pembimbing').textContent = d.penempatan.nama_pembimbing || '-';
+    $('pl-periode').textContent = `${d.penempatan.tgl_mulai || '-'} s/d ${d.penempatan.tgl_selesai || '-'}`;
+
+    const waBtn = $('btn-wa-pembimbing');
+    const waUrl = formatWaUrl(d.penempatan.no_hp_pembimbing, `Assalamu'alaikum Bapak/Ibu ${d.penempatan.nama_pembimbing || 'Pembimbing'}, saya ${d.siswa.nama} (${d.siswa.kelas}) yang sedang PKL di ${d.penempatan.nama_tempat}. `);
+    if (waUrl) {
+      waBtn.href = waUrl;
+      waBtn.classList.remove('hidden');
+    } else {
+      waBtn.classList.add('hidden');
+    }
+
+    // Banner Minta Ulang
+    const muWrap = $('banner-minta-ulang');
+    if (Array.isArray(d.minta_ulang) && d.minta_ulang.length > 0) {
+      muWrap.innerHTML = d.minta_ulang.map(m => `
+        <div class="alert-box alert-amber">
+          <div style="font-weight:800; margin-bottom:.25rem;">
+            <i class="fas fa-triangle-exclamation"></i> Pembimbing Meminta Selfie Ulang (${escHtml(m.jenis)})
+          </div>
+          <div style="margin-bottom:.55rem;">
+            Catatan dari <b>${escHtml(m.oleh)}</b>: "${escHtml(m.catatan)}"
+          </div>
+          <button type="button" class="btn btn-amber btn-sm btn-block" data-retake-jenis="${escHtml(m.jenis)}">
+            <i class="fas fa-camera"></i> Ambil Selfie Ulang ${escHtml(m.jenis)} Sekarang
+          </button>
+        </div>
+      `).join('');
+      muWrap.classList.remove('hidden');
+      muWrap.querySelectorAll('[data-retake-jenis]').forEach(btn => {
+        btn.addEventListener('click', () => openCameraFlow(btn.dataset.retakeJenis, d.hari_ini.tanggal));
+      });
+    } else {
+      muWrap.innerHTML = '';
+      muWrap.classList.add('hidden');
+    }
+
+    // Banner Shift Malam Kemarin
+    const skBox = $('banner-shift-kemarin');
+    if (d.shift_kemarin) {
+      $('txt-shift-kemarin').textContent = `Anda absen Datang kemarin (${d.shift_kemarin.tanggal}) pukul ${d.shift_kemarin.jam_datang} WIB dan belum absen Pulang. Jika Anda shift malam, tutup pulang shift kemarin di sini.`;
+      skBox.classList.remove('hidden');
+    } else {
+      skBox.classList.add('hidden');
+    }
+
+    // Hari Ini
+    const hi = d.hari_ini;
+    $('today-date-label').textContent = hi.tanggal || '-';
+
+    const ketBox = $('ket-hari-ini-box');
+    if (hi.keterangan) {
+      ketBox.innerHTML = `<strong>Status Hari Ini: ${escHtml(hi.keterangan.status)}</strong> &mdash; ${escHtml(hi.keterangan.keterangan || '-')}`;
+      ketBox.classList.remove('hidden');
+    } else {
+      ketBox.classList.add('hidden');
+    }
+
+    const slotD = $('slot-datang');
+    if (hi.datang) {
+      slotD.classList.add('done');
+      $('jam-datang').textContent = hi.datang.jam + ' WIB';
+      $('sub-datang').textContent = formatLokasiLabel(hi.datang.status_lokasi, hi.datang.jarak_m) + ' · ' + formatValidasiLabel(hi.datang.validasi);
+    } else {
+      slotD.classList.remove('done');
+      $('jam-datang').textContent = '--:--';
+      $('sub-datang').textContent = 'Belum absen';
+    }
+
+    const slotP = $('slot-pulang');
+    if (hi.pulang) {
+      slotP.classList.add('done');
+      $('jam-pulang').textContent = hi.pulang.jam + ' WIB';
+      $('sub-pulang').textContent = formatLokasiLabel(hi.pulang.status_lokasi, hi.pulang.jarak_m) + ' · ' + formatValidasiLabel(hi.pulang.validasi);
+    } else {
+      slotP.classList.remove('done');
+      $('jam-pulang').textContent = '--:--';
+      $('sub-pulang').textContent = 'Belum absen';
+    }
+
+    $('btn-absen-datang').disabled = !hi.bisa_datang;
+    $('btn-absen-pulang').disabled = !hi.bisa_pulang;
+
+    const notes = [];
+    if (!hi.bisa_datang && hi.alasan_tutup_datang) notes.push('Datang: ' + hi.alasan_tutup_datang);
+    if (!hi.bisa_pulang && hi.alasan_tutup_pulang) notes.push('Pulang: ' + hi.alasan_tutup_pulang);
+    $('action-helper-note').textContent = notes.join(' · ');
+
+    // Statistik
+    const st = d.statistik || {};
+    $('stat-hadir').textContent = st.hadir || 0;
+    $('stat-luar').textContent = st.luar_radius || 0;
+    $('stat-si').textContent = (st.sakit || 0) + (st.izin || 0);
+    $('stat-alpa').textContent = st.alpa || 0;
+
+    // Riwayat
+    const rw = Array.isArray(d.riwayat) ? d.riwayat : [];
+    const rwEl = $('riwayat-list');
+    if (!rw.length) {
+      rwEl.innerHTML = '<div style="font-size:.84rem; color:var(--muted); text-align:center; padding:1rem 0;">Belum ada riwayat presensi PKL.</div>';
+    } else {
+      rwEl.innerHTML = rw.map((r, idx) => {
+        const valCls = r.validasi === 'SAH' ? 'st-ok'
+          : (r.validasi === 'MINTA_ULANG' ? 'st-warn'
+          : (r.validasi === 'TOLAK_ALPA' ? 'st-err' : 'st-muted'));
+        const lokCls = r.status_lokasi === 'LUAR_RADIUS' ? 'st-warn' : 'st-ok';
+        return `
+          <div class="history-item">
+            <div class="history-main">
+              <div class="history-head">
+                <span class="mono">${escHtml(r.tanggal)}</span>
+                <span>&middot;</span>
+                <span>${escHtml(r.jenis)} <span class="mono">${escHtml(r.jam)}</span></span>
+                <span class="status-txt ${lokCls}">${escHtml(formatLokasiLabel(r.status_lokasi, r.jarak_m))}</span>
+                <span class="status-txt ${valCls}">${escHtml(formatValidasiLabel(r.validasi))}</span>
+              </div>
+              <div class="history-sub">${escHtml(r.nama_tempat || '-')}</div>
+              ${r.catatan_validasi ? `<div class="history-note"><i class="fas fa-comment-dots"></i> ${escHtml(r.catatan_validasi)}</div>` : ''}
+            </div>
+            ${r.foto_thumb_url ? `<button type="button" class="btn btn-ghost btn-sm" data-view-photo="${idx}"><i class="fas fa-image"></i> Foto</button>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      rwEl.querySelectorAll('[data-view-photo]').forEach(btn => {
+        btn.addEventListener('click', () => openPhotoModal(rw[Number(btn.dataset.viewPhoto)]));
+      });
+    }
+  }
+
+  function formatLokasiLabel(st, jarak) {
+    if (st === 'DI_LOKASI') return jarak != null ? `Di Lokasi (${jarak}m)` : 'Di Lokasi';
+    if (st === 'LUAR_RADIUS') return jarak != null ? `Luar Radius (${jarak}m)` : 'Luar Radius';
+    return 'GPS Tercatat';
+  }
+  function formatValidasiLabel(v) {
+    if (v === 'SAH') return 'Sah';
+    if (v === 'MINTA_ULANG') return 'Minta Ulang';
+    if (v === 'TOLAK_ALPA') return 'Ditolak (Alpa)';
+    return 'Menunggu';
+  }
+
+  // BUTTON LISTENERS
+  $('btn-absen-datang').addEventListener('click', () => {
+    if (!statusData) return;
+    openCameraFlow('DATANG', statusData.hari_ini.tanggal);
+  });
+  $('btn-absen-pulang').addEventListener('click', () => {
+    if (!statusData) return;
+    openCameraFlow('PULANG', statusData.hari_ini.tanggal);
+  });
+  $('btn-tutup-shift-kemarin').addEventListener('click', () => {
+    if (!statusData || !statusData.shift_kemarin) return;
+    openCameraFlow('PULANG', statusData.shift_kemarin.tanggal);
+  });
+
+  // ============ CAMERA + LIVE GPS + WATERMARK FLOW ============
+  async function openCameraFlow(jenis, targetTanggal) {
+    activeJenis = jenis;
+    activeTargetTanggal = targetTanggal || (statusData && statusData.hari_ini.tanggal) || '';
+    currentGps = null;
+    rawFrameCanvas = null;
+    capturedBase64 = '';
+    $('input-catatan-siswa').value = '';
+    $('cam-error-box').classList.add('hidden');
+    $('cam-gps-alert').classList.add('hidden');
+    $('preview-gps-alert').classList.add('hidden');
+    $('stage-live').classList.remove('hidden');
+    $('stage-preview').classList.add('hidden');
+    $('btn-capture-photo').disabled = true;
+
+    const isKemarin = statusData && statusData.shift_kemarin && activeTargetTanggal === statusData.shift_kemarin.tanggal;
+    $('cam-modal-title').textContent = isKemarin
+      ? `Tutup Pulang Shift Kemarin (${activeTargetTanggal})`
+      : `Absen ${jenis === 'DATANG' ? 'Datang' : 'Pulang'} PKL`;
+    $('cam-ov-line1').textContent = `${statusData.siswa.nama} · ${statusData.penempatan.nama_tempat}`;
+    $('modal-camera').classList.add('show');
+
+    startGpsWatch();
+    await startCameraStream();
+  }
+
+  function closeCameraFlow() {
+    stopCameraStream();
+    stopGpsWatch();
+    clearInterval(previewExpiryTimer);
+    $('modal-camera').classList.remove('show');
+  }
+
+  $('btn-close-cam').addEventListener('click', closeCameraFlow);
+
+  function stopCameraStream() {
+    if (camStream) {
+      camStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} });
+      camStream = null;
+    }
+    const vid = $('cam-video');
+    if (vid) vid.srcObject = null;
+  }
+
+  async function startCameraStream() {
+    stopCameraStream();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showCamError('Browser HP Anda tidak mendukung kamera langsung. Buka bkcsiplin.sch.id/pkl.html menggunakan Safari (iPhone) atau Google Chrome (Android).');
+      return;
+    }
+    const constraintsList = [
+      { video: { facingMode: { ideal: currentFacing }, width: { ideal: 960 }, height: { ideal: 1280 } }, audio: false },
+      { video: { facingMode: currentFacing }, audio: false },
+      { video: true, audio: false }
+    ];
+    let lastErr = null;
+    for (const c of constraintsList) {
+      try {
+        camStream = await navigator.mediaDevices.getUserMedia(c);
+        lastErr = null;
+        break;
+      } catch (err) {
+        lastErr = err;
+        if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) break;
+      }
+    }
+    if (!camStream || lastErr) {
+      showCamError('Izin kamera ditolak atau kamera sedang dipakai aplikasi lain. Aktifkan izin Kamera di pengaturan Safari/Chrome lalu coba kembali.');
+      return;
+    }
+    try {
+      const vid = $('cam-video');
+      vid.setAttribute('playsinline', '');
+      vid.setAttribute('webkit-playsinline', '');
+      vid.srcObject = camStream;
+      vid.classList.toggle('mirrored', currentFacing === 'user');
+      await vid.play();
+      $('cam-error-box').classList.add('hidden');
+      updateCaptureReadyState();
+    } catch (err) {
+      showCamError('Kamera gagal diputar di browser. Coba tutup lalu buka kembali kamera, atau gunakan Safari/Chrome terbaru.');
+    }
+  }
+
+  $('btn-flip-cam').addEventListener('click', async () => {
+    currentFacing = currentFacing === 'user' ? 'environment' : 'user';
+    await startCameraStream();
+  });
+
+  function showCamError(msg) {
+    $('cam-error-box').textContent = msg;
+    $('cam-error-box').classList.remove('hidden');
+  }
+
+  function showGpsReminderBoxes(mode, title, desc) {
+    // mode: 'hide' | 'err' | 'warn'
+    const boxes = [
+      { wrap: $('cam-gps-alert'), t: $('cam-gps-alert-title'), d: $('cam-gps-alert-desc') },
+      { wrap: $('preview-gps-alert'), t: $('preview-gps-alert-title'), d: $('preview-gps-alert-desc') }
+    ];
+    boxes.forEach(b => {
+      if (!b.wrap) return;
+      if (mode === 'hide') {
+        b.wrap.classList.add('hidden');
+        return;
+      }
+      b.wrap.className = 'alert-box ' + (mode === 'err' ? 'alert-danger' : 'alert-amber');
+      b.t.innerHTML = (mode === 'err' ? '<i class="fas fa-location-dot"></i> ' : '<i class="fas fa-triangle-exclamation"></i> ') + escHtml(title);
+      b.d.textContent = desc;
+    });
+  }
+
+  function stopGpsWatch() {
+    if (gpsWatchId !== null && navigator.geolocation) {
+      try { navigator.geolocation.clearWatch(gpsWatchId); } catch (_) {}
+      gpsWatchId = null;
+    }
+    clearTimeout(gpsFallbackTimer);
+  }
+
+  function startGpsWatch(useLowAccuracy) {
+    stopGpsWatch();
+    if (!navigator.geolocation) {
+      updateGpsUi('err', 'Perangkat/browser tidak mendukung GPS.');
+      showGpsReminderBoxes('err', 'GPS Tidak Tersedia', 'Buka halaman ini menggunakan Safari (iPhone) atau Google Chrome (Android) agar lokasi dapat dibaca.');
+      return;
+    }
+    if (!useLowAccuracy) showGpsReminderBoxes('hide');
+    updateGpsUi('', useLowAccuracy ? 'Mencari lokasi jaringan (indoor)...' : 'Mencari titik GPS akurat...');
+
+    const opts = {
+      enableHighAccuracy: !useLowAccuracy,
+      maximumAge: 0,
+      timeout: 10000
+    };
+
+    gpsWatchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        clearTimeout(gpsFallbackTimer);
+        onGpsSuccess(pos);
+      },
+      (err) => {
+        if (!useLowAccuracy && (err.code === 3 || err.code === 2)) {
+          // Fallback otomatis ke lokasi jaringan saat sinyal satelit sulit di dalam gedung RS/Apotek
+          startGpsWatch(true);
+          return;
+        }
+        const isDenied = err.code === 1;
+        const msg = isDenied
+          ? 'Izin lokasi GPS ditolak. Aktifkan izin Lokasi di browser Anda.'
+          : 'GPS/Lokasi HP mati atau sinyal belum ditemukan. Aktifkan Lokasi HP lalu klik Perbarui.';
+        updateGpsUi('err', msg);
+        showGpsReminderBoxes(
+          'err',
+          isDenied ? 'Izin Lokasi Browser Ditolak' : 'Lokasi (GPS) HP Sedang Mati / Tidak Terdeteksi',
+          isIOSDevice
+            ? 'Aktifkan Layanan Lokasi & "Lokasi Tepat" untuk Safari di Pengaturan iPhone, lalu klik "Coba Kunci GPS Lagi".'
+            : 'Nyalakan ikon Lokasi/GPS di HP Android Anda dan pastikan izin Lokasi Chrome aktif, lalu klik "Coba Kunci GPS Lagi".'
+        );
+      },
+      opts
+    );
+
+    if (!useLowAccuracy) {
+      gpsFallbackTimer = setTimeout(() => {
+        if (!currentGps) startGpsWatch(true);
+      }, 10500);
+    }
+  }
+
+  function onGpsSuccess(pos) {
+    const lat = pos.coords.latitude;
+    const lng = pos.coords.longitude;
+    const accuracy = Math.round(pos.coords.accuracy || 0);
+    const pen = (statusData && statusData.penempatan) || {};
+    let distanceM = null;
+    let statusLokasi = 'TERCATAT';
+    if (pen.lat != null && pen.lng != null && (pen.lat !== 0 || pen.lng !== 0)) {
+      distanceM = haversineM(lat, lng, pen.lat, pen.lng);
+      statusLokasi = distanceM <= (pen.radius_m || 150) ? 'DI_LOKASI' : 'LUAR_RADIUS';
+    }
+    currentGps = { lat, lng, accuracy, distanceM, statusLokasi, ts: Date.now() };
+    $('dash-gps-reminder').classList.add('hidden');
+
+    let cls = 'ok';
+    let txt = '';
+    if (statusLokasi === 'DI_LOKASI') {
+      txt = `Di Lokasi PKL (${distanceM} m · akurasi ±${accuracy} m)`;
+    } else if (statusLokasi === 'LUAR_RADIUS') {
+      cls = 'warn';
+      txt = `Luar Radius: ${distanceM} m dari lokasi (batas ${pen.radius_m || 150} m · ±${accuracy} m)`;
+    } else {
+      txt = `GPS Tercatat (${lat.toFixed(5)}, ${lng.toFixed(5)} · ±${accuracy} m)`;
+    }
+    updateGpsUi(cls, txt);
+
+    // Peringatan otomatis bila akurasi GPS terlalu lebar (> 500 m) — khas iPhone "Lokasi Tepat" mati atau sinyal indoor lemah
+    if (accuracy > 500) {
+      showGpsReminderBoxes(
+        'warn',
+        `Akurasi GPS Sangat Lebar (±${accuracy} m)`,
+        isIOSDevice
+          ? 'Di iPhone, akurasi besar biasanya karena tombol "Lokasi Tepat (Precise Location)" masih MATI. Aktifkan di Pengaturan → Privasi → Layanan Lokasi → Situs Web Safari, lalu klik Perbarui GPS.'
+          : 'Sinyal GPS HP belum akurat. Pastikan Akurasi Lokasi Tinggi aktif atau mendekat sebentar ke jendela/pintu, lalu klik Perbarui GPS.'
+      );
+    } else {
+      showGpsReminderBoxes('hide');
+    }
+
+    updateCaptureReadyState();
+
+    // Jika sedang di tahap Preview dan user menekan Perbarui GPS, langsung perbarui watermark foto
+    if (!$('stage-preview').classList.contains('hidden') && rawFrameCanvas) {
+      renderWatermarkedPreview();
+    }
+  }
+
+  function updateGpsUi(cls, text) {
+    const icon = cls === 'ok' ? 'fa-circle-check' : (cls === 'warn' ? 'fa-triangle-exclamation' : (cls === 'err' ? 'fa-circle-xmark' : 'fa-spinner fa-spin'));
+    ['gps-status-bar', 'preview-gps-bar'].forEach(id => {
+      const el = $(id);
+      if (el) el.className = 'gps-bar ' + (cls || '');
+    });
+    $('gps-status-text').innerHTML = `<i class="fas ${icon}"></i> ${escHtml(text)}`;
+    $('preview-gps-text').innerHTML = `<i class="fas ${icon}"></i> ${escHtml(text)}`;
+  }
+
+  function updateCaptureReadyState() {
+    const vid = $('cam-video');
+    const ready = Boolean(camStream && vid && vid.videoWidth > 0 && currentGps);
+    $('btn-capture-photo').disabled = !ready;
+  }
+  ['loadedmetadata', 'canplay', 'playing'].forEach(ev => {
+    $('cam-video').addEventListener(ev, updateCaptureReadyState);
+  });
+
+  ['btn-refresh-gps', 'btn-preview-refresh-gps', 'btn-cam-gps-retry', 'btn-preview-gps-retry'].forEach(id => {
+    const el = $(id);
+    if (el) el.addEventListener('click', () => startGpsWatch(false));
+  });
+
+  // Pulihkan kamera & GPS otomatis saat siswa kembali dari Pengaturan HP (iPhone/Android)
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (!$('modal-camera').classList.contains('show')) return;
+    if (!currentGps || (currentGps && currentGps.accuracy > 500)) {
+      startGpsWatch(false);
+    }
+    if (!$('stage-live').classList.contains('hidden')) {
+      const trackEnded = !camStream || camStream.getVideoTracks().some(t => t.readyState === 'ended');
+      if (trackEnded) startCameraStream();
+    }
+  });
+
+  // CAPTURE & WATERMARK
+  $('btn-capture-photo').addEventListener('click', () => {
+    const vid = $('cam-video');
+    if (!vid || !vid.videoWidth || !currentGps) return;
+
+    const maxDim = 640;
+    const vw = vid.videoWidth;
+    const vh = vid.videoHeight;
+    const scale = Math.min(1, maxDim / Math.max(vw, vh));
+    const cw = Math.round(vw * scale);
+    const ch = Math.round(vh * scale);
+
+    rawFrameCanvas = document.createElement('canvas');
+    rawFrameCanvas.width = cw;
+    rawFrameCanvas.height = ch;
+    const rctx = rawFrameCanvas.getContext('2d');
+    // Un-mirror foto kamera depan agar orientasi sesuai aslinya (tidak terbalik)
+    if (currentFacing === 'user') {
+      rctx.translate(cw, 0);
+      rctx.scale(-1, 1);
+    }
+    rctx.drawImage(vid, 0, 0, cw, ch);
+
+    stopCameraStream();
+    renderWatermarkedPreview();
+    $('stage-live').classList.add('hidden');
+    $('stage-preview').classList.remove('hidden');
+    startPreviewExpiryTimer();
+  });
+
+  function renderWatermarkedPreview() {
+    if (!rawFrameCanvas || !currentGps || !statusData) return;
+    const cw = rawFrameCanvas.width;
+    const ch = rawFrameCanvas.height;
+    const out = document.createElement('canvas');
+    out.width = cw;
+    out.height = ch;
+    const ctx = out.getContext('2d');
+    ctx.drawImage(rawFrameCanvas, 0, 0);
+
+    // Pita watermark gelap di bagian bawah foto
+    const bandH = Math.max(66, Math.round(ch * 0.135));
+    ctx.fillStyle = 'rgba(8, 15, 30, 0.76)';
+    ctx.fillRect(0, ch - bandH, cw, bandH);
+
+    const padX = Math.max(10, Math.round(cw * 0.025));
+    const f1 = Math.max(11, Math.round(cw * 0.024));
+    const f2 = Math.max(10, Math.round(cw * 0.021));
+    const p = getServerWibParts();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.font = `700 ${f1}px "Plus Jakarta Sans", sans-serif`;
+    const line1 = `BKCSiplin PKL · ${activeJenis} · ${statusData.siswa.nama} (${statusData.siswa.nis})`;
+    ctx.fillText(line1.slice(0, 58), padX, ch - bandH + f1 + 8);
+
+    ctx.fillStyle = '#E2E8F0';
+    ctx.font = `600 ${f2}px "JetBrains Mono", monospace`;
+    const line2 = `${p.dateId} ${p.time} WIB · ${statusData.penempatan.nama_tempat}`;
+    ctx.fillText(line2.slice(0, 64), padX, ch - bandH + f1 + f2 + 16);
+
+    const lokTxt = currentGps.statusLokasi === 'DI_LOKASI'
+      ? `DI LOKASI (${currentGps.distanceM}m)`
+      : (currentGps.statusLokasi === 'LUAR_RADIUS' ? `LUAR RADIUS (${currentGps.distanceM}m)` : 'GPS TERCATAT');
+    ctx.fillStyle = currentGps.statusLokasi === 'LUAR_RADIUS' ? '#FDE047' : '#6EE7B7';
+    const line3 = `GPS ${currentGps.lat.toFixed(5)}, ${currentGps.lng.toFixed(5)} (±${currentGps.accuracy}m) · ${lokTxt}`;
+    ctx.fillText(line3.slice(0, 68), padX, ch - 10);
+
+    capturedBase64 = out.toDataURL('image/jpeg', 0.68);
+    $('preview-img').src = capturedBase64;
+    const kb = Math.round((capturedBase64.length * 3) / 4 / 1024);
+    $('preview-size-info').textContent = `Ukuran foto: ~${kb} KB (siap kirim)`;
+
+    // Tampilkan input catatan siswa otomatis jika di luar radius
+    $('wrap-catatan-siswa').classList.toggle('hidden', currentGps.statusLokasi !== 'LUAR_RADIUS');
+  }
+
+  function startPreviewExpiryTimer() {
+    clearInterval(previewExpiryTimer);
+    previewExpiresAt = Date.now() + 180000; // 3 menit
+    $('btn-submit-absen').disabled = false;
+    const tick = () => {
+      const sisa = Math.max(0, Math.ceil((previewExpiresAt - Date.now()) / 1000));
+      const m = String(Math.floor(sisa / 60)).padStart(2, '0');
+      const s = String(sisa % 60).padStart(2, '0');
+      $('preview-countdown').textContent = sisa > 0 ? `Berlaku ${m}:${s}` : 'Kedaluwarsa — Foto Ulang';
+      if (sisa <= 0) {
+        clearInterval(previewExpiryTimer);
+        $('btn-submit-absen').disabled = true;
+      }
+    };
+    tick();
+    previewExpiryTimer = setInterval(tick, 1000);
+  }
+
+  $('btn-retake-photo').addEventListener('click', async () => {
+    clearInterval(previewExpiryTimer);
+    rawFrameCanvas = null;
+    capturedBase64 = '';
+    $('stage-preview').classList.add('hidden');
+    $('stage-live').classList.remove('hidden');
+    $('cam-error-box').classList.add('hidden');
+    await startCameraStream();
+    updateCaptureReadyState();
+  });
+
+  // SUBMIT ABSENSI (AUTO-RETRY 1x UNTUK GANGGUAN JARINGAN SEMENTARA)
+  $('btn-submit-absen').addEventListener('click', async () => {
+    if (isSubmitting || !capturedBase64 || !currentGps) return;
+    if (Date.now() > previewExpiresAt) {
+      showToast('Foto sudah melewati batas 3 menit. Silakan klik Foto Ulang.', 'err');
+      return;
+    }
+
+    isSubmitting = true;
+    const btn = $('btn-submit-absen');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengirim...';
+    $('cam-error-box').classList.add('hidden');
+
+    const payload = {
+      jenis: activeJenis,
+      target_tanggal: activeTargetTanggal,
+      lat: currentGps.lat,
+      lng: currentGps.lng,
+      akurasi_m: currentGps.accuracy,
+      foto_base64: capturedBase64,
+      catatan_siswa: $('input-catatan-siswa').value.trim()
+    };
+
+    try {
+      let res = null;
+      try {
+        res = await apiPost('absenPklSiswa', payload, 35000);
+      } catch (firstErr) {
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mencoba ulang...';
+        res = await apiPost('absenPklSiswa', payload, 35000);
+      }
+
+      if (!res || !res.ok) {
+        showCamError((res && res.message) || 'Gagal mencatat absensi PKL.');
+        return;
+      }
+
+      closeCameraFlow();
+      showToast(res.message || 'Absensi PKL berhasil dicatat!', 'ok');
+      await loadStatus();
+    } catch (err) {
+      showCamError('Gagal mengirim absensi: ' + err.message + '. Foto tetap tersimpan di layar, silakan klik Kirim Absen lagi.');
+    } finally {
+      isSubmitting = false;
+      btn.disabled = Date.now() > previewExpiresAt;
+      btn.innerHTML = '<i class="fas fa-paper-plane"></i> Kirim Absen';
+    }
+  });
+
+  // PHOTO VIEWER MODAL
+  function openPhotoModal(item) {
+    if (!item) return;
+    $('pv-title').textContent = `Selfie ${item.jenis} · ${item.tanggal} (${item.jam} WIB)`;
+    $('pv-img').src = safeHttpsUrl(item.foto_thumb_url) || '';
+    $('pv-meta').textContent = `${item.nama_tempat || '-'} · ${formatLokasiLabel(item.status_lokasi, item.jarak_m)} · ${formatValidasiLabel(item.validasi)}` +
+      (item.catatan_siswa ? ` · Catatan Anda: "${item.catatan_siswa}"` : '');
+
+    const fullUrl = safeHttpsUrl(item.foto_view_url);
+    $('pv-full-link').href = fullUrl || '#';
+    $('pv-full-link').classList.toggle('hidden', !fullUrl);
+
+    const mapsLink = $('pv-maps-link');
+    if (item.lat != null && item.lng != null) {
+      mapsLink.href = `https://www.google.com/maps?q=${encodeURIComponent(item.lat + ',' + item.lng)}`;
+      mapsLink.classList.remove('hidden');
+    } else {
+      mapsLink.classList.add('hidden');
+    }
+    $('modal-photo-view').classList.add('show');
+  }
+  $('btn-close-pv').addEventListener('click', () => $('modal-photo-view').classList.remove('show'));
+  $('modal-photo-view').addEventListener('click', (e) => {
+    if (e.target === $('modal-photo-view')) $('modal-photo-view').classList.remove('show');
+  });
+
+  // INIT
+  if (pklToken) loadStatus();
+  else showLoginView();
+})();
+</script>
+</body>
+</html>

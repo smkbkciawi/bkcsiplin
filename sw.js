@@ -10,10 +10,11 @@
  *   (misalnya Portal Gerbang saat internet putus).
  * ============================================================================ */
 
-const CACHE_NAME = 'bkcsiplin-pwa-v2';
+const CACHE_NAME = 'bkcsiplin-pwa-v4';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './pkl.html',
   './manifest.json',
   './api-config.js',
   './maintenance.js',
@@ -87,9 +88,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML, JS, CSS, manifest lokal: Network-First agar update GitHub langsung masuk
+  // HTML, JS, CSS, manifest lokal: Network-First + revalidasi HTTP cache agar update langsung masuk
   event.respondWith(
-    fetch(req)
+    fetch(req, { cache: 'no-cache' })
       .then((res) => {
         if (res && res.ok) {
           const copy = res.clone();

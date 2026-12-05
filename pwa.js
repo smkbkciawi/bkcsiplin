@@ -23,10 +23,12 @@
   const isIOS = /iphone|ipad|ipod/.test(ua);
   const isInAppBrowser = /whatsapp|fban|fbav|instagram|line|telegram|wv\)/.test(ua);
 
-  // 1. Daftarkan Service Worker
+  // 1. Daftarkan Service Worker (updateViaCache: 'none' agar browser selalu cek sw.js terbaru)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .then((reg) => { try { reg.update(); } catch (_) {} })
+        .catch(() => {});
     });
   }
 

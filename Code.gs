@@ -6615,6 +6615,15 @@ function getOrCreateDrivePklMonthFolderId_(tglStr) {
   return fid;
 }
 
+// Jalankan fungsi ini 1x saja di editor Google Apps Script (klik Run)
+// untuk memunculkan pop-up izin Google Drive sebelum Deploy Web App.
+function aktivasiIzinDrivePkl() {
+  const fid = getOrCreateDrivePklMonthFolderId_(todayStr_());
+  const folder = DriveApp.getFolderById(fid);
+  Logger.log('Izin Google Drive PKL AKTIF! Folder siap: ' + folder.getName() + ' -> ' + folder.getUrl());
+  return { ok: true, folder_id: fid, folder_url: folder.getUrl() };
+}
+
 function uploadFotoPklDrive_(fotoBase64, nis, jenis, tglStr) {
   const raw = String(fotoBase64 || '').trim();
   const m = raw.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i);

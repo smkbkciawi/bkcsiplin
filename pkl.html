@@ -589,6 +589,19 @@
     object-fit: cover;
     display: block;
   }
+  #stage-preview .cam-stage {
+    aspect-ratio: auto;
+    max-height: 56vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #stage-preview .cam-stage img {
+    width: 100%;
+    height: auto;
+    max-height: 56vh;
+    object-fit: contain;
+  }
   .cam-stage video.mirrored {
     transform: scaleX(-1);
   }
@@ -1933,6 +1946,7 @@
     ctx.fillRect(0, ch - bandH, cw, bandH);
 
     const padX = Math.max(10, Math.round(cw * 0.025));
+    const maxW = Math.max(100, cw - padX * 2);
     const f1 = Math.max(11, Math.round(cw * 0.024));
     const f2 = Math.max(10, Math.round(cw * 0.021));
     const p = getServerWibParts();
@@ -1940,19 +1954,19 @@
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `700 ${f1}px "Plus Jakarta Sans", sans-serif`;
     const line1 = `BKCSiplin PKL · ${activeJenis} · ${statusData.siswa.nama} (${statusData.siswa.nis})`;
-    ctx.fillText(line1.slice(0, 58), padX, ch - bandH + f1 + 8);
+    ctx.fillText(line1.slice(0, 62), padX, ch - bandH + f1 + 8, maxW);
 
     ctx.fillStyle = '#E2E8F0';
     ctx.font = `600 ${f2}px "JetBrains Mono", monospace`;
     const line2 = `${p.dateId} ${p.time} WIB · ${statusData.penempatan.nama_tempat}`;
-    ctx.fillText(line2.slice(0, 64), padX, ch - bandH + f1 + f2 + 16);
+    ctx.fillText(line2.slice(0, 68), padX, ch - bandH + f1 + f2 + 16, maxW);
 
     const lokTxt = currentGps.statusLokasi === 'DI_LOKASI'
       ? `DI LOKASI (${currentGps.distanceM}m)`
       : (currentGps.statusLokasi === 'LUAR_RADIUS' ? `LUAR RADIUS (${currentGps.distanceM}m)` : 'GPS TERCATAT');
     ctx.fillStyle = currentGps.statusLokasi === 'LUAR_RADIUS' ? '#FDE047' : '#6EE7B7';
     const line3 = `GPS ${currentGps.lat.toFixed(5)}, ${currentGps.lng.toFixed(5)} (±${currentGps.accuracy}m) · ${lokTxt}`;
-    ctx.fillText(line3.slice(0, 68), padX, ch - 10);
+    ctx.fillText(line3.slice(0, 72), padX, ch - 10, maxW);
 
     capturedBase64 = out.toDataURL('image/jpeg', 0.68);
     $('preview-img').src = capturedBase64;

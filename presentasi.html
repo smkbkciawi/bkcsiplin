@@ -1202,6 +1202,7 @@
   <nav class="top-nav" aria-label="Navigasi Dokumen">
     <button type="button" id="nav-mode-manual" class="is-active">Buku Pedoman</button>
     <button type="button" id="nav-mode-slide">Mode Presentasi</button>
+    <a href="#bab-pkl" id="nav-jump-pkl" class="hide-sm">Portal PKL</a>
     <a href="#bab-telegram" id="nav-jump-tg" class="hide-sm">Bot Telegram</a>
     <a href="#bab-golive" id="nav-jump-clean" class="hide-sm">Reset Data</a>
     <a href="index.html" class="hide-sm">Beranda App</a>
@@ -1218,7 +1219,7 @@
 <div id="manual-view">
   <div class="utility-bar">
     <div class="utility-meta">
-      Pedoman Resmi SMK Bhakti Kencana Ciawi · Edisi Pembaruan 2026 · 6 Layanan Web · 7 Role · Bot Telegram 2 Arah
+      Pedoman Resmi SMK Bhakti Kencana Ciawi · Edisi Pembaruan 2026 · 7 Layanan Web · 9 Role · Portal PKL · Bot Telegram 2 Arah
     </div>
     <div class="utility-actions">
       <button type="button" class="btn-sec" id="btn-print-pdf"><i class="fas fa-print"></i> Cetak / PDF Vektor</button>
@@ -1232,16 +1233,17 @@
       <div class="toc-heading">DAFTAR ISI PEDOMAN</div>
       <ul class="toc-list">
         <li><a href="#sampul"><span class="toc-num">00</span><span>Sampul &amp; Ringkasan</span></a></li>
-        <li><a href="#bab-1"><span class="toc-num">01</span><span>Arsitektur &amp; 7 Role</span></a></li>
+        <li><a href="#bab-1"><span class="toc-num">01</span><span>Arsitektur &amp; 9 Role</span></a></li>
         <li><a href="#bab-2"><span class="toc-num">02</span><span>Beranda &amp; Cek Publik</span></a></li>
         <li><a href="#bab-3"><span class="toc-num">03</span><span>Portal Gerbang</span></a></li>
         <li><a href="#bab-4"><span class="toc-num">04</span><span>Portal E-Sholat</span></a></li>
         <li><a href="#bab-5"><span class="toc-num">05</span><span>Disiplin &amp; Zona Poin</span></a></li>
         <li><a href="#bab-6"><span class="toc-num">06</span><span>Alur OSIS &amp; Validasi</span></a></li>
         <li><a href="#bab-7"><span class="toc-num">07</span><span>Portal Admin &amp; Wali</span></a></li>
-        <li><a href="#bab-telegram"><span class="toc-num">08</span><span>Bot Telegram 2 Arah</span></a></li>
-        <li><a href="#bab-golive"><span class="toc-num">09</span><span>Jadwal &amp; Reset Uji Coba</span></a></li>
-        <li><a href="#bab-10"><span class="toc-num">10</span><span>FAQ &amp; Solusi Kendala</span></a></li>
+        <li><a href="#bab-pkl"><span class="toc-num">08</span><span>Portal PKL &amp; DU/DI</span></a></li>
+        <li><a href="#bab-telegram"><span class="toc-num">09</span><span>Bot Telegram 2 Arah</span></a></li>
+        <li><a href="#bab-golive"><span class="toc-num">10</span><span>Jadwal &amp; Reset Uji Coba</span></a></li>
+        <li><a href="#bab-10"><span class="toc-num">11</span><span>FAQ &amp; Solusi Kendala</span></a></li>
       </ul>
     </aside>
 
@@ -1267,39 +1269,41 @@
         <div class="cover-kicker">Buku Pedoman Operasional &amp; Tutorial Lengkap</div>
         <h1 class="cover-title">Panduan Penggunaan Aplikasi Web BKCSiplin</h1>
         <p class="cover-lead">
-          Sistem informasi terpadu berbasis web untuk presensi gerbang siswa &amp; guru (offline-first), presensi ibadah sholat 5 waktu, pencatatan poin kedisiplinan karakter, validasi laporan OSIS, manajemen administrasi sekolah, serta pemantauan real-time melalui Bot Telegram 2 arah.
+          Sistem informasi terpadu berbasis web untuk presensi gerbang siswa &amp; guru (offline-first), presensi ibadah sholat 5 waktu, pencatatan poin kedisiplinan karakter, validasi laporan OSIS, <b>presensi &amp; monitoring Praktik Kerja Lapangan (PKL) berbasis selfie GPS</b>, manajemen administrasi sekolah, serta pemantauan real-time melalui Bot Telegram 2 arah.
         </p>
 
         <div class="cover-metrics">
           <div class="cm-item">
-            <div class="cm-val">6</div>
+            <div class="cm-val">7</div>
             <div class="cm-lbl">Portal &amp; Layanan Web</div>
           </div>
           <div class="cm-item">
-            <div class="cm-val">7</div>
+            <div class="cm-val">9</div>
             <div class="cm-lbl">Role Kewenangan</div>
           </div>
           <div class="cm-item">
-            <div class="cm-val">14</div>
+            <div class="cm-val">17</div>
             <div class="cm-lbl">Sheet Database Cloud</div>
           </div>
           <div class="cm-item">
-            <div class="cm-val">12</div>
+            <div class="cm-val">13</div>
             <div class="cm-lbl">Perintah Bot Telegram</div>
           </div>
         </div>
 
         <div class="cover-toc-grid">
-          <div class="cover-toc-row"><strong>Bab 01</strong><span>Arsitektur Sistem, Keamanan &amp; Matriks 7 Role</span></div>
-          <div class="cover-toc-row"><strong>Bab 06</strong><span>Alur Input OSIS &amp; Validasi BK / Waka Kesiswaan</span></div>
-          <div class="cover-toc-row"><strong>Bab 02</strong><span>Beranda Utama &amp; Portal Cek Publik (Ortu/Siswa)</span></div>
+          <div class="cover-toc-row"><strong>Bab 01</strong><span>Arsitektur Sistem, Keamanan &amp; Matriks 9 Role</span></div>
           <div class="cover-toc-row"><strong>Bab 07</strong><span>Portal Admin &amp; Dashboard Khusus Wali Kelas</span></div>
+          <div class="cover-toc-row"><strong>Bab 02</strong><span>Beranda Utama &amp; Portal Cek Publik (Ortu/Siswa)</span></div>
+          <div class="cover-toc-row"><strong>Bab 08</strong><span>Portal PKL Siswa, Validasi Hybrid &amp; Monitoring DU/DI</span></div>
           <div class="cover-toc-row"><strong>Bab 03</strong><span>Portal Gerbang Offline-First (RFID &amp; Manual)</span></div>
-          <div class="cover-toc-row"><strong>Bab 08</strong><span>Bot Telegram 2 Arah, Panel /menu &amp; Jadwal Otomatis</span></div>
+          <div class="cover-toc-row"><strong>Bab 09</strong><span>Bot Telegram 2 Arah, Panel /menu &amp; Drilldown PKL</span></div>
           <div class="cover-toc-row"><strong>Bab 04</strong><span>Portal E-Sholat 5 Waktu &amp; Manajemen Udzur Syar'i</span></div>
-          <div class="cover-toc-row"><strong>Bab 09</strong><span>Rutinitas Harian &amp; Pembersihan Data Uji Coba</span></div>
+          <div class="cover-toc-row"><strong>Bab 10</strong><span>Rutinitas Harian &amp; Pembersihan Data Uji Coba</span></div>
           <div class="cover-toc-row"><strong>Bab 05</strong><span>Portal Kedisiplinan, 5 Zona Poin &amp; Surat SP1–SP3</span></div>
-          <div class="cover-toc-row"><strong>Bab 10</strong><span>Pemecahan Masalah Umum (FAQ &amp; Tips Lapangan)</span></div>
+          <div class="cover-toc-row"><strong>Bab 11</strong><span>Pemecahan Masalah Umum (FAQ &amp; Tips Lapangan)</span></div>
+          <div class="cover-toc-row"><strong>Bab 06</strong><span>Alur Input OSIS &amp; Validasi BK / Waka Kesiswaan</span></div>
+          <div class="cover-toc-row"><strong>Slide</strong><span>Mode Presentasi 16 Slide Siap Rapat Sekolah</span></div>
         </div>
       </section>
 
@@ -1307,34 +1311,34 @@
       <section class="doc-sheet" id="bab-1">
         <div class="ch-head">
           <div class="ch-meta">Bab 01 · Fondasi Sistem · Keamanan &amp; Hak Akses</div>
-          <h2 class="ch-title">Arsitektur Sistem &amp; Matriks 7 Role Pengguna</h2>
-          <p class="ch-lead">Seluruh portal BKCSiplin terhubung ke satu pusat data Google Spreadsheet melalui layanan Google Apps Script, dilengkapi kontrol akses per role, pencatatan audit, dan integrasi Bot Telegram 2 arah.</p>
+          <h2 class="ch-title">Arsitektur Sistem &amp; Matriks 9 Role Pengguna</h2>
+          <p class="ch-lead">Seluruh portal BKCSiplin terhubung ke satu pusat data Google Spreadsheet melalui layanan Google Apps Script &amp; Proxy Cloudflare, dilengkapi kontrol akses 9 role, penyimpanan foto PKL terproteksi di Google Drive, pencatatan audit, dan integrasi Bot Telegram 2 arah.</p>
         </div>
 
         <div class="flow-row">
           <div class="flow-box">
             <div class="flow-step">LAPISAN 01</div>
-            <div class="flow-title">Antarmuka Web</div>
-            <div class="flow-desc">Beranda, Cek Publik, Gerbang, Sholat, Disiplin, dan Admin di HP maupun Laptop.</div>
+            <div class="flow-title">7 Layanan Web</div>
+            <div class="flow-desc">Beranda, Cek Publik, Gerbang, Sholat, Disiplin, <b>Portal PKL</b>, dan Admin di HP maupun Laptop.</div>
           </div>
           <div class="flow-box">
             <div class="flow-step">LAPISAN 02</div>
             <div class="flow-title">Server Apps Script</div>
-            <div class="flow-desc">Verifikasi ID Guru + PIN/Password (huruf/angka), pembatasan role, hitung poin &amp; log audit.</div>
+            <div class="flow-desc">Verifikasi ID Guru/NIS + PIN, isolasi sesi PKL, pembatasan 9 role, hitung poin &amp; log audit.</div>
           </div>
           <div class="flow-box">
             <div class="flow-step">LAPISAN 03</div>
-            <div class="flow-title">Database 14 Sheet</div>
-            <div class="flow-desc">Master Siswa, Guru, Kelas, Tatib, Gerbang, Sholat, Udzur, Poin BK, Absen, Audit, Pengaturan.</div>
+            <div class="flow-title">17 Sheet + Drive</div>
+            <div class="flow-desc">Master Siswa/Guru/Kelas/Tatib, Gerbang, Sholat, Poin BK, <b>3 Sheet PKL</b> &amp; arsip foto Drive aman.</div>
           </div>
           <div class="flow-box">
             <div class="flow-step">LAPISAN 04</div>
-            <div class="flow-title">Bot Telegram 2 Arah</div>
-            <div class="flow-desc">Notifikasi OSIS, peringatan zona, validasi tombol, rekap otomatis harian &amp; Jumat sore.</div>
+            <div class="flow-title">Bot Telegram 3 Grup</div>
+            <div class="flow-desc">Grup Pimpinan, Grup Wali Kelas &amp; <b>Grup Pokja/Pembimbing PKL</b> dengan tombol validasi interaktif.</div>
           </div>
         </div>
 
-        <h3 class="sub-h">Matriks Kewenangan 7 Role Aktif</h3>
+        <h3 class="sub-h">Matriks Kewenangan 9 Role Aktif</h3>
         <div class="table-wrap">
           <table class="doc-tbl">
             <thead>
@@ -1377,6 +1381,16 @@
                 <td class="c-role">WALI_KELAS</td>
                 <td class="c-no">—</td><td class="c-yes">✓</td><td class="c-part">Kelas</td><td class="c-part">Kelas</td>
                 <td>Khusus kelas binaan: dashboard kelas, input Izin/Sakit/Alpa, sholat, poin &amp; raport kelas.</td>
+              </tr>
+              <tr>
+                <td class="c-role">KOORDINATOR_PKL</td>
+                <td class="c-no">—</td><td class="c-no">—</td><td class="c-no">—</td><td class="c-part">PKL</td>
+                <td>Kelola penuh Master Tempat DU/DI, Penempatan Siswa, PIN 6 digit, Monitoring &amp; Validasi seluruh siswa PKL.</td>
+              </tr>
+              <tr>
+                <td class="c-role">PEMBIMBING_PKL</td>
+                <td class="c-no">—</td><td class="c-no">—</td><td class="c-no">—</td><td class="c-part">Binaan</td>
+                <td>Monitoring, Sahkan Massal Di Lokasi, validasi selfie &amp; input S/I/A khusus siswa bimbingan PKL sendiri.</td>
               </tr>
               <tr>
                 <td class="c-role">PETUGAS_OSIS</td>
@@ -1737,12 +1751,79 @@
         </div>
       </section>
 
-      <!-- BAB 8: BOT TELEGRAM 2 ARAH -->
+      <!-- BAB 8: PORTAL PKL & MONITORING DU/DI -->
+      <section class="doc-sheet" id="bab-pkl">
+        <div class="ch-head">
+          <div class="ch-meta">Bab 08 · Modul Praktik Kerja Lapangan · pkl.html &amp; Admin PKL</div>
+          <h2 class="ch-title">Portal PKL Siswa, Validasi Hybrid &amp; Monitoring DU/DI</h2>
+          <p class="ch-lead">Solusi lengkap pemantauan siswa PKL di rumah sakit, apotek, klinik, dan dunia usaha: siswa absen selfie kamera langsung dengan koordinat GPS, foto aman di Google Drive sekolah tanpa izin publik, dan pembimbing memvalidasi super cepat lewat kombinasi Web Admin &amp; Telegram.</p>
+        </div>
+
+        <div class="fig-block">
+          <div class="browser-frame">
+            <div class="browser-bar">
+              <div class="browser-dots"><span class="bd-r"></span><span class="bd-y"></span><span class="bd-g"></span></div>
+              <div class="browser-url">bkcsiplin.sch.id/pkl.html &amp; admin.html → Menu PKL</div>
+              <div class="browser-tag">Portal PKL Siswa &amp; Validasi Hybrid</div>
+            </div>
+            <div class="browser-body">
+              <div class="m-grid-2">
+                <div class="m-card" style="background:#0F172A;color:#F8FAFC;border-color:#1E293B">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.45rem">
+                    <span style="font-weight:800;font-size:.74rem;color:#93C5FD">📸 PORTAL PKL SISWA <span class="pin-n">1</span></span>
+                    <span style="font-size:.62rem;background:#065F46;color:#A7F3D0;padding:2px 6px;border-radius:99px">📍 Di Lokasi (18 m)</span>
+                  </div>
+                  <div style="background:#1E293B;border-radius:7px;padding:.5rem;font-size:.66rem;margin-bottom:.45rem;color:#E2E8F0">
+                    <b>Kamera Live (Anti-Galeri)</b> · Watermark otomatis:<br>
+                    <code>2026-12-05 · 07:14 WIB · RS Jasa Kartini · ±12m · DI LOKASI</code>
+                  </div>
+                  <div style="display:flex;gap:.35rem;flex-wrap:wrap">
+                    <span style="background:#16A34A;color:#fff;font-size:.64rem;font-weight:700;padding:3px 8px;border-radius:5px">✅ Absen Datang</span>
+                    <span style="background:#2563EB;color:#fff;font-size:.64rem;font-weight:700;padding:3px 8px;border-radius:5px">🏠 Absen Pulang / Shift Malam</span>
+                  </div>
+                </div>
+                <div class="m-card">
+                  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.4rem">
+                    <span style="font-weight:800;font-size:.74rem;color:#1E3A8A">🛡️ VALIDASI HYBRID (OPSI 3) <span class="pin-n">2</span></span>
+                  </div>
+                  <div style="font-size:.67rem;color:#334155;line-height:1.5">
+                    • <b>Di Lokasi (90% siswa):</b> 1 klik <b>✅ Sahkan Semua Di Lokasi</b> di Web Admin (Luar Radius aman, tidak ikut tersahkan).<br>
+                    • <b>Luar Radius (kasus khusus):</b> Foto selfie &amp; jarak GPS langsung masuk <b>Grup Telegram PKL</b> dengan tombol <b>✅ Sahkan</b> &amp; <b>🔄 Minta Ulang</b>.<br>
+                    • <b>Tolak → Alpa:</b> Tetap khusus Web Admin demi keamanan grup.
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="fig-cap">Gambar 8.1 — Ekosistem PKL Terpadu: (1) Portal Siswa PKL dengan kamera live, watermark GPS, &amp; panduan iPhone/Android; (2) Validasi Hybrid Web Admin + Telegram tanpa membuka akses Google Drive ke publik.</div>
+        </div>
+
+        <div class="grid-2">
+          <div class="info-panel">
+            <h4>Alur Persiapan Koordinator &amp; Admin PKL</h4>
+            <ul>
+              <li><b>Master Tempat PKL (DU/DI):</b> Input nama instansi, titik koordinat (tempel link Google Maps langsung terbaca akurat + tautan cek peta), dan radius toleransi (default 150 m).</li>
+              <li><b>Penempatan &amp; PIN 6 Digit:</b> Pilih banyak siswa sekaligus atau <b>Impor Excel</b> massal. Sistem otomatis membuat <b>PIN PKL 6 digit</b> &amp; ekspor kartu akun siap cetak.</li>
+              <li><b>Mode Demo Uji Coba (Super Admin):</b> Buat 2 siswa dummy (<code>PKLTEST01/02</code>) untuk sosialisasi rapat, lalu bersihkan 100% dalam 1 klik tanpa menyentuh data asli sekolah.</li>
+            </ul>
+          </div>
+          <div class="info-panel">
+            <h4>Keunggulan Lapangan &amp; Privasi Orang Tua</h4>
+            <ul>
+              <li><b>Support Shift Malam &amp; Hari Libur:</b> Siswa jaga malam di RS/Apotek dapat menutup absen pulang keesokan paginya (batas 16 jam) dengan pencatatan ke tanggal shift awal.</li>
+              <li><b>Anti-Blokir Drive &amp; Ramah iPhone/Android:</b> Foto selfie disimpan aman di Google Drive sekolah dan ditampilkan melalui jalur proxy server (tanpa perlu izin akses Drive di HP siswa/ortu). Dilengkapi panduan aktifkan GPS &amp; kamera iPhone/Android.</li>
+              <li><b>Terintegrasi Gerbang &amp; Cek Publik:</b> Siswa yang absen PKL otomatis tercatat hadir di rekap sekolah &amp; dapat dipantau orang tua di <code>cek.html</code> lengkap dengan tombol lihat foto selfie.</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <!-- BAB 9: BOT TELEGRAM 2 ARAH -->
       <section class="doc-sheet" id="bab-telegram">
         <div class="ch-head">
-          <div class="ch-meta">Bab 08 · Pemantauan Mobile Real-Time · @bkcsiplin_bot</div>
-          <h2 class="ch-title">Bot Telegram 2 Arah &amp; Panel Kontrol 1 Klik</h2>
-          <p class="ch-lead">Memungkinkan Kepala Sekolah, Waka Kesiswaan, Guru BK, dan Admin memantau sekolah serta mengesahkan laporan OSIS langsung dari Grup Telegram tanpa membuka laptop.</p>
+          <div class="ch-meta">Bab 09 · Pemantauan Mobile Real-Time · @bkcsiplin_bot</div>
+          <h2 class="ch-title">Bot Telegram 2 Arah, Panel Kontrol &amp; Monitoring PKL</h2>
+          <p class="ch-lead">Memungkinkan Kepala Sekolah, Waka Kesiswaan, Guru BK, Wali Kelas, dan <b>Pembimbing PKL</b> memantau kehadiran sekolah maupun tiap tempat DU/DI, serta melakukan validasi cepat langsung dari Grup Telegram tanpa membuka laptop.</p>
         </div>
 
         <!-- Preview Tampilan Chat Telegram -->
@@ -1789,7 +1870,7 @@
           <div class="fig-cap">Gambar 8.1 — Tampilan Grup 1 Telegram: (1) Panel /menu yang disematkan (Pin) di atas grup agar tinggal 1 klik, (2) Kartu notifikasi OSIS dengan tombol validasi langsung.</div>
         </div>
 
-        <h3 class="sub-h">Daftar Lengkap 12 Perintah Bot Telegram</h3>
+        <h3 class="sub-h">Daftar Lengkap 13 Perintah Bot Telegram (3 Grup Terpadu)</h3>
         <div class="table-wrap">
           <table class="doc-tbl">
             <thead>
@@ -1800,31 +1881,32 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td class="c-role">/menu</td><td>Membuka Panel Kontrol 1 Klik (disarankan di-<b>Pin</b> di atas grup).</td><td>Grup 1 &amp; Grup 2</td></tr>
+              <tr><td class="c-role">/menu</td><td>Membuka Panel Kontrol 1 Klik (disarankan di-<b>Pin</b> di atas grup).</td><td>Grup 1, 2 &amp; 3</td></tr>
               <tr><td class="c-role">/rekap</td><td>Ringkasan kehadiran siswa, guru, terlambat, izin/sakit/alpa &amp; antrean OSIS hari ini.</td><td>Grup 1 &amp; Grup 2</td></tr>
               <tr><td class="c-role">/kelas</td><td>Rekap kehadiran semua kelas dengan tombol klik per kelas untuk rincian nama siswa.</td><td>Grup 1 &amp; Grup 2</td></tr>
+              <tr><td class="c-role">/pkl [kata]</td><td>Monitoring PKL lengkap dengan tombol <b>🏢 Per Tempat PKL</b>, <b>👨‍🏫 Per Pembimbing</b>, <b>⚠️ Luar Radius &amp; Belum</b>, serta pencarian cepat misal <code>/pkl Kartini</code>.</td><td>Grup 1, 2 &amp; 3 (PKL)</td></tr>
               <tr><td class="c-role">/sholat</td><td>Rekap sholat 5 waktu, Udzur Syar'i aktif, per kelas, &amp; deteksi hadir pagi belum sholat.</td><td>Grup 1 &amp; Grup 2</td></tr>
               <tr><td class="c-role">/telat</td><td>Daftar lengkap siswa terlambat hari ini beserta jam tap WIB.</td><td>Grup 1 &amp; Grup 2</td></tr>
               <tr><td class="c-role">/belum</td><td>Daftar siswa aktif yang belum tap gerbang &amp; belum ada keterangan, dikelompokkan per kelas.</td><td>Grup 1 &amp; Grup 2</td></tr>
-              <tr><td class="c-role">/cek Nama</td><td>Cek cepat 1 siswa berdasarkan nama atau NIS (gerbang, sholat, saldo poin, zona).</td><td>Grup 1 &amp; Grup 2</td></tr>
+              <tr><td class="c-role">/cek Nama</td><td>Cek cepat 1 siswa berdasarkan nama atau NIS (gerbang, sholat, saldo poin, zona).</td><td>Grup 1, 2 &amp; 3</td></tr>
               <tr><td class="c-role">/guru</td><td>Daftar guru/staf yang sudah hadir (jam masuk–pulang) dan yang belum absen.</td><td>Khusus Grup 1</td></tr>
               <tr><td class="c-role">/pending</td><td>Antrean laporan OSIS menunggu validasi + tombol langsung <code>✅ Setujui</code> / <code>❌ Tolak</code>.</td><td>Khusus Grup 1</td></tr>
               <tr><td class="c-role">/zona</td><td>Daftar siswa zona Kritis, Merah, Oranye &amp; Kuning (bisa difilter per kategori).</td><td>Khusus Grup 1</td></tr>
-              <tr><td class="c-role">/id</td><td>Menampilkan User ID Telegram Anda (untuk daftar pengaman validator opsional).</td><td>Grup 1 &amp; Grup 2</td></tr>
-              <tr><td class="c-role">/bantuan</td><td>Menampilkan ringkasan daftar perintah yang tersedia di grup tersebut.</td><td>Grup 1 &amp; Grup 2</td></tr>
+              <tr><td class="c-role">/id</td><td>Menampilkan User ID Telegram Anda (untuk daftar pengaman validator opsional).</td><td>Grup 1, 2 &amp; 3</td></tr>
+              <tr><td class="c-role">/bantuan</td><td>Menampilkan ringkasan daftar perintah yang tersedia di grup tersebut.</td><td>Grup 1, 2 &amp; 3</td></tr>
             </tbody>
           </table>
         </div>
 
         <div class="note-box">
-          <b>Jadwal Kirim Otomatis:</b> Setelah klik <b>Pasang Jadwal Harian &amp; Mingguan</b> di Admin (cukup 1x), bot otomatis mengirim <b>Rekap Pagi (08:00 WIB)</b>, <b>Rekap Sore (16:00 WIB)</b>, dan <b>Rekap Mingguan (Jumat 16:00 WIB)</b>. Semua fitur bisa dinyalakan atau dimatikan lewat centang di <b>Admin → Pengaturan → Bot Telegram</b>.
+          <b>Jadwal Otomatis &amp; Validasi Hybrid PKL:</b> Selain <b>Rekap Pagi (08:00)</b>, <b>Rekap Sore (16:00)</b>, dan <b>Rekap Mingguan (Jumat 16:00 WIB)</b>, setiap siswa PKL yang absen di <b>Luar Radius</b> otomatis mengirim <b>foto selfie + jarak GPS</b> ke <b>Grup 3 (Pembimbing PKL)</b> lengkap dengan tombol <code>✅ Sahkan</code> &amp; <code>🔄 Minta Selfie Ulang</code>. Aksi <code>Tolak → Alpa</code> tetap dikunci di Web Admin demi keamanan grup.
         </div>
       </section>
 
-      <!-- BAB 9: RUTINITAS HARIAN & PEMBERSIHAN DATA UJI COBA -->
+      <!-- BAB 10: RUTINITAS HARIAN & PEMBERSIHAN DATA UJI COBA -->
       <section class="doc-sheet" id="bab-golive">
         <div class="ch-head">
-          <div class="ch-meta">Bab 09 · Operasional Sekolah &amp; Daftar Periksa Go-Live</div>
+          <div class="ch-meta">Bab 10 · Operasional Sekolah &amp; Daftar Periksa Go-Live</div>
           <h2 class="ch-title">Jadwal Operasional &amp; Pembersihan Data Uji Coba</h2>
           <p class="ch-lead">Panduan alur kerja harian seluruh tim sekolah serta panduan aman membersihkan data percobaan di Google Spreadsheet sebelum pemakaian resmi dimulai.</p>
         </div>
@@ -1842,6 +1924,7 @@
             <tbody>
               <tr><td class="c-role">06:20 – 06:30</td><td>Guru Piket</td><td>Buka <b>Portal Gerbang</b> → klik <b>Tarik Data</b> untuk menyegarkan database lokal perangkat.</td></tr>
               <tr><td class="c-role">06:30 – 07:30</td><td>Guru Piket</td><td>Scan kartu RFID / manual siswa &amp; guru masuk → selesai gelombang, klik <b>Sinkron</b>.</td></tr>
+              <tr><td class="c-role">07:00 – 09:00</td><td>Siswa &amp; Pemb. PKL</td><td>Siswa PKL selfie GPS di DU/DI → Pembimbing cek <code>/pkl</code> atau klik <b>Sahkan Semua Di Lokasi</b> &amp; tinjau alert Luar Radius di Telegram.</td></tr>
               <tr><td class="c-role">08:00</td><td>Otomatis Bot</td><td>Bot Telegram mengirim <b>Rekap Pagi</b> ke Grup 1. Wali Kelas melengkapi Izin/Sakit/Alpa.</td></tr>
               <tr><td class="c-role">08:00 – 15:00</td><td>OSIS &amp; BK</td><td>OSIS melapor pelanggaran jika ada → BK/Wakasis pilah &amp; sahkan via Telegram/Web.</td></tr>
               <tr><td class="c-role">11:45 &amp; 15:00</td><td>Piket / Wali</td><td>Scan <b>E-Sholat</b> Dzuhur &amp; Ashar serta catat <b>Udzur Syar'i</b> siswi bila berhalangan.</td></tr>
@@ -1852,41 +1935,39 @@
         </div>
 
         <h3 class="sub-h">Checklist Pembersihan Sheet Uji Coba Sebelum Go-Live</h3>
-        <p class="prose">Sebelum aplikasi mulai dipakai resmi, bersihkan data percobaan di Google Spreadsheet dengan hati-hati: <b>hapus HANYA isi mulai baris ke-2 ke bawah</b> (jangan pernah menghapus baris 1 / judul kolom!).</p>
+        <p class="prose">Sebelum aplikasi mulai dipakai resmi, bersihkan data percobaan di Google Spreadsheet dengan hati-hati: <b>hapus HANYA isi mulai baris ke-2 ke bawah</b> (jangan pernah menghapus baris 1 / judul kolom!). Khusus uji coba PKL, Super Admin cukup klik <b>Bersihkan Data Uji Coba</b> di Admin → PKL.</p>
         <div class="grid-2">
           <div class="info-panel" style="border-color:#FECDD3;background:#FFF5F6">
             <h4 style="color:#9F1239">Sheet Transaksi (BOLEH Dikosongkan Baris 2 ke Bawah)</h4>
             <ul>
-              <li><code>PRESENSI_GERBANG</code> — log tap gerbang uji coba</li>
-              <li><code>REKAP_SISWA</code> — rekap harian siswa uji coba</li>
+              <li><code>PRESENSI_GERBANG</code> &amp; <code>REKAP_SISWA</code> — log tap &amp; rekap harian siswa uji coba</li>
+              <li><code>PRESENSI_PKL</code> — log selfie presensi PKL uji coba</li>
               <li><code>PRESENSI_GURU</code> &amp; <code>REKAP_GURU</code> — presensi guru uji coba</li>
               <li><code>PRESENSI_SHOLAT</code> &amp; <code>UDZUR_SYARI</code> — tes sholat &amp; udzur</li>
-              <li><code>POIN_BK</code> — pelanggaran/prestasi &amp; laporan OSIS uji coba</li>
-              <li><code>KETERANGAN_ABSEN</code> &amp; <code>LOG_AUDIT</code> — tes absen &amp; riwayat audit</li>
+              <li><code>POIN_BK</code>, <code>KETERANGAN_ABSEN</code> &amp; <code>LOG_AUDIT</code> — tes disiplin &amp; audit</li>
             </ul>
           </div>
           <div class="info-panel" style="border-color:#A7F3D0;background:#F0FDF8">
             <h4 style="color:#065F46">Sheet Master (WAJIB DIPERTAHANKAN — JANGAN DIHAPUS!)</h4>
             <ul>
-              <li><code>MASTER_SISWA</code> — seluruh data siswa &amp; UID RFID (hapus hanya siswa dummy bila ada)</li>
-              <li><code>MASTER_GURU</code> — seluruh akun guru, PIN/Password &amp; pembagian role</li>
-              <li><code>MASTER_KELAS</code> — daftar kelas &amp; pemetaan Wali Kelas</li>
+              <li><code>MASTER_SISWA</code>, <code>MASTER_GURU</code> &amp; <code>MASTER_KELAS</code> — data inti sekolah</li>
+              <li><code>TEMPAT_PKL</code> &amp; <code>PENEMPATAN_PKL</code> — titik GPS DU/DI &amp; PIN PKL siswa</li>
               <li><code>MASTER_TATA_TERTIB</code> — daftar pasal pelanggaran &amp; prestasi</li>
-              <li><code>PENGATURAN</code> — jam sekolah, zona poin, token &amp; Chat ID Bot Telegram</li>
+              <li><code>PENGATURAN</code> — jam sekolah, zona poin, token &amp; Chat ID 3 Grup Telegram</li>
             </ul>
           </div>
         </div>
         <div class="note-box warn" style="margin-top:1rem">
-          <b>Pengingat Penting Saat Pindah Domain Sekolah &amp; Instalasi PWA:</b>
-          (1) Jika suatu saat alamat web pindah dari <code>https://smkbkciawi.github.io</code> ke domain baru sekolah (misalnya <code>https://bkcsiplin.smkbkc.sch.id</code>), <b>WAJIB tambahkan 1 baris domain baru</b> tersebut ke daftar <code>ALLOWED_EXACT_ORIGINS</code> di Cloudflare Worker <code>bkcsiplin-api</code> lalu klik <b>Deploy</b> (±15 detik) agar domain baru langsung tembus lewat Proxy Cloudflare.
-          (2) Untuk ikon aplikasi <b>PWA</b> di HP, cukup sosialisasikan klik tombol <b>Instal App</b> (Android Chrome) atau <b>Share → Tambah ke Layar Utama</b> (iPhone Safari) setelah domain aktif agar seluruh guru &amp; OSIS tidak perlu memasang ulang ikon dua kali.
+          <b>Pengingat Domain Sekolah &amp; Instalasi PWA:</b>
+          (1) BKCSiplin aktif di domain resmi <code>https://bkcsiplin.sch.id</code> lewat Proxy Cloudflare Workers sehingga lancar di Chrome biasa HP &amp; Safari iPhone tanpa Incognito.
+          (2) Untuk ikon aplikasi <b>PWA</b> di HP, cukup sosialisasikan klik tombol <b>Instal App</b> (Android Chrome) atau <b>Share → Tambah ke Layar Utama</b> (iPhone Safari).
         </div>
       </section>
 
-      <!-- BAB 10: FAQ & TROUBLESHOOTING -->
+      <!-- BAB 11: FAQ & TROUBLESHOOTING -->
       <section class="doc-sheet" id="bab-10">
         <div class="ch-head">
-          <div class="ch-meta">Bab 10 · Panduan Pemecahan Masalah Lapangan</div>
+          <div class="ch-meta">Bab 11 · Panduan Pemecahan Masalah Lapangan</div>
           <h2 class="ch-title">Pertanyaan Umum &amp; Solusi Cepat (FAQ)</h2>
           <p class="ch-lead">Ringkasan kendala yang paling sering ditemui petugas di lapangan beserta langkah penyelesaian cepatnya.</p>
         </div>
@@ -1985,44 +2066,44 @@
           <div class="sl-kicker">Bagian 01 · Fondasi Teknis</div>
           <h2 class="sl-title">Arsitektur Cloud Gratis &amp; Keamanan Berlapis</h2>
         </div>
-        <div class="sl-num">03 / 14</div>
+        <div class="sl-num">03 / 16</div>
       </div>
       <div class="sl-body c3">
         <div class="dk-card">
-          <h3>6 Layanan Web</h3>
-          <p>Beranda (Light/Dark), Cek Publik, Portal Gerbang, Portal E-Sholat, Portal Disiplin, dan Portal Admin — semuanya ringan diakses dari laptop maupun HP.</p>
+          <h3>7 Layanan Web</h3>
+          <p>Beranda (Light/Dark), Cek Publik, Portal Gerbang, Portal E-Sholat, Portal Disiplin, <b>Portal PKL</b>, dan Portal Admin — ringan di HP maupun Laptop.</p>
         </div>
         <div class="dk-card">
-          <h3>Google Apps Script &amp; 14 Sheet</h3>
-          <p>Server dan database cloud milik sekolah sendiri di Google Drive. Tanpa biaya sewa server bulanan (<b>Rp 0</b>) dan ter-backup otomatis.</p>
+          <h3>Apps Script, 17 Sheet &amp; Drive</h3>
+          <p>Database cloud &amp; arsip foto selfie PKL milik sekolah sendiri di Google Drive (via proxy aman, <b>Rp 0</b> biaya server bulanan).</p>
         </div>
         <div class="dk-card ok">
-          <h3>Bot Telegram 2 Arah</h3>
-          <p>Terhubung langsung ke Grup 1 (Monitoring Pimpinan &amp; BK) untuk notifikasi real-time, validasi tombol interaktif, dan rekap terjadwal otomatis.</p>
+          <h3>Bot Telegram 3 Grup</h3>
+          <p>Terhubung ke Grup Pimpinan, Grup Wali Kelas, dan <b>Grup Pembimbing PKL</b> untuk notifikasi real-time, validasi tombol &amp; rekap otomatis.</p>
         </div>
         <div class="dk-card">
-          <h3>Login ID + PIN/Password</h3>
-          <p>Mendukung kombinasi huruf dan angka di seluruh perangkat, dilengkapi sesi otomatis serta dukungan multi-role per akun guru.</p>
+          <h3>Login Terisolasi + PIN</h3>
+          <p>Akun guru (ID + PIN/Password multi-role) terpisah total dari sesi siswa PKL (NIS + PIN 6 digit) sehingga tidak bisa saling akses.</p>
         </div>
         <div class="dk-card">
-          <h3>Hak Akses 7 Role Ketat</h3>
-          <p>Wali Kelas hanya mengakses kelas binaannya; OSIS hanya mengirim laporan tertunda tanpa bisa melihat saldo poin rahasia siswa.</p>
+          <h3>Hak Akses 9 Role Ketat</h3>
+          <p>Wali Kelas hanya lihat kelas binaan, Pembimbing PKL hanya validasi siswa bimbingannya, OSIS hanya kirim laporan tertunda.</p>
         </div>
         <div class="dk-card ok">
           <h3>Jejak Audit Lengkap</h3>
-          <p>Setiap validasi OSIS (baik lewat Web maupun Telegram), koreksi poin, dan perubahan data tercatat lengkap beserta nama pelaku &amp; waktu.</p>
+          <p>Setiap validasi OSIS, pengesahan PKL (Web maupun Telegram), koreksi poin &amp; perubahan data tercatat lengkap pelaku &amp; waktunya.</p>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 4: MATRIKS 7 ROLE -->
-    <section class="slide" data-title="Matriks 7 Role Pengguna">
+    <!-- SLIDE 4: MATRIKS 9 ROLE -->
+    <section class="slide" data-title="Matriks 9 Role Pengguna">
       <div class="sl-head">
         <div>
           <div class="sl-kicker">Bagian 02 · Kewenangan</div>
-          <h2 class="sl-title">Tujuh Role Pengguna dengan Akses Jelas</h2>
+          <h2 class="sl-title">Sembilan Role Pengguna dengan Akses Jelas</h2>
         </div>
-        <div class="sl-num">04 / 14</div>
+        <div class="sl-num">04 / 16</div>
       </div>
       <div class="sl-body">
         <table class="dk-tbl">
@@ -2037,12 +2118,14 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td class="r">SUPER_ADMIN</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td>Akses penuh semua modul, master data &amp; Bot Telegram</td></tr>
-            <tr><td class="r">KEPSEK</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td>Dashboard eksekutif, laporan sekolah, raport &amp; monitoring</td></tr>
+            <tr><td class="r">SUPER_ADMIN</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td>Akses penuh semua modul, master data, Mode Demo PKL &amp; Bot Telegram</td></tr>
+            <tr><td class="r">KEPSEK</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td>Dashboard eksekutif, laporan sekolah, PKL, raport &amp; monitoring</td></tr>
             <tr><td class="r">WAKA_KESISWAAN</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td>Disiplin penuh, validasi OSIS, SP1–SP3, tatib &amp; raport</td></tr>
             <tr><td class="r">GURU_BK</td><td class="n">—</td><td class="y">✓</td><td class="y">✓</td><td class="y">✓</td><td>Pembinaan, validasi OSIS/sholat, koreksi poin &amp; surat SP</td></tr>
             <tr><td class="r">GURU_PIKET</td><td class="y">✓</td><td class="y">✓</td><td class="n">—</td><td class="n">—</td><td>Scan gerbang pagi/pulang (siswa &amp; guru) serta scan sholat</td></tr>
-            <tr><td class="r">WALI_KELAS</td><td class="n">—</td><td class="y">✓</td><td class="p">Kelas</td><td class="p">Kelas</td><td>Khusus kelas binaan: dashboard, absen I/S/A, raport &amp; sholat</td></tr>
+            <tr><td class="r">WALI_KELAS</td><td class="n">—</td><td class="y">✓</td><td class="p">Kelas</td><td class="p">Kelas</td><td>Khusus kelas binaan: dashboard, absen I/S/A, PKL kelas &amp; raport</td></tr>
+            <tr><td class="r">KOORDINATOR_PKL</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="p">PKL</td><td>Master Tempat DU/DI, Penempatan massal, PIN 6 digit &amp; Validasi semua PKL</td></tr>
+            <tr><td class="r">PEMBIMBING_PKL</td><td class="n">—</td><td class="n">—</td><td class="n">—</td><td class="p">Binaan</td><td>Monitoring, Sahkan Massal Di Lokasi, validasi selfie &amp; S/I/A binaan sendiri</td></tr>
             <tr><td class="r">PETUGAS_OSIS</td><td class="n">—</td><td class="n">—</td><td class="p">Lapor</td><td class="n">—</td><td>Input laporan pelanggaran (menunggu validasi BK/Wakasis)</td></tr>
           </tbody>
         </table>
@@ -2266,56 +2349,121 @@
       </div>
     </section>
 
-    <!-- SLIDE 11: BOT TELEGRAM 2 ARAH -->
-    <section class="slide" data-title="Bot Telegram 2 Arah">
+    <!-- SLIDE 11: PORTAL PKL SISWA -->
+    <section class="slide" data-title="Fitur Baru: Portal PKL Siswa">
       <div class="sl-head">
         <div>
-          <div class="sl-kicker">Bagian 04 · Monitoring Pimpinan &amp; BK</div>
-          <h2 class="sl-title">Bot Telegram 2 Arah &amp; Panel 1 Klik (/menu)</h2>
+          <div class="sl-kicker">Bagian 03 · Fitur Baru · pkl.html</div>
+          <h2 class="sl-title">Portal PKL Siswa — Selfie Live, GPS &amp; Shift Malam</h2>
         </div>
-        <div class="sl-num">11 / 14</div>
+        <div class="sl-num">11 / 16</div>
       </div>
-      <div class="sl-body c2">
-        <div class="tg-frame">
-          <div class="tg-top"><span>✈️ Monitoring BKCSiplin (Grup 1)</span><span>@bkcsiplin_bot</span></div>
-          <div class="tg-pinbar"><i class="fas fa-thumbtack"></i> Disematkan: 🏠 PANEL KONTROL BKCSIPLIN (/menu)</div>
-          <div style="padding:.75rem">
-            <div class="tg-bubble">
-              <div class="tg-sender">BKCSiplin Bot</div>
-              🏠 <b>PANEL KONTROL BKCSIPLIN</b> — Klik tombol untuk memuat data langsung (🕒 Update real-time):
-              <div class="tg-kb">
-                <div class="tg-kbtn">📋 Rekap Hari Ini</div>
-                <div class="tg-kbtn">🏫 Rekap Per Kelas</div>
-                <div class="tg-kbtn">⏰ Siswa Terlambat</div>
-                <div class="tg-kbtn">⚠️ Belum Ada Kabar</div>
-                <div class="tg-kbtn">🕌 Rekap Sholat</div>
-                <div class="tg-kbtn">👩‍🏫 Kehadiran Guru</div>
-                <div class="tg-kbtn">🔔 Validasi OSIS</div>
-                <div class="tg-kbtn">🚨 Zona Peringatan</div>
-              </div>
-            </div>
-          </div>
+      <div class="sl-body c3">
+        <div class="dk-card">
+          <h3>Kamera Live Anti-Galeri</h3>
+          <ul>
+            <li>Login aman <b>NIS + PIN PKL 6 digit</b> (sesi terpisah dari guru).</li>
+            <li>Wajib foto langsung dari kamera depan — tidak bisa unggah foto lama.</li>
+            <li><b>Watermark otomatis:</b> tanggal, jam WIB, nama tempat, koordinat &amp; status radius.</li>
+          </ul>
         </div>
         <div class="dk-card ok">
-          <h3>12 Perintah &amp; 3 Jadwal Otomatis</h3>
+          <h3>GPS Akurat &amp; Ramah HP</h3>
           <ul>
-            <li><b>Panel 1 Klik:</b> Ketik <code>/menu</code> lalu sematkan (Pin) di grup — pindah antar rekap dalam 1 pesan saja.</li>
-            <li><b>Cek Cepat:</b> <code>/rekap</code>, <code>/kelas</code>, <code>/sholat</code> (termasuk deteksi belum sholat), <code>/telat</code>, <code>/belum</code>, <code>/cek Nama</code>.</li>
-            <li><b>Khusus Grup 1:</b> <code>/guru</code>, <code>/pending</code> (validasi OSIS), dan <code>/zona</code> (Kritis/Merah/Oranye/Kuning).</li>
-            <li><b>Kirim Otomatis:</b> Pagi <b>08:00</b>, Sore <b>16:00</b>, dan <b>Rekap Mingguan Jumat 16:00 WIB</b> (Top 3 kelas disiplin &amp; tren pekan).</li>
+            <li>Deteksi otomatis <b>Di Lokasi</b> vs <b>Luar Radius</b> dengan jarak meter real-time.</li>
+            <li>Panduan interaktif aktifkan GPS &amp; kamera untuk <b>iPhone Safari &amp; Android Chrome</b>.</li>
+            <li>Mendukung <b>Shift Malam RS/Apotek</b> (tutup pulang esok pagi batas 16 jam).</li>
+          </ul>
+        </div>
+        <div class="dk-card">
+          <h3>Privasi Drive &amp; Orang Tua</h3>
+          <ul>
+            <li>Foto selfie tersimpan di Google Drive sekolah tanpa perlu dibuka publik.</li>
+            <li>Ditampilkan langsung via <b>proxy server terproteksi</b> di HP siswa, Admin &amp; Cek Publik.</li>
+            <li>Otomatis sinkron ke <b>Rekap Kehadiran Sekolah</b> (siswa PKL tidak dianggap Alpa).</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 12: ALUR HARIAN -->
+    <!-- SLIDE 12: ADMIN PKL & VALIDASI HYBRID -->
+    <section class="slide" data-title="Admin PKL & Validasi Hybrid">
+      <div class="sl-head">
+        <div>
+          <div class="sl-kicker">Bagian 04 · Manajemen Pokja &amp; Pembimbing PKL</div>
+          <h2 class="sl-title">Validasi Hybrid (1 Klik Massal + Telegram) &amp; Master DU/DI</h2>
+        </div>
+        <div class="sl-num">12 / 16</div>
+      </div>
+      <div class="sl-body c2-eq">
+        <div class="dk-card">
+          <h3>Master DU/DI, Penempatan &amp; Mode Demo</h3>
+          <ul>
+            <li><b>Titik GPS Akurat:</b> Tempel link Google Maps langsung terbaca + tautan cek posisi peta.</li>
+            <li><b>Penempatan Massal:</b> Pilih banyak siswa sekaligus atau <b>Impor Excel</b> + cetak kartu PIN 6 digit.</li>
+            <li><b>Mode Uji Coba (Super Admin):</b> Buat data dummy <code>PKLTEST01/02</code> untuk demo rapat lalu bersihkan 1 klik (data asli 100% aman).</li>
+            <li><b>Export Laporan:</b> Rekap &amp; log selfie PKL siap ekspor <b>Excel &amp; PDF</b>.</li>
+          </ul>
+        </div>
+        <div class="dk-card ok">
+          <h3>Validasi Hybrid (Super Cepat &amp; Aman)</h3>
+          <ul>
+            <li><b>Di Lokasi (90% siswa):</b> Pembimbing cukup 1 klik <b>✅ Sahkan Semua Di Lokasi</b> di Web Admin — hemat waktu tanpa buka satu per satu.</li>
+            <li><b>Luar Radius (Kasus Khusus):</b> Foto selfie &amp; jarak GPS otomatis masuk <b>Grup Telegram PKL</b> dengan tombol <b>✅ Sahkan</b> &amp; <b>🔄 Minta Selfie Ulang</b>.</li>
+            <li><b>Keamanan Grup:</b> Aksi <b>Tolak → Alpa</b> dikunci khusus di Web Admin agar tidak tertekan sembarangan di grup.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 13: BOT TELEGRAM 2 ARAH -->
+    <section class="slide" data-title="Bot Telegram 2 Arah & PKL">
+      <div class="sl-head">
+        <div>
+          <div class="sl-kicker">Bagian 04 · Monitoring Pimpinan, Wali &amp; Pembimbing PKL</div>
+          <h2 class="sl-title">Bot Telegram 2 Arah, Panel 1 Klik &amp; Drilldown PKL</h2>
+        </div>
+        <div class="sl-num">13 / 16</div>
+      </div>
+      <div class="sl-body c2">
+        <div class="tg-frame">
+          <div class="tg-top"><span>✈️ Monitoring BKCSiplin (3 Grup)</span><span>@bkcsiplin_bot</span></div>
+          <div class="tg-pinbar"><i class="fas fa-thumbtack"></i> Disematkan: 🏠 PANEL KONTROL BKCSIPLIN (/menu)</div>
+          <div style="padding:.75rem">
+            <div class="tg-bubble">
+              <div class="tg-sender">BKCSiplin Bot</div>
+              🏥 <b>MONITORING PKL HARI INI</b> — Ketik <code>/pkl</code> atau <code>/pkl NamaTempat</code>:
+              <div class="tg-kb">
+                <div class="tg-kbtn">🏢 Per Tempat PKL</div>
+                <div class="tg-kbtn">👨‍🏫 Per Pembimbing</div>
+                <div class="tg-kbtn">⚠️ Luar Radius &amp; Belum</div>
+                <div class="tg-kbtn">🔄 Refresh</div>
+                <div class="tg-kbtn ok">✅ Sahkan (Foto Alert)</div>
+                <div class="tg-kbtn">🔄 Minta Selfie Ulang</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="dk-card ok">
+          <h3>13 Perintah &amp; 3 Jadwal Otomatis</h3>
+          <ul>
+            <li><b>Panel 1 Klik:</b> Ketik <code>/menu</code> lalu sematkan (Pin) di grup — pindah antar rekap dalam 1 pesan saja.</li>
+            <li><b>Drilldown PKL:</b> <code>/pkl</code> menampilkan rekap keseluruhan + tombol <b>Per Tempat DU/DI</b>, <b>Per Pembimbing</b>, &amp; cari cepat <code>/pkl nama</code>.</li>
+            <li><b>Monitoring Sekolah:</b> <code>/rekap</code>, <code>/kelas</code>, <code>/sholat</code>, <code>/telat</code>, <code>/belum</code>, <code>/cek Nama</code>, serta khusus Grup 1: <code>/guru</code>, <code>/pending</code>, <code>/zona</code>.</li>
+            <li><b>Kirim Otomatis:</b> Pagi <b>08:00</b>, Sore <b>16:00</b>, dan <b>Rekap Mingguan Jumat 16:00 WIB</b>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 14: ALUR HARIAN -->
     <section class="slide" data-title="Alur Operasional Harian">
       <div class="sl-head">
         <div>
           <div class="sl-kicker">Bagian 05 · Implementasi</div>
           <h2 class="sl-title">Rutinitas Harian Terkoordinasi (06:20 – 16:00 WIB)</h2>
         </div>
-        <div class="sl-num">12 / 14</div>
+        <div class="sl-num">14 / 16</div>
       </div>
       <div class="sl-body c4">
         <div class="dk-card">
@@ -2323,8 +2471,8 @@
           <p><b>Gerbang Pagi:</b> Piket klik <i>Tarik Data</i> → scan RFID siswa/guru → klik <i>Sinkron</i> → notif terlambat masuk Telegram.</p>
         </div>
         <div class="dk-card">
-          <h3>08:00 WIB</h3>
-          <p><b>Rekap Pagi Otomatis:</b> Bot kirim laporan ke Pimpinan. Wali Kelas melengkapi keterangan Izin/Sakit/Alpa.</p>
+          <h3>07:00 – 09:00</h3>
+          <p><b>PKL &amp; Rekap Pagi:</b> Siswa PKL selfie GPS → Pembimbing sahkan cepat. Jam 08:00 Bot kirim Rekap Pagi otomatis.</p>
         </div>
         <div class="dk-card">
           <h3>08:00 – 15:00</h3>
@@ -2332,55 +2480,55 @@
         </div>
         <div class="dk-card ok">
           <h3>15:15 – 16:00</h3>
-          <p><b>Pulang &amp; Penutup:</b> Scan gerbang pulang → Sinkron (0 antrean) → Bot kirim <b>Rekap Sore</b> (dan <b>Mingguan</b> tiap Jumat).</p>
+          <p><b>Pulang &amp; Penutup:</b> Scan gerbang pulang → Sinkron (0 antrean) → Siswa PKL absen pulang → Bot kirim <b>Rekap Sore</b>.</p>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 13: RESET DATA UJI COBA -->
+    <!-- SLIDE 15: RESET DATA UJI COBA -->
     <section class="slide" data-title="Checklist Go-Live & Reset Data">
       <div class="sl-head">
         <div>
           <div class="sl-kicker">Bagian 05 · Persiapan Operasional Resmi</div>
           <h2 class="sl-title">Checklist Pembersihan Data Percobaan (Go-Live)</h2>
         </div>
-        <div class="sl-num">13 / 14</div>
+        <div class="sl-num">15 / 16</div>
       </div>
       <div class="sl-body c2-eq">
         <div class="dk-card rose">
           <h3>Boleh Dikosongkan (Mulai Baris 2 ke Bawah)</h3>
           <ul>
-            <li><code>PRESENSI_GERBANG</code> &amp; <code>REKAP_SISWA</code></li>
+            <li><code>PRESENSI_GERBANG</code>, <code>REKAP_SISWA</code> &amp; <code>PRESENSI_PKL</code></li>
             <li><code>PRESENSI_GURU</code> &amp; <code>REKAP_GURU</code></li>
             <li><code>PRESENSI_SHOLAT</code> &amp; <code>UDZUR_SYARI</code></li>
             <li><code>POIN_BK</code>, <code>KETERANGAN_ABSEN</code> &amp; <code>LOG_AUDIT</code></li>
-            <li><b>Aturan Emas:</b> Baris 1 (judul kolom) <b>tidak boleh dihapus</b>.</li>
+            <li><b>Khusus Uji Coba PKL:</b> Cukup klik 1 tombol <i>Bersihkan Data Uji Coba</i> di Admin → PKL.</li>
           </ul>
         </div>
         <div class="dk-card ok">
           <h3>Wajib Dipertahankan (Jangan Dihapus)</h3>
           <ul>
-            <li><code>MASTER_SISWA</code> (data siswa &amp; kartu RFID resmi)</li>
-            <li><code>MASTER_GURU</code> (akun petugas, PIN/Password &amp; role)</li>
-            <li><code>MASTER_KELAS</code> (kelas &amp; Wali Kelas)</li>
+            <li><code>MASTER_SISWA</code> &amp; <code>MASTER_KELAS</code> (data siswa, RFID &amp; Wali Kelas)</li>
+            <li><code>MASTER_GURU</code> (akun petugas, PIN/Password &amp; 9 role)</li>
+            <li><code>TEMPAT_PKL</code> &amp; <code>PENEMPATAN_PKL</code> (titik GPS &amp; PIN PKL)</li>
             <li><code>MASTER_TATA_TERTIB</code> (daftar pasal &amp; bobot poin)</li>
-            <li><code>PENGATURAN</code> (jam sekolah, zona, token &amp; Chat ID Telegram)</li>
+            <li><code>PENGATURAN</code> (jam sekolah, zona, token &amp; Chat ID 3 Grup Telegram)</li>
           </ul>
         </div>
       </div>
     </section>
 
-    <!-- SLIDE 14: PENUTUP -->
+    <!-- SLIDE 16: PENUTUP -->
     <section class="slide is-cover" data-title="Capaian & Penutup">
       <div class="sl-body c4" style="width:100%;max-width:920px;margin-bottom:1.75rem">
-        <div class="dk-card" style="text-align:center"><div class="dk-stat">6</div><div class="dk-stat-lbl">Portal Web</div></div>
-        <div class="dk-card" style="text-align:center"><div class="dk-stat">7</div><div class="dk-stat-lbl">Role Pengguna</div></div>
-        <div class="dk-card" style="text-align:center"><div class="dk-stat">12</div><div class="dk-stat-lbl">Perintah Bot TG</div></div>
+        <div class="dk-card" style="text-align:center"><div class="dk-stat">7</div><div class="dk-stat-lbl">Portal Web</div></div>
+        <div class="dk-card" style="text-align:center"><div class="dk-stat">9</div><div class="dk-stat-lbl">Role Pengguna</div></div>
+        <div class="dk-card" style="text-align:center"><div class="dk-stat">13</div><div class="dk-stat-lbl">Perintah Bot TG</div></div>
         <div class="dk-card ok" style="text-align:center"><div class="dk-stat" style="color:#6EE7B7">Rp 0</div><div class="dk-stat-lbl">Biaya Server</div></div>
       </div>
       <h1 style="font-size:clamp(2.2rem,4vw,3.3rem)">Terima Kasih</h1>
-      <p class="cv-sub">Dengan BKCSiplin, kita tidak hanya mencatat kehadiran — kita membangun <b>karakter</b>, menumbuhkan <b>disiplin</b>, dan memudahkan <b>kolaborasi seluruh warga sekolah</b>.</p>
-      <div class="cv-meta">SMK Bhakti Kencana Ciawi · smkbkciawi.github.io/bkcsiplin</div>
+      <p class="cv-sub">Dengan BKCSiplin, kita tidak hanya mencatat kehadiran di sekolah dan tempat PKL — kita membangun <b>karakter</b>, menumbuhkan <b>disiplin</b>, dan memudahkan <b>kolaborasi seluruh warga sekolah</b>.</p>
+      <div class="cv-meta">SMK Bhakti Kencana Ciawi · bkcsiplin.sch.id</div>
     </section>
 
   </div>
@@ -2463,7 +2611,7 @@
   if (btnOpenSlide) btnOpenSlide.addEventListener('click', () => switchMode('slide'));
 
   // Jump links from top bar automatically switch to manual view
-  ['nav-jump-tg', 'nav-jump-clean'].forEach(id => {
+  ['nav-jump-pkl', 'nav-jump-tg', 'nav-jump-clean'].forEach(id => {
     const a = document.getElementById(id);
     if (a) {
       a.addEventListener('click', () => {
@@ -2483,6 +2631,12 @@
   // =========================================================
   const slides = Array.from(document.querySelectorAll('#deck-stage .slide'));
   let curIdx = 0;
+
+  // Sinkronkan penomoran slide otomatis di semua badge .sl-num
+  slides.forEach((s, i) => {
+    const numEl = s.querySelector('.sl-num');
+    if (numEl) numEl.textContent = String(i + 1).padStart(2, '0') + ' / ' + slides.length;
+  });
 
   function buildOverview() {
     const grid = document.getElementById('ov-grid');

@@ -212,7 +212,7 @@
   html, body { overflow-x: clip; max-width: 100%; }
   .main-header.navbar { flex-wrap: nowrap; }
   .main-header .navbar-nav { flex-wrap: nowrap; align-items: center; }
-  #btn-auto-reload, #btn-panduan, #btn-logout {
+  #btn-auto-reload, #btn-panduan, #btn-presentasi-top, #btn-logout {
     white-space: nowrap;
     display: inline-flex;
     align-items: center;
@@ -227,8 +227,8 @@
     #bkc-admin-nav{margin-left:.2rem !important}
     .main-header .navbar-nav.ml-auto > .nav-item{margin-right:.24rem !important;margin-left:0 !important}
     .main-header .navbar-nav.ml-auto > .nav-item:last-child{margin-right:0 !important}
-    #btn-auto-reload, #btn-panduan, #btn-logout{padding:.24rem .45rem;font-size:.72rem;line-height:1.25}
-    #btn-panduan i{margin-right:0 !important}
+    #btn-auto-reload, #btn-panduan, #btn-presentasi-top, #btn-logout{padding:.24rem .45rem;font-size:.72rem;line-height:1.25}
+    #btn-panduan i, #btn-presentasi-top i{margin-right:0 !important}
     .user-pill{max-width:92px;font-size:.7rem;padding:.24rem .45rem;gap:.28rem}
     #sesi-pill{display:none!important}
   }
@@ -296,6 +296,7 @@
     <ul class="navbar-nav ml-auto align-items-center">
       <li class="nav-item mr-2"><button type="button" class="btn btn-sm btn-outline-success font-weight-bold" id="btn-auto-reload" style="display:none" title="Muat ulang data otomatis setiap 45 detik tanpa tekan F5"><i class="fas fa-sync-alt mr-1"></i><span class="d-none d-sm-inline">Auto:&nbsp;</span><span id="auto-reload-label">ON</span></button></li>
       <li class="nav-item mr-2"><button type="button" class="btn btn-sm btn-outline-primary font-weight-bold" id="btn-panduan" title="Panduan &amp; Hak Akses Role"><i class="fas fa-book-open mr-1"></i><span class="d-none d-sm-inline">Panduan</span></button></li>
+      <li class="nav-item mr-2"><a href="presentasi.html" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-info font-weight-bold" id="btn-presentasi-top" title="Buka Slide Presentasi &amp; Buku Pedoman PDF"><i class="fas fa-chalkboard mr-1"></i><span class="d-none d-md-inline">Presentasi</span></a></li>
       <li class="nav-item mr-2"><span class="user-pill" id="user-pill" style="display:none"><i class="fas fa-user-circle"></i> <span id="user-name">—</span></span></li>
       <li class="nav-item"><span class="user-pill" id="sesi-pill" style="display:none"><i class="fas fa-clock"></i> <span id="sesi-timer">10:00</span></span></li>
       <li class="nav-item ml-2"><button class="btn btn-sm btn-outline-danger" id="btn-logout" style="display:none"><i class="fas fa-sign-out-alt"></i></button></li>
@@ -324,6 +325,7 @@
           <li class="nav-item" data-role="admin"><a href="#" class="nav-link" data-page="laporan-guru"><i class="nav-icon fas fa-chalkboard-teacher"></i><p>Laporan Guru</p></a></li>
           <li class="nav-item" data-role="admin"><a href="#" class="nav-link" data-page="pengaturan"><i class="nav-icon fas fa-cog"></i><p>Pengaturan</p></a></li>
           <li class="nav-item" data-role="admin"><a href="#" class="nav-link" data-page="kartu"><i class="nav-icon fas fa-id-card"></i><p>Cetak Kartu</p></a></li>
+          <li class="nav-item" data-role="all"><a href="presentasi.html" target="_blank" rel="noopener noreferrer" class="nav-link"><i class="nav-icon fas fa-chalkboard"></i><p>Presentasi &amp; Pedoman</p></a></li>
         </ul>
       </nav>
     </div>
@@ -1519,6 +1521,7 @@
                   <button type="button" class="btn btn-outline-primary" data-sub="rekap"><i class="fas fa-table mr-1"></i>Rekap &amp; Belum Absen</button>
                 </div>
                 <div class="d-flex flex-wrap" style="gap:.4rem">
+                  <button type="button" class="btn btn-sm btn-success font-weight-bold" id="btn-pkl-sahkan-massal" style="display:none" title="Sahkan sekaligus semua absen PKL berstatus Di Lokasi yang masih menunggu (Luar Radius tidak ikut disahkan)"><i class="fas fa-check-double mr-1"></i>Sahkan Semua Di Lokasi <span class="badge badge-light ml-1" id="pkl-sahkan-massal-cnt">0</span></button>
                   <button type="button" class="btn btn-sm btn-outline-success font-weight-bold" id="btn-pkl-export-xlsx"><i class="fas fa-file-excel mr-1"></i>Export Excel</button>
                   <button type="button" class="btn btn-sm btn-outline-danger font-weight-bold" id="btn-pkl-export-pdf"><i class="fas fa-file-pdf mr-1"></i>Export PDF</button>
                 </div>
@@ -6846,7 +6849,8 @@ function initPklPage_() {
     if ($('pkl-f-cari')) $('pkl-f-cari').addEventListener('input', () => renderPklMonitoring_());
     if ($('pkl-f-tempat')) $('pkl-f-tempat').addEventListener('change', () => loadPklMonitoring_());
 
-    // Export Excel & PDF Monitoring PKL
+    // Sahkan massal Di Lokasi & Export Excel / PDF Monitoring PKL
+    if ($('btn-pkl-sahkan-massal')) $('btn-pkl-sahkan-massal').addEventListener('click', sahkanMassalPklDiLokasiUi_);
     if ($('btn-pkl-export-xlsx')) $('btn-pkl-export-xlsx').addEventListener('click', exportPklMonitoringXlsx_);
     if ($('btn-pkl-export-pdf')) $('btn-pkl-export-pdf').addEventListener('click', exportPklMonitoringPdf_);
 
@@ -6954,9 +6958,61 @@ async function loadPklMonitoring_(silent) {
     $('pkl-kpi-sia').textContent = sum.sakit_izin_alpa || 0;
     $('pkl-kpi-luar').textContent = sum.luar_radius || 0;
     $('pkl-kpi-wait').textContent = sum.menunggu_validasi || 0;
+    updateBtnSahkanMassalPkl_();
     renderPklMonitoring_();
   } catch (err) {
     if (!silent) toast('Gagal memuat monitoring PKL: ' + err.message, true);
+  }
+}
+
+function updateBtnSahkanMassalPkl_() {
+  const btn = $('btn-pkl-sahkan-massal');
+  if (!btn) return;
+  const boleh = isAdminRole_(state.role) || isKoordinatorPkl_(state.role) || isPembimbingPkl_(state.role);
+  if (!boleh) {
+    btn.style.display = 'none';
+    return;
+  }
+  const list = (pklState.monData && pklState.monData.harian) || [];
+  const eligible = list.filter(r => r.bisa_validasi && r.status_lokasi === 'DI_LOKASI' && r.validasi === 'MENUNGGU');
+  btn.style.display = '';
+  btn.disabled = eligible.length === 0;
+  const cntEl = $('pkl-sahkan-massal-cnt');
+  if (cntEl) cntEl.textContent = String(eligible.length);
+}
+
+async function sahkanMassalPklDiLokasiUi_() {
+  const list = (pklState.monData && pklState.monData.harian) || [];
+  const eligible = list.filter(r => r.bisa_validasi && r.status_lokasi === 'DI_LOKASI' && r.validasi === 'MENUNGGU');
+  if (!eligible.length) {
+    toast('Tidak ada absensi PKL Di Lokasi yang menunggu pengesahan pada filter ini.');
+    return;
+  }
+  const dari = ($('pkl-f-dari') && $('pkl-f-dari').value) || todayISO();
+  const sampai = ($('pkl-f-sampai') && $('pkl-f-sampai').value) || dari;
+  const idTempat = ($('pkl-f-tempat') && $('pkl-f-tempat').value) || '';
+  const ok = await askConfirm(
+    'Sahkan Semua Absensi PKL Di Lokasi?',
+    `Sebanyak <b>${eligible.length}</b> log selfie berstatus <b>Di Lokasi</b> (${formatTanggal(dari)} s/d ${formatTanggal(sampai)}) akan langsung disahkan sekaligus.<br><br>Log berstatus <b>Luar Radius</b> TIDAK ikut disahkan dan tetap dapat diperiksa satu per satu lewat Web atau Telegram.`,
+    `Ya, Sahkan ${eligible.length} Log`,
+    'btn-success'
+  );
+  if (!ok) return;
+
+  const btn = $('btn-pkl-sahkan-massal');
+  btn.disabled = true;
+  try {
+    const res = await apiCall('sahkanMassalPklDiLokasi', { dari, sampai, id_tempat: idTempat }, true);
+    if (!res.ok) {
+      toast(res.message || 'Gagal mengesahkan massal.', true);
+      return;
+    }
+    toast(res.message || 'Pengesahan massal berhasil.');
+    loadPklMonitoring_();
+  } catch (err) {
+    toast('Gagal mengesahkan massal: ' + err.message, true);
+  } finally {
+    updateBtnSahkanMassalPkl_();
   }
 }
 

@@ -189,6 +189,7 @@ function handleRequest_(e) {
     else if (action === 'hapusPenempatanPkl') result = hapusPenempatanPkl_(token, payload);
     else if (action === 'getMonitoringPkl') result = getMonitoringPkl_(token, payload);
     else if (action === 'validasiAbsenPkl') result = validasiAbsenPkl_(token, payload);
+    else if (action === 'sahkanMassalPklDiLokasi') result = sahkanMassalPklDiLokasi_(token, payload);
     else if (action === 'buatDataDummyPkl') result = buatDataDummyPkl_(token);
     else if (action === 'bersihkanDataDummyPkl') result = bersihkanDataDummyPkl_(token);
     else if (action === 'getFotoPkl') result = getFotoPkl_(token, payload);
@@ -4542,6 +4543,63 @@ function kirimTelegram_(botToken, chatId, htmlText, extraOpts) {
   }
 }
 
+function potongCaptionTelegram_(htmlText) {
+  let text = String(htmlText || '');
+  if (text.length <= 1000) return text;
+  const cut = text.slice(0, 960);
+  const lastNl = cut.lastIndexOf('\n');
+  const safe = lastNl > 100 ? cut.slice(0, lastNl) : cut.replace(/<[^>]*$/, '');
+  return safe + '\n<i>…(dipotong otomatis)</i>';
+}
+
+function kirimFotoTelegram_(botToken, chatId, blob, captionHtml, extraOpts) {
+  if (!botToken || !chatId || !blob) return { ok: false, message: 'Parameter kirim foto kosong.' };
+  try {
+    const payload = {
+      chat_id: String(chatId).trim(),
+      photo: blob,
+      caption: potongCaptionTelegram_(captionHtml),
+      parse_mode: 'HTML'
+    };
+    if (extraOpts && extraOpts.reply_markup) {
+      payload.reply_markup = JSON.stringify(extraOpts.reply_markup);
+    }
+    const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + botToken + '/sendPhoto', {
+      method: 'post',
+      payload: payload,
+      muteHttpExceptions: true
+    });
+    const parsed = JSON.parse(res.getContentText() || '{}');
+    if (parsed.ok) return { ok: true, message: 'Terkirim', result: parsed.result };
+    return { ok: false, message: parsed.description || ('HTTP ' + res.getResponseCode()) };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function editTelegramCaption_(botToken, chatId, messageId, captionHtml, replyMarkup) {
+  if (!botToken || !chatId || !messageId) return { ok: false, message: 'Parameter edit caption kosong.' };
+  try {
+    const body = {
+      chat_id: String(chatId).trim(),
+      message_id: Number(messageId),
+      caption: potongCaptionTelegram_(captionHtml),
+      parse_mode: 'HTML'
+    };
+    if (replyMarkup !== undefined) body.reply_markup = replyMarkup;
+    const res = UrlFetchApp.fetch('https://api.telegram.org/bot' + botToken + '/editMessageCaption', {
+      method: 'post',
+      contentType: 'application/json',
+      payload: JSON.stringify(body),
+      muteHttpExceptions: true
+    });
+    const parsed = JSON.parse(res.getContentText() || '{}');
+    return parsed.ok ? { ok: true } : { ok: false, message: parsed.description || '' };
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
 function editTelegramMessage_(botToken, chatId, messageId, htmlText, replyMarkup) {
   if (!botToken || !chatId || !messageId) return { ok: false, message: 'Parameter edit kosong.' };
   try {
@@ -5255,7 +5313,7 @@ function setWebhookTelegram_(token, p) {
             { command: 'menu', description: 'Panel tombol utama BKCSiplin (bisa di-Pin)' },
             { command: 'rekap', description: 'Ringkasan kehadiran hari ini' },
             { command: 'kelas', description: 'Rekap kehadiran per kelas (pilih tombol)' },
-            { command: 'pkl', description: 'Monitoring kehadiran siswa PKL hari ini' },
+            { command: 'pkl', description: 'Monitoring PKL (atau /pkl nama tempat/pembimbing)' },
             { command: 'sholat', description: 'Rekap sholat & siswa belum sholat' },
             { command: 'telat', description: 'Daftar siswa terlambat hari ini' },
             { command: 'belum', description: 'Siswa belum hadir & belum ada kabar' },
@@ -6189,7 +6247,7 @@ function handleTelegramWebhook_(update) {
         '• <code>/menu</code> — Panel tombol utama 1 klik (bisa di-Pin di grup)\n' +
         '• <code>/rekap</code> — Ringkasan kehadiran hari ini\n' +
         '• <code>/kelas</code> — Rekap kehadiran per kelas (pilih tombol)\n' +
-        '• <code>/pkl</code> — Monitoring kehadiran siswa PKL hari ini\n' +
+        '• <code>/pkl</code> — Monitoring PKL (atau <code>/pkl nama tempat/pembimbing</code>)\n' +
         '• <code>/sholat</code> — Rekap sholat &amp; deteksi belum sholat\n' +
         '• <code>/telat</code> — Daftar siswa terlambat hari ini\n' +
         '• <code>/belum</code> — Siswa belum hadir &amp; belum ada kabar\n' +
@@ -6227,7 +6285,7 @@ function handleTelegramWebhook_(update) {
     }
 
     if (cmd === '/pkl') {
-      const rPkl = bangunRekapPklTelegram_(setting);
+      const rPkl = bangunRekapPklTelegram_(setting, arg);
       kirimTelegram_(cfg.token, chatId, rPkl.text, { reply_markup: rPkl.reply_markup });
       return;
     }
@@ -6378,8 +6436,67 @@ function handleTelegramCallback_(update) {
     }
     if (dataStr === 'mn:PKL') {
       jawabCallbackTelegram_(cfg.token, cq.id, '⏳ Memuat monitoring PKL…', false);
-      const rPkl = bangunRekapPklTelegram_(setting);
+      const rPkl = bangunRekapPklTelegram_(setting, '');
       editTelegramMessage_(cfg.token, chatId, messageId, rPkl.text, rPkl.reply_markup);
+      return;
+    }
+    if (dataStr.indexOf('pklt:') === 0) {
+      const page = Math.max(0, parseInt(dataStr.slice(5), 10) || 0);
+      jawabCallbackTelegram_(cfg.token, cq.id, '⏳ Memuat daftar tempat PKL…', false);
+      const rTmp = bangunDaftarTempatPklTelegram_(setting, page, '');
+      editTelegramMessage_(cfg.token, chatId, messageId, rTmp.text, rTmp.reply_markup);
+      return;
+    }
+    if (dataStr.indexOf('pkld:') === 0) {
+      const idTempatKey = dataStr.slice(5);
+      jawabCallbackTelegram_(cfg.token, cq.id, '⏳ Memuat rincian tempat PKL…', false);
+      const rDet = bangunDetailTempatPklTelegram_(setting, idTempatKey);
+      editTelegramMessage_(cfg.token, chatId, messageId, rDet.text, rDet.reply_markup);
+      return;
+    }
+    if (dataStr.indexOf('pklp:') === 0) {
+      const page = Math.max(0, parseInt(dataStr.slice(5), 10) || 0);
+      jawabCallbackTelegram_(cfg.token, cq.id, '⏳ Memuat daftar pembimbing PKL…', false);
+      const rPem = bangunDaftarPembimbingPklTelegram_(setting, page, '');
+      editTelegramMessage_(cfg.token, chatId, messageId, rPem.text, rPem.reply_markup);
+      return;
+    }
+    if (dataStr.indexOf('pklg:') === 0) {
+      const idGuruKey = dataStr.slice(5);
+      jawabCallbackTelegram_(cfg.token, cq.id, '⏳ Memuat siswa bimbingan PKL…', false);
+      const rDetP = bangunDetailPembimbingPklTelegram_(setting, idGuruKey);
+      editTelegramMessage_(cfg.token, chatId, messageId, rDetP.text, rDetP.reply_markup);
+      return;
+    }
+    if (dataStr.indexOf('pkla:') === 0) {
+      const page = Math.max(0, parseInt(dataStr.slice(5), 10) || 0);
+      jawabCallbackTelegram_(cfg.token, cq.id, '⏳ Memuat daftar luar radius & belum absen…', false);
+      const rAl = bangunLuarBelumPklTelegram_(setting, page);
+      editTelegramMessage_(cfg.token, chatId, messageId, rAl.text, rAl.reply_markup);
+      return;
+    }
+    if (dataStr.indexOf('pklv:') === 0) {
+      if (!isPimpinan && !isPklGroup) {
+        jawabCallbackTelegram_(cfg.token, cq.id, '🔒 Validasi PKL hanya tersedia di Grup Pembimbing PKL atau Grup Pimpinan.', true);
+        return;
+      }
+      const vParts = dataStr.split(':');
+      const vAct = String(vParts[1] || '').toUpperCase();
+      const vIdLog = vParts.slice(2).join(':').trim();
+      if (!['SAH', 'ULG'].includes(vAct) || !vIdLog) {
+        jawabCallbackTelegram_(cfg.token, cq.id, 'Data tombol validasi PKL tidak valid.', true);
+        return;
+      }
+      const resVal = prosesValidasiPklTelegram_(vAct, vIdLog, fromUser);
+      jawabCallbackTelegram_(cfg.token, cq.id, resVal.alertText || 'Selesai', !resVal.ok || Boolean(resVal.alreadyProcessed));
+      if (resVal.updatedCaption) {
+        const isPhotoMsg = Boolean(cq.message && cq.message.photo && cq.message.photo.length > 0);
+        if (isPhotoMsg) {
+          editTelegramCaption_(cfg.token, chatId, messageId, resVal.updatedCaption, { inline_keyboard: [] });
+        } else {
+          editTelegramMessage_(cfg.token, chatId, messageId, resVal.updatedCaption, { inline_keyboard: [] });
+        }
+      }
       return;
     }
     if (dataStr === 'mn:TELAT') {
@@ -8256,18 +8373,30 @@ function getMonitoringPkl_(token, p) {
   }
 }
 
-function validasiAbsenPkl_(token, p) {
+function prosesValidasiPklCore_(opts) {
+  const idLog = String((opts && opts.id_log) || '').trim();
+  const aksi = String((opts && opts.aksi) || '').trim().toUpperCase();
+  const catatan = String((opts && opts.catatan_validasi) || '').trim().slice(0, 250);
+  const actorId = String((opts && opts.actor_id) || '').trim();
+  const actorNama = String((opts && opts.actor_nama) || 'Petugas').trim();
+  const auditModul = String((opts && opts.audit_modul) || 'PKL').trim();
+  const auditSuffix = String((opts && opts.audit_suffix) || '').trim();
+  const onlyIfPending = Boolean(opts && opts.only_if_pending);
+  const authorizeFn = opts && typeof opts.authorize === 'function' ? opts.authorize : null;
+
+  if (!idLog) return { ok: false, message: 'ID log absensi PKL wajib diisi.' };
+  if (!['SAH', 'MINTA_ULANG', 'TOLAK_ALPA'].includes(aksi)) {
+    return { ok: false, message: 'Aksi validasi tidak valid (gunakan SAH, MINTA_ULANG, atau TOLAK_ALPA).' };
+  }
+
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    return { ok: false, message: 'Server sedang sibuk. Coba ulangi beberapa detik lagi.' };
+  }
+
+  let logInfo = null;
+  let catatanFinal = '';
   try {
-    const sesi = verifikasiToken_(token);
-    const idLog = String(p.id_log || '').trim();
-    const aksi = String(p.validasi || '').trim().toUpperCase();
-    const catatan = String(p.catatan_validasi || '').trim().slice(0, 250);
-
-    if (!idLog) return { ok: false, message: 'ID log absensi PKL wajib diisi.' };
-    if (!['SAH', 'MINTA_ULANG', 'TOLAK_ALPA'].includes(aksi)) {
-      return { ok: false, message: 'Aksi validasi tidak valid (gunakan SAH, MINTA_ULANG, atau TOLAK_ALPA).' };
-    }
-
     const ss = getSS_();
     const sh = ss.getSheetByName(SHEET.PRESENSI_PKL);
     if (!sh || sh.getLastRow() < 2) return { ok: false, message: 'Log presensi PKL kosong.' };
@@ -8278,8 +8407,16 @@ function validasiAbsenPkl_(token, p) {
     const cNis = hdr.indexOf('nis');
     const cNama = hdr.indexOf('nama');
     const cKelas = hdr.indexOf('kelas');
+    const cTempat = hdr.indexOf('nama_tempat');
+    const cPemb = hdr.indexOf('id_pembimbing');
     const cTgl = hdr.indexOf('tanggal');
+    const cJam = hdr.indexOf('jam');
     const cJenis = hdr.indexOf('jenis');
+    const cLat = hdr.indexOf('lat');
+    const cLng = hdr.indexOf('lng');
+    const cJarak = hdr.indexOf('jarak_m');
+    const cStLok = hdr.indexOf('status_lokasi');
+    const cCatSiswa = hdr.indexOf('catatan_siswa');
     const cVal = hdr.indexOf('validasi');
     const cCat = hdr.indexOf('catatan_validasi');
     const cOleh = hdr.indexOf('divalidasi_oleh');
@@ -8300,53 +8437,196 @@ function validasiAbsenPkl_(token, p) {
     const kelas = String(rowData[cKelas] || '').trim();
     const tgl = getTanggalBersih_(rowData[cTgl]);
     const jenis = String(rowData[cJenis] || 'DATANG').trim().toUpperCase();
+    const curVal = String(cVal !== -1 ? rowData[cVal] : 'MENUNGGU').trim().toUpperCase() || 'MENUNGGU';
+    const curOleh = String(cOleh !== -1 ? rowData[cOleh] : '').trim();
 
-    // Otorisasi ketat: Admin/Koordinator PKL atau Pembimbing PKL pemilik siswa bimbingan
-    const boleh = canManagePklMaster_(sesi.role) || isAdminRole_(sesi.role) ||
-      (isPembimbingPklRole_(sesi.role) && getNisBimbinganPkl_(sesi).has(nis));
-    if (!boleh) {
-      return { ok: false, message: 'Anda hanya berhak memvalidasi absensi siswa bimbingan PKL Anda sendiri.' };
+    logInfo = {
+      id_log: idLog,
+      nis: nis,
+      nama: nama,
+      kelas: kelas,
+      nama_tempat: cTempat !== -1 ? String(rowData[cTempat] || '').trim() : '',
+      id_pembimbing: cPemb !== -1 ? String(rowData[cPemb] || '').trim() : '',
+      tanggal: tgl,
+      jam: cJam !== -1 ? formatJamSheet(rowData[cJam], '-') : '-',
+      jenis: jenis,
+      lat: cLat !== -1 && rowData[cLat] !== '' ? Number(rowData[cLat]) : null,
+      lng: cLng !== -1 && rowData[cLng] !== '' ? Number(rowData[cLng]) : null,
+      jarak_m: cJarak !== -1 && rowData[cJarak] !== '' ? Number(rowData[cJarak]) : null,
+      status_lokasi: cStLok !== -1 ? String(rowData[cStLok] || '').trim().toUpperCase() : '',
+      catatan_siswa: cCatSiswa !== -1 ? String(rowData[cCatSiswa] || '').trim() : '',
+      validasi_lama: curVal,
+      divalidasi_oleh_lama: curOleh
+    };
+
+    if (authorizeFn) {
+      const authRes = authorizeFn(logInfo);
+      if (authRes && authRes.ok === false) return authRes;
     }
 
-    const catatanFinal = catatan || (
+    if (onlyIfPending && curVal !== 'MENUNGGU') {
+      return {
+        ok: true,
+        alreadyProcessed: true,
+        currentStatus: curVal,
+        currentBy: curOleh,
+        log: logInfo,
+        message: 'Absensi ' + nama + ' sudah berstatus ' + curVal + (curOleh ? ' oleh ' + curOleh : '') + '.'
+      };
+    }
+
+    catatanFinal = catatan || (
       aksi === 'MINTA_ULANG' ? 'Mohon ambil ulang foto selfie dengan jelas di lokasi PKL.' :
       (aksi === 'TOLAK_ALPA' ? 'Absensi PKL ditolak oleh pembimbing.' : '')
     );
 
-    const lock = LockService.getScriptLock();
-    if (!lock.tryLock(10000)) return { ok: false, message: 'Server sedang sibuk. Coba ulangi beberapa detik lagi.' };
-    try {
-      if (cVal !== -1) sh.getRange(foundRow, cVal + 1).setValue(aksi);
-      if (cCat !== -1) sh.getRange(foundRow, cCat + 1).setValue(catatanFinal);
-      if (cOleh !== -1) sh.getRange(foundRow, cOleh + 1).setValue(sesi.nama);
+    if (cVal !== -1) sh.getRange(foundRow, cVal + 1).setValue(aksi);
+    if (cCat !== -1) sh.getRange(foundRow, cCat + 1).setValue(catatanFinal);
+    if (cOleh !== -1) sh.getRange(foundRow, cOleh + 1).setValue(actorNama);
 
-      if (aksi === 'MINTA_ULANG') {
-        // Buka ulang slot DATANG atau PULANG saja; JANGAN tandai ALPA agar siswa bisa kirim ulang
-        hapusBarisPklSinkron_(nis, tgl, jenis);
-      } else if (aksi === 'TOLAK_ALPA') {
-        // Batalkan kehadiran hari itu di gerbang/rekap & catat ALPA (foto tetap tersimpan sebagai bukti audit)
-        hapusBarisPklSinkron_(nis, tgl, 'ALL');
-        upsertAlpaPkl_({ nis: nis, nama: nama, kelas: kelas }, tgl, catatanFinal, sesi.nama);
+    if (aksi === 'MINTA_ULANG') {
+      // Buka ulang slot DATANG atau PULANG saja; JANGAN tandai ALPA agar siswa bisa kirim ulang
+      hapusBarisPklSinkron_(nis, tgl, jenis);
+    } else if (aksi === 'TOLAK_ALPA') {
+      // Batalkan kehadiran hari itu di gerbang/rekap & catat ALPA (foto tetap tersimpan sebagai bukti audit)
+      hapusBarisPklSinkron_(nis, tgl, 'ALL');
+      upsertAlpaPkl_({ nis: nis, nama: nama, kelas: kelas }, tgl, catatanFinal, actorNama);
+    }
+    SpreadsheetApp.flush();
+  } finally {
+    lock.releaseLock();
+  }
+
+  catatAudit_({
+    id_guru: actorId,
+    nama_guru: actorNama,
+    aksi: 'VALIDASI_PKL_' + aksi + auditSuffix,
+    modul: auditModul,
+    detail: idLog + ' (' + logInfo.nis + ' ' + logInfo.jenis + ' ' + logInfo.tanggal + ')' + (catatanFinal ? ' — ' + catatanFinal : '')
+  });
+
+  const msgMap = {
+    SAH: 'Absensi PKL ' + logInfo.nama + ' berhasil disahkan.',
+    MINTA_ULANG: 'Permintaan selfie ulang (' + logInfo.jenis + ') dikirim ke ' + logInfo.nama + '. Siswa dapat absen ulang sekarang.',
+    TOLAK_ALPA: 'Absensi PKL ' + logInfo.nama + ' ditolak dan status diubah menjadi ALPA (foto tetap tersimpan sebagai arsip).'
+  };
+  return {
+    ok: true,
+    alreadyProcessed: false,
+    currentStatus: aksi,
+    currentBy: actorNama,
+    catatan_validasi: catatanFinal,
+    log: logInfo,
+    message: msgMap[aksi]
+  };
+}
+
+function validasiAbsenPkl_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    const bolehSemua = canManagePklMaster_(sesi.role) || isAdminRole_(sesi.role);
+    const nisBimbingan = bolehSemua ? null : (isPembimbingPklRole_(sesi.role) ? getNisBimbinganPkl_(sesi) : null);
+
+    return prosesValidasiPklCore_({
+      id_log: p && p.id_log,
+      aksi: p && p.validasi,
+      catatan_validasi: p && p.catatan_validasi,
+      actor_id: sesi.id_guru,
+      actor_nama: sesi.nama,
+      audit_modul: 'PKL',
+      audit_suffix: '',
+      only_if_pending: false,
+      authorize: function(logInfo) {
+        const boleh = bolehSemua || (nisBimbingan && nisBimbingan.has(logInfo.nis));
+        if (!boleh) {
+          return { ok: false, message: 'Anda hanya berhak memvalidasi absensi siswa bimbingan PKL Anda sendiri.' };
+        }
+        return { ok: true };
       }
-      SpreadsheetApp.flush();
+    });
+  } catch (e) {
+    return { ok: false, message: e.message };
+  }
+}
+
+function sahkanMassalPklDiLokasi_(token, p) {
+  try {
+    const sesi = verifikasiToken_(token);
+    const bolehSemua = canManagePklMaster_(sesi.role) || isAdminRole_(sesi.role);
+    const bolehPemb = isPembimbingPklRole_(sesi.role);
+    if (!bolehSemua && !bolehPemb) {
+      return { ok: false, message: 'Hanya Admin, Koordinator PKL, atau Pembimbing PKL yang berhak mengesahkan absensi PKL.' };
+    }
+    const nisBimbingan = bolehSemua ? null : getNisBimbinganPkl_(sesi);
+    const dari = getTanggalBersih_(p && p.dari) || todayStr_();
+    const sampai = getTanggalBersih_(p && p.sampai) || dari;
+    const filterTempat = String((p && p.id_tempat) || '').trim();
+
+    const lock = LockService.getScriptLock();
+    if (!lock.tryLock(10000)) {
+      return { ok: false, message: 'Server sedang sibuk. Coba ulangi beberapa detik lagi.' };
+    }
+
+    let jumlahSah = 0;
+    try {
+      const ss = getSS_();
+      const sh = ss.getSheetByName(SHEET.PRESENSI_PKL);
+      if (!sh || sh.getLastRow() < 2) {
+        return { ok: true, jumlah: 0, message: 'Tidak ada log absensi PKL Di Lokasi yang menunggu pengesahan.' };
+      }
+      const vals = sh.getDataRange().getValues();
+      const hdr = vals[0].map(h => String(h).trim().toLowerCase());
+      const cNis = hdr.indexOf('nis');
+      const cTgl = hdr.indexOf('tanggal');
+      const cTmp = hdr.indexOf('id_tempat');
+      const cStLok = hdr.indexOf('status_lokasi');
+      const cVal = hdr.indexOf('validasi');
+      const cCat = hdr.indexOf('catatan_validasi');
+      const cOleh = hdr.indexOf('divalidasi_oleh');
+
+      for (let i = 1; i < vals.length; i++) {
+        const row = vals[i];
+        const tgl = getTanggalBersih_(row[cTgl]);
+        if (!tgl || tgl < dari || tgl > sampai) continue;
+        if (filterTempat && cTmp !== -1 && String(row[cTmp] || '').trim() !== filterTempat) continue;
+        const nis = String(row[cNis] || '').trim();
+        if (!bolehSemua && (!nisBimbingan || !nisBimbingan.has(nis))) continue;
+
+        const stLok = String(cStLok !== -1 ? row[cStLok] : '').trim().toUpperCase();
+        const val = String(cVal !== -1 ? row[cVal] : 'MENUNGGU').trim().toUpperCase() || 'MENUNGGU';
+        // HANYA sahkan yang DI_LOKASI dan masih MENUNGGU — LUAR_RADIUS tetap wajib dicek satu per satu!
+        if (stLok !== 'DI_LOKASI' || val !== 'MENUNGGU') continue;
+
+        const rIdx = i + 1;
+        if (cVal !== -1) sh.getRange(rIdx, cVal + 1).setValue('SAH');
+        if (cCat !== -1 && !String(row[cCat] || '').trim()) {
+          sh.getRange(rIdx, cCat + 1).setValue('Disahkan massal (Di Lokasi)');
+        }
+        if (cOleh !== -1) sh.getRange(rIdx, cOleh + 1).setValue(sesi.nama);
+        jumlahSah++;
+      }
+      if (jumlahSah > 0) SpreadsheetApp.flush();
     } finally {
       lock.releaseLock();
     }
 
-    catatAudit_({
-      id_guru: sesi.id_guru,
-      nama_guru: sesi.nama,
-      aksi: 'VALIDASI_PKL_' + aksi,
-      modul: 'PKL',
-      detail: idLog + ' (' + nis + ' ' + jenis + ' ' + tgl + ')' + (catatanFinal ? ' — ' + catatanFinal : '')
-    });
+    if (jumlahSah > 0) {
+      catatAudit_({
+        id_guru: sesi.id_guru,
+        nama_guru: sesi.nama,
+        aksi: 'VALIDASI_PKL_SAH_MASSAL',
+        modul: 'PKL',
+        detail: jumlahSah + ' absensi PKL Di Lokasi (' + dari + ' s/d ' + sampai + (filterTempat ? ', tempat ' + filterTempat : '') + ') disahkan massal'
+      });
+    }
 
-    const msgMap = {
-      SAH: 'Absensi PKL ' + nama + ' berhasil disahkan.',
-      MINTA_ULANG: 'Permintaan selfie ulang (' + jenis + ') dikirim ke ' + nama + '. Siswa dapat absen ulang sekarang.',
-      TOLAK_ALPA: 'Absensi PKL ' + nama + ' ditolak dan status diubah menjadi ALPA (foto tetap tersimpan sebagai arsip).'
+    return {
+      ok: true,
+      jumlah: jumlahSah,
+      message: jumlahSah > 0
+        ? (jumlahSah + ' absensi PKL berstatus Di Lokasi berhasil disahkan sekaligus. Log Luar Radius tetap aman untuk dicek satu per satu.')
+        : 'Tidak ada log PKL Di Lokasi yang menunggu validasi pada filter ini.'
     };
-    return { ok: true, message: msgMap[aksi] };
   } catch (e) {
     return { ok: false, message: e.message };
   }
@@ -8562,21 +8842,19 @@ function bersihkanDataDummyPkl_(token) {
   }
 }
 
-// --- 6. TELEGRAM MONITORING & NOTIFIKASI PKL ---
-function bangunRekapPklTelegram_(setting) {
+// --- 6. TELEGRAM MONITORING & NOTIFIKASI PKL (PER TEMPAT, PER PEMBIMBING, VALIDASI HYBRID) ---
+function kumpulkanDataPklTelegram_(setting) {
   const s = setting || (getPengaturan_(null).data || {});
-  const sekolah = s.nama_sekolah || 'SMK Bhakti Kencana Ciawi';
+  const sekolah = String(s.nama_sekolah || 'SMK Bhakti Kencana Ciawi').trim();
   const today = todayStr_();
   const pklAktifMap = getAktifPklNisMap_(today);
   const nisList = Object.keys(pklAktifMap);
 
-  if (!nisList.length) {
-    return {
-      text: '🏥 <b>MONITORING PKL HARI INI</b>\n🏫 ' + tgEsc_(sekolah) + ' | 📅 ' + today +
-        '\n\nℹ️ Belum ada siswa dengan jadwal PKL aktif pada hari ini.' + tgWaktuUpdate_(),
-      reply_markup: { inline_keyboard: [[{ text: '🔄 Refresh', callback_data: 'mn:PKL' }, { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }]] }
-    };
-  }
+  const tempatMeta = {};
+  readAll_(SHEET.TEMPAT_PKL).forEach(t => {
+    const id = String(t.id_tempat || '').trim();
+    if (id) tempatMeta[id] = t;
+  });
 
   const logsToday = readAll_(SHEET.PRESENSI_PKL).filter(r =>
     getTanggalBersih_(r.tanggal) === today &&
@@ -8585,7 +8863,10 @@ function bangunRekapPklTelegram_(setting) {
   const ketToday = {};
   readAll_(SHEET.KETERANGAN).forEach(k => {
     if (getTanggalBersih_(k.tanggal) === today) {
-      ketToday[String(k.nis || '').trim()] = String(k.status || '').trim().toUpperCase();
+      ketToday[String(k.nis || '').trim()] = {
+        status: String(k.status || '').trim().toUpperCase(),
+        ket: String(k.keterangan || '').trim()
+      };
     }
   });
 
@@ -8598,62 +8879,560 @@ function bangunRekapPklTelegram_(setting) {
     if (j === 'PULANG' && !pulangByNis[n]) pulangByNis[n] = l;
   });
 
-  let hadir = 0, sudahPulang = 0, sakit = 0, izin = 0, alpa = 0;
+  let hadir = 0, sudahPulang = 0, sakit = 0, izin = 0, alpa = 0, menungguSah = 0;
   const luarRadiusList = [];
   const belumList = [];
+  const tempatMap = {};
+  const pembMap = {};
+  const siswaRows = [];
 
   nisList.forEach(nis => {
     const pen = pklAktifMap[nis];
-    const dt = datangByNis[nis];
+    const idTempat = String(pen.id_tempat || 'TANPA_TEMPAT').trim() || 'TANPA_TEMPAT';
+    const tMeta = tempatMeta[idTempat] || {};
+    const namaTempat = String(tMeta.nama_tempat || pen.nama_tempat || 'Tempat PKL').trim();
+    const idPemb = String(pen.id_pembimbing || 'UNASSIGNED').trim() || 'UNASSIGNED';
+    const namaPemb = String(pen.nama_pembimbing || 'Belum Ditentukan').trim() || 'Belum Ditentukan';
+
+    if (!tempatMap[idTempat]) {
+      tempatMap[idTempat] = {
+        id_tempat: idTempat,
+        nama_tempat: namaTempat,
+        alamat: String(tMeta.alamat || '').trim(),
+        pembimbingSet: {},
+        total: 0, hadir: 0, pulang: 0, sakit: 0, izin: 0, alpa: 0, belum: 0, luar: 0, menunggu: 0,
+        siswa: []
+      };
+    }
+    if (!pembMap[idPemb]) {
+      pembMap[idPemb] = {
+        id_guru: idPemb,
+        nama_pembimbing: namaPemb,
+        tempatSet: {},
+        total: 0, hadir: 0, pulang: 0, sakit: 0, izin: 0, alpa: 0, belum: 0, luar: 0, menunggu: 0,
+        siswa: []
+      };
+    }
+
+    const tb = tempatMap[idTempat];
+    const pb = pembMap[idPemb];
+    tb.pembimbingSet[namaPemb] = true;
+    pb.tempatSet[namaTempat] = true;
+    tb.total++;
+    pb.total++;
+
+    const dt = datangByNis[nis] || null;
+    const pl = pulangByNis[nis] || null;
+    const ket = ketToday[nis] || null;
+
+    const item = {
+      nis: nis,
+      nama: String(pen.nama || (dt && dt.nama) || nis).trim(),
+      kelas: String(pen.kelas || (dt && dt.kelas) || '').trim(),
+      id_tempat: idTempat,
+      nama_tempat: namaTempat,
+      id_pembimbing: idPemb,
+      nama_pembimbing: namaPemb,
+      status: 'BELUM',
+      jam_datang: '',
+      jam_pulang: '',
+      status_lokasi: '',
+      jarak_m: null,
+      validasi: '',
+      ket_teks: ''
+    };
+
     if (dt) {
-      hadir++;
-      if (pulangByNis[nis]) sudahPulang++;
-      if (String(dt.status_lokasi || '').trim().toUpperCase() === 'LUAR_RADIUS') {
+      hadir++; tb.hadir++; pb.hadir++;
+      item.status = 'HADIR';
+      item.jam_datang = formatJamSheet(dt.jam || dt.timestamp, '-');
+      item.status_lokasi = String(dt.status_lokasi || '').trim().toUpperCase();
+      item.jarak_m = dt.jarak_m !== '' && dt.jarak_m !== null && dt.jarak_m !== undefined ? Number(dt.jarak_m) : null;
+      item.validasi = String(dt.validasi || 'MENUNGGU').trim().toUpperCase();
+      if (item.validasi === 'MENUNGGU') { menungguSah++; tb.menunggu++; pb.menunggu++; }
+      if (pl) {
+        sudahPulang++; tb.pulang++; pb.pulang++;
+        item.jam_pulang = formatJamSheet(pl.jam || pl.timestamp, '-');
+        const plVal = String(pl.validasi || 'MENUNGGU').trim().toUpperCase();
+        if (plVal === 'MENUNGGU') { menungguSah++; tb.menunggu++; pb.menunggu++; }
+        if (String(pl.status_lokasi || '').trim().toUpperCase() === 'LUAR_RADIUS' && item.status_lokasi !== 'LUAR_RADIUS') {
+          item.status_lokasi = 'LUAR_RADIUS';
+          item.jarak_m = pl.jarak_m !== '' && pl.jarak_m !== null && pl.jarak_m !== undefined ? Number(pl.jarak_m) : item.jarak_m;
+        }
+      }
+      if (item.status_lokasi === 'LUAR_RADIUS') {
+        tb.luar++; pb.luar++;
         luarRadiusList.push({
-          nama: pen.nama || dt.nama || nis,
-          tempat: pen.nama_tempat || dt.nama_tempat || '-',
-          jarak: dt.jarak_m
+          nama: item.nama,
+          kelas: item.kelas,
+          tempat: namaTempat,
+          pembimbing: namaPemb,
+          jarak: item.jarak_m,
+          jam: item.jam_datang,
+          validasi: item.validasi
         });
       }
-    } else if (ketToday[nis]) {
-      const st = ketToday[nis];
-      if (st === 'SAKIT') sakit++;
-      else if (st === 'IZIN') izin++;
-      else if (st === 'ALPA') alpa++;
+    } else if (ket) {
+      item.status = ket.status;
+      item.ket_teks = ket.ket;
+      if (ket.status === 'SAKIT') { sakit++; tb.sakit++; pb.sakit++; }
+      else if (ket.status === 'IZIN') { izin++; tb.izin++; pb.izin++; }
+      else if (ket.status === 'ALPA') { alpa++; tb.alpa++; pb.alpa++; }
     } else {
-      belumList.push({ nama: pen.nama || nis, kelas: pen.kelas || '', tempat: pen.nama_tempat || '-' });
+      tb.belum++; pb.belum++;
+      belumList.push({
+        nama: item.nama,
+        kelas: item.kelas,
+        tempat: namaTempat,
+        pembimbing: namaPemb
+      });
     }
+
+    tb.siswa.push(item);
+    pb.siswa.push(item);
+    siswaRows.push(item);
   });
 
-  let txt = '🏥 <b>MONITORING PKL HARI INI</b>\n' +
-    '🏫 ' + tgEsc_(sekolah) + ' | 📅 ' + today + '\n\n' +
-    '👥 Total Siswa PKL Aktif: <b>' + nisList.length + '</b>\n' +
-    '✅ Hadir PKL: <b>' + hadir + '</b> (Pulang: ' + sudahPulang + ')\n' +
-    '🩺 Sakit: <b>' + sakit + '</b> | 📝 Izin: <b>' + izin + '</b> | ❌ Alpa: <b>' + alpa + '</b>\n' +
-    '⏳ Belum Absen: <b>' + belumList.length + '</b>\n';
+  const tempatList = Object.values(tempatMap).map(t => {
+    t.pembimbingList = Object.keys(t.pembimbingSet);
+    t.siswa.sort((a, b) => a.nama.localeCompare(b.nama, 'id'));
+    return t;
+  }).sort((a, b) => a.nama_tempat.localeCompare(b.nama_tempat, 'id'));
 
-  if (luarRadiusList.length > 0) {
-    txt += '\n⚠️ <b>Di Luar Radius (' + luarRadiusList.length + '):</b>\n' +
-      luarRadiusList.slice(0, 12).map((x, i) =>
-        (i + 1) + '. <b>' + tgEsc_(x.nama) + '</b> — ' + tgEsc_(x.tempat) + (x.jarak !== '' && x.jarak !== null ? ' (<code>' + x.jarak + ' m</code>)' : '')
-      ).join('\n') + '\n';
+  const pembList = Object.values(pembMap).map(p => {
+    p.tempatList = Object.keys(p.tempatSet);
+    p.siswa.sort((a, b) => a.nama_tempat.localeCompare(b.nama_tempat, 'id') || a.nama.localeCompare(b.nama, 'id'));
+    return p;
+  }).sort((a, b) => a.nama_pembimbing.localeCompare(b.nama_pembimbing, 'id'));
+
+  return {
+    sekolah: sekolah,
+    today: today,
+    total: nisList.length,
+    hadir: hadir,
+    pulang: sudahPulang,
+    sakit: sakit,
+    izin: izin,
+    alpa: alpa,
+    menunggu: menungguSah,
+    luarRadiusList: luarRadiusList,
+    belumList: belumList,
+    tempatList: tempatList,
+    pembList: pembList,
+    siswaRows: siswaRows
+  };
+}
+
+function formatBarisSiswaPklTg_(it, idx, showTempat) {
+  let ico = '⏳';
+  let det = 'Belum absen';
+  if (it.status === 'HADIR') {
+    const lok = it.status_lokasi === 'LUAR_RADIUS'
+      ? ('⚠️ Luar Radius' + (it.jarak_m !== null ? ' ' + it.jarak_m + 'm' : ''))
+      : (it.status_lokasi === 'DI_LOKASI' ? '📍 Di Lokasi' : '📍 GPS');
+    const valIco = it.validasi === 'SAH' ? '✅' : '⏳';
+    ico = it.status_lokasi === 'LUAR_RADIUS' ? '⚠️' : '✅';
+    det = '<code>' + tgEsc_(it.jam_datang) + (it.jam_pulang ? '–' + tgEsc_(it.jam_pulang) : '') + '</code> · ' + lok + ' · ' + valIco;
+  } else if (it.status === 'SAKIT') {
+    ico = '🩺'; det = '<b>SAKIT</b>' + (it.ket_teks ? ' <i>(' + tgEsc_(it.ket_teks) + ')</i>' : '');
+  } else if (it.status === 'IZIN') {
+    ico = '📝'; det = '<b>IZIN</b>' + (it.ket_teks ? ' <i>(' + tgEsc_(it.ket_teks) + ')</i>' : '');
+  } else if (it.status === 'ALPA') {
+    ico = '❌'; det = '<b>ALPA</b>';
   }
-  if (belumList.length > 0) {
-    txt += '\n⏳ <b>Belum Absen PKL (' + belumList.length + '):</b>\n' +
-      belumList.slice(0, 15).map((x, i) =>
-        (i + 1) + '. ' + tgEsc_(x.nama) + ' (' + tgEsc_(x.kelas) + ') — <i>' + tgEsc_(x.tempat) + '</i>'
-      ).join('\n') + (belumList.length > 15 ? '\n…dan ' + (belumList.length - 15) + ' lainnya.' : '') + '\n';
+  return (idx + 1) + '. ' + ico + ' <b>' + tgEsc_(it.nama) + '</b> (' + tgEsc_(it.kelas) + ')' +
+    (showTempat ? ' — <i>' + tgEsc_(it.nama_tempat) + '</i>' : '') + '\n   ' + det;
+}
+
+function potongLabelTombolTg_(str, maxLen) {
+  const s = String(str || '').trim();
+  if (s.length <= maxLen) return s;
+  return s.slice(0, Math.max(4, maxLen - 1)) + '…';
+}
+
+function bangunRekapPklTelegram_(setting, query) {
+  const d = kumpulkanDataPklTelegram_(setting);
+  const q = String(query || '').trim();
+
+  if (!d.total) {
+    return {
+      text: '🏥 <b>MONITORING PKL HARI INI</b>\n🏫 ' + tgEsc_(d.sekolah) + ' | 📅 ' + d.today +
+        '\n\nℹ️ Belum ada siswa dengan jadwal PKL aktif pada hari ini.' + tgWaktuUpdate_(),
+      reply_markup: { inline_keyboard: [[{ text: '🔄 Refresh', callback_data: 'mn:PKL' }, { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }]] }
+    };
   }
+
+  // Pencarian cepat /pkl <kata kunci> -> cocokkan Tempat PKL, Pembimbing, lalu Siswa
+  if (q) {
+    const qLow = q.toLowerCase();
+    const matchTempat = d.tempatList.filter(t => t.nama_tempat.toLowerCase().indexOf(qLow) !== -1);
+    if (matchTempat.length === 1) return bangunDetailTempatPklTelegram_(setting, matchTempat[0].id_tempat, d);
+    if (matchTempat.length > 1) return bangunDaftarTempatPklTelegram_(setting, 0, q, d);
+
+    const matchPemb = d.pembList.filter(p => p.nama_pembimbing.toLowerCase().indexOf(qLow) !== -1);
+    if (matchPemb.length === 1) return bangunDetailPembimbingPklTelegram_(setting, matchPemb[0].id_guru, d);
+    if (matchPemb.length > 1) return bangunDaftarPembimbingPklTelegram_(setting, 0, q, d);
+
+    const matchSiswa = d.siswaRows.filter(sw =>
+      sw.nama.toLowerCase().indexOf(qLow) !== -1 || sw.nis.toLowerCase() === qLow
+    );
+    if (matchSiswa.length > 0) {
+      let sTxt = '🔎 <b>HASIL CARI PKL: ' + tgEsc_(q) + '</b>\n📅 ' + d.today + '\n\n';
+      sTxt += matchSiswa.slice(0, 15).map((it, i) => formatBarisSiswaPklTg_(it, i, true)).join('\n');
+      if (matchSiswa.length > 15) sTxt += '\n<i>…dan ' + (matchSiswa.length - 15) + ' siswa lainnya.</i>';
+      sTxt += tgWaktuUpdate_();
+      return {
+        text: sTxt,
+        reply_markup: { inline_keyboard: [
+          [{ text: '🏢 Per Tempat PKL', callback_data: 'pklt:0' }, { text: '👨‍🏫 Per Pembimbing', callback_data: 'pklp:0' }],
+          [{ text: '🏥 Ringkasan PKL', callback_data: 'mn:PKL' }, { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }]
+        ] }
+      };
+    }
+
+    return {
+      text: '❌ Tidak ditemukan tempat PKL, pembimbing, atau siswa dengan kata kunci <b>' + tgEsc_(q) + '</b>.\n\n<i>Gunakan tombol di bawah untuk memilih dari daftar lengkap.</i>' + tgWaktuUpdate_(),
+      reply_markup: { inline_keyboard: [
+        [{ text: '🏢 Semua Tempat PKL', callback_data: 'pklt:0' }, { text: '👨‍🏫 Semua Pembimbing', callback_data: 'pklp:0' }],
+        [{ text: '🏥 Ringkasan PKL', callback_data: 'mn:PKL' }, { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }]
+      ] }
+    };
+  }
+
+  const pctHadir = d.total ? Math.round((d.hadir / d.total) * 100) : 0;
+  let txt = '🏥 <b>MONITORING PKL HARI INI</b>\n' +
+    '🏫 ' + tgEsc_(d.sekolah) + ' | 📅 ' + d.today + '\n\n' +
+    '👥 Siswa PKL Aktif: <b>' + d.total + '</b> di <b>' + d.tempatList.length + '</b> Tempat DU/DI\n' +
+    '✅ Hadir: <b>' + d.hadir + '</b> (' + pctHadir + '%) · Pulang: <b>' + d.pulang + '</b>\n' +
+    '🩺 Sakit: <b>' + d.sakit + '</b> | 📝 Izin: <b>' + d.izin + '</b> | ❌ Alpa: <b>' + d.alpa + '</b>\n' +
+    '⏳ Belum Absen: <b>' + d.belumList.length + '</b> | ⚠️ Luar Radius: <b>' + d.luarRadiusList.length + '</b>\n' +
+    '🔍 Menunggu Validasi: <b>' + d.menunggu + '</b> log\n';
+
+  if (d.tempatList.length > 0) {
+    txt += '\n🏢 <b>Ringkasan Tempat PKL (' + d.tempatList.length + ' lokasi):</b>\n';
+    d.tempatList.slice(0, 10).forEach(t => {
+      const ico = t.belum === 0 && t.luar === 0 ? '🟢' : (t.luar > 0 ? '🟠' : '🟡');
+      txt += ico + ' <b>' + tgEsc_(t.nama_tempat) + '</b>: ' + t.hadir + '/' + t.total +
+        (t.luar > 0 ? ' · ⚠️' + t.luar : '') +
+        (t.belum > 0 ? ' · ⏳' + t.belum : '') + '\n';
+    });
+    if (d.tempatList.length > 10) {
+      txt += '<i>…dan ' + (d.tempatList.length - 10) + ' tempat lainnya (klik "Per Tempat PKL").</i>\n';
+    }
+  }
+
+  txt += '\n<i>💡 Ketik <code>/pkl NamaTempat</code> atau <code>/pkl NamaPembimbing</code> untuk langsung menuju rincian.</i>' + tgWaktuUpdate_();
+
+  const kb = [
+    [
+      { text: '🏢 Per Tempat (' + d.tempatList.length + ')', callback_data: 'pklt:0' },
+      { text: '👨‍🏫 Per Pembimbing (' + d.pembList.length + ')', callback_data: 'pklp:0' }
+    ],
+    [
+      { text: '⚠️ Luar Radius & Belum (' + (d.luarRadiusList.length + d.belumList.length) + ')', callback_data: 'pkla:0' }
+    ],
+    [
+      { text: '🔄 Refresh', callback_data: 'mn:PKL' },
+      { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }
+    ]
+  ];
+  return { text: txt, reply_markup: { inline_keyboard: kb } };
+}
+
+function bangunDaftarTempatPklTelegram_(setting, page, filterQuery, cachedData) {
+  const d = cachedData || kumpulkanDataPklTelegram_(setting);
+  const q = String(filterQuery || '').trim().toLowerCase();
+  const list = q ? d.tempatList.filter(t => t.nama_tempat.toLowerCase().indexOf(q) !== -1) : d.tempatList;
+  const pageSize = 8;
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  const curPage = Math.min(Math.max(0, Number(page) || 0), totalPages - 1);
+  const slice = list.slice(curPage * pageSize, (curPage + 1) * pageSize);
+
+  let txt = '🏢 <b>DAFTAR TEMPAT PKL (DU/DI)</b>\n' +
+    '📅 ' + d.today + (q ? ' · Filter: <code>' + tgEsc_(filterQuery) + '</code>' : '') +
+    ' · Hal. ' + (curPage + 1) + '/' + totalPages + '\n\n';
+
+  slice.forEach((t, i) => {
+    const no = curPage * pageSize + i + 1;
+    const ico = t.belum === 0 && t.luar === 0 ? '🟢' : (t.luar > 0 ? '🟠' : '🟡');
+    txt += no + '. ' + ico + ' <b>' + tgEsc_(t.nama_tempat) + '</b> — Hadir <b>' + t.hadir + '/' + t.total + '</b>' +
+      (t.luar > 0 ? ' · ⚠️Luar ' + t.luar : '') +
+      (t.belum > 0 ? ' · ⏳Belum ' + t.belum : '') + '\n';
+  });
+  txt += '\n<i>Klik nama tempat di bawah untuk melihat rincian tiap siswa:</i>' + tgWaktuUpdate_();
+
+  const kb = [];
+  for (let i = 0; i < slice.length; i += 2) {
+    const row = [];
+    const t1 = slice[i];
+    row.push({
+      text: '🏢 ' + potongLabelTombolTg_(t1.nama_tempat, 20) + ' (' + t1.hadir + '/' + t1.total + ')',
+      callback_data: 'pkld:' + String(t1.id_tempat).slice(0, 52)
+    });
+    if (slice[i + 1]) {
+      const t2 = slice[i + 1];
+      row.push({
+        text: '🏢 ' + potongLabelTombolTg_(t2.nama_tempat, 20) + ' (' + t2.hadir + '/' + t2.total + ')',
+        callback_data: 'pkld:' + String(t2.id_tempat).slice(0, 52)
+      });
+    }
+    kb.push(row);
+  }
+  if (!q && totalPages > 1) {
+    const nav = [];
+    if (curPage > 0) nav.push({ text: '⬅️ Prev', callback_data: 'pklt:' + (curPage - 1) });
+    if (curPage < totalPages - 1) nav.push({ text: 'Next ➡️', callback_data: 'pklt:' + (curPage + 1) });
+    if (nav.length) kb.push(nav);
+  }
+  kb.push([
+    { text: '🏥 Ringkasan PKL', callback_data: 'mn:PKL' },
+    { text: '👨‍🏫 Per Pembimbing', callback_data: 'pklp:0' }
+  ]);
+  kb.push([{ text: '🏠 Menu Utama', callback_data: 'mn:HOME' }]);
+  return { text: txt, reply_markup: { inline_keyboard: kb } };
+}
+
+function bangunDetailTempatPklTelegram_(setting, idTempatKey, cachedData) {
+  const d = cachedData || kumpulkanDataPklTelegram_(setting);
+  const key = String(idTempatKey || '').trim();
+  const t = d.tempatList.find(x => String(x.id_tempat) === key) ||
+            d.tempatList.find(x => String(x.id_tempat).indexOf(key) === 0);
+  if (!t) return bangunDaftarTempatPklTelegram_(setting, 0, '', d);
+
+  let txt = '🏢 <b>DETAIL TEMPAT PKL: ' + tgEsc_(t.nama_tempat) + '</b>\n' +
+    '📅 ' + d.today + '\n' +
+    (t.alamat ? '📍 ' + tgEsc_(t.alamat) + '\n' : '') +
+    '👨‍🏫 Pembimbing: ' + tgEsc_(t.pembimbingList.join(', ') || '-') + '\n\n' +
+    '✅ Hadir: <b>' + t.hadir + '/' + t.total + '</b> (Pulang: ' + t.pulang + ') · ⏳ Belum: <b>' + t.belum + '</b>\n' +
+    '🩺 S: ' + t.sakit + ' | 📝 I: ' + t.izin + ' | ❌ A: ' + t.alpa + ' | ⚠️ Luar Radius: <b>' + t.luar + '</b>\n\n';
+
+  txt += t.siswa.slice(0, 25).map((sw, i) => formatBarisSiswaPklTg_(sw, i, false)).join('\n');
+  if (t.siswa.length > 25) txt += '\n<i>…dan ' + (t.siswa.length - 25) + ' siswa lainnya.</i>';
   txt += tgWaktuUpdate_();
 
   return {
     text: txt,
-    reply_markup: {
-      inline_keyboard: [[
-        { text: '🔄 Refresh', callback_data: 'mn:PKL' },
+    reply_markup: { inline_keyboard: [
+      [
+        { text: '⬅️ Semua Tempat', callback_data: 'pklt:0' },
+        { text: '🔄 Refresh', callback_data: 'pkld:' + String(t.id_tempat).slice(0, 52) }
+      ],
+      [
+        { text: '🏥 Ringkasan PKL', callback_data: 'mn:PKL' },
         { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }
-      ]]
+      ]
+    ] }
+  };
+}
+
+function bangunDaftarPembimbingPklTelegram_(setting, page, filterQuery, cachedData) {
+  const d = cachedData || kumpulkanDataPklTelegram_(setting);
+  const q = String(filterQuery || '').trim().toLowerCase();
+  const list = q ? d.pembList.filter(p => p.nama_pembimbing.toLowerCase().indexOf(q) !== -1) : d.pembList;
+  const pageSize = 8;
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  const curPage = Math.min(Math.max(0, Number(page) || 0), totalPages - 1);
+  const slice = list.slice(curPage * pageSize, (curPage + 1) * pageSize);
+
+  let txt = '👨‍🏫 <b>MONITORING PKL PER PEMBIMBING</b>\n' +
+    '📅 ' + d.today + (q ? ' · Filter: <code>' + tgEsc_(filterQuery) + '</code>' : '') +
+    ' · Hal. ' + (curPage + 1) + '/' + totalPages + '\n\n';
+
+  slice.forEach((p, i) => {
+    const no = curPage * pageSize + i + 1;
+    const ico = p.belum === 0 && p.luar === 0 ? '🟢' : (p.luar > 0 ? '🟠' : '🟡');
+    txt += no + '. ' + ico + ' <b>' + tgEsc_(p.nama_pembimbing) + '</b> — Hadir <b>' + p.hadir + '/' + p.total + '</b>' +
+      ' (' + p.tempatList.length + ' tempat)' +
+      (p.luar > 0 ? ' · ⚠️' + p.luar : '') +
+      (p.belum > 0 ? ' · ⏳' + p.belum : '') + '\n';
+  });
+  txt += '\n<i>Klik nama pembimbing di bawah untuk melihat daftar siswa binaannya:</i>' + tgWaktuUpdate_();
+
+  const kb = [];
+  for (let i = 0; i < slice.length; i += 2) {
+    const row = [];
+    const p1 = slice[i];
+    row.push({
+      text: '👨‍🏫 ' + potongLabelTombolTg_(p1.nama_pembimbing, 20) + ' (' + p1.hadir + '/' + p1.total + ')',
+      callback_data: 'pklg:' + String(p1.id_guru).slice(0, 52)
+    });
+    if (slice[i + 1]) {
+      const p2 = slice[i + 1];
+      row.push({
+        text: '👨‍🏫 ' + potongLabelTombolTg_(p2.nama_pembimbing, 20) + ' (' + p2.hadir + '/' + p2.total + ')',
+        callback_data: 'pklg:' + String(p2.id_guru).slice(0, 52)
+      });
     }
+    kb.push(row);
+  }
+  if (!q && totalPages > 1) {
+    const nav = [];
+    if (curPage > 0) nav.push({ text: '⬅️ Prev', callback_data: 'pklp:' + (curPage - 1) });
+    if (curPage < totalPages - 1) nav.push({ text: 'Next ➡️', callback_data: 'pklp:' + (curPage + 1) });
+    if (nav.length) kb.push(nav);
+  }
+  kb.push([
+    { text: '🏥 Ringkasan PKL', callback_data: 'mn:PKL' },
+    { text: '🏢 Per Tempat PKL', callback_data: 'pklt:0' }
+  ]);
+  kb.push([{ text: '🏠 Menu Utama', callback_data: 'mn:HOME' }]);
+  return { text: txt, reply_markup: { inline_keyboard: kb } };
+}
+
+function bangunDetailPembimbingPklTelegram_(setting, idGuruKey, cachedData) {
+  const d = cachedData || kumpulkanDataPklTelegram_(setting);
+  const key = String(idGuruKey || '').trim();
+  const p = d.pembList.find(x => String(x.id_guru) === key) ||
+            d.pembList.find(x => String(x.id_guru).indexOf(key) === 0);
+  if (!p) return bangunDaftarPembimbingPklTelegram_(setting, 0, '', d);
+
+  let txt = '👨‍🏫 <b>BIMBINGAN PKL: ' + tgEsc_(p.nama_pembimbing) + '</b>\n' +
+    '📅 ' + d.today + ' · ' + p.tempatList.length + ' Tempat DU/DI\n\n' +
+    '✅ Hadir: <b>' + p.hadir + '/' + p.total + '</b> (Pulang: ' + p.pulang + ') · ⏳ Belum: <b>' + p.belum + '</b>\n' +
+    '🩺 S: ' + p.sakit + ' | 📝 I: ' + p.izin + ' | ❌ A: ' + p.alpa + ' | ⚠️ Luar Radius: <b>' + p.luar + '</b>\n\n';
+
+  txt += p.siswa.slice(0, 25).map((sw, i) => formatBarisSiswaPklTg_(sw, i, true)).join('\n');
+  if (p.siswa.length > 25) txt += '\n<i>…dan ' + (p.siswa.length - 25) + ' siswa lainnya.</i>';
+  txt += tgWaktuUpdate_();
+
+  return {
+    text: txt,
+    reply_markup: { inline_keyboard: [
+      [
+        { text: '⬅️ Semua Pembimbing', callback_data: 'pklp:0' },
+        { text: '🔄 Refresh', callback_data: 'pklg:' + String(p.id_guru).slice(0, 52) }
+      ],
+      [
+        { text: '🏥 Ringkasan PKL', callback_data: 'mn:PKL' },
+        { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }
+      ]
+    ] }
+  };
+}
+
+function bangunLuarBelumPklTelegram_(setting, page) {
+  const d = kumpulkanDataPklTelegram_(setting);
+  const items = [];
+  d.luarRadiusList.forEach(x => {
+    items.push('⚠️ <b>' + tgEsc_(x.nama) + '</b> (' + tgEsc_(x.kelas) + ') — ' + tgEsc_(x.tempat) +
+      ' · <code>' + (x.jarak !== null ? x.jarak + ' m' : 'Luar Radius') + '</code> · ' + (x.validasi === 'SAH' ? '✅Sah' : '⏳Menunggu'));
+  });
+  d.belumList.forEach(x => {
+    items.push('⏳ <b>' + tgEsc_(x.nama) + '</b> (' + tgEsc_(x.kelas) + ') — <i>' + tgEsc_(x.tempat) + '</i> (Belum absen)');
+  });
+
+  if (!items.length) {
+    return {
+      text: '✅ <b>SEMUA SISWA PKL TERPANTAU AMAN</b>\n📅 ' + d.today +
+        '\n\nTidak ada siswa di luar radius maupun belum absen hari ini.' + tgWaktuUpdate_(),
+      reply_markup: { inline_keyboard: [
+        [{ text: '🏥 Ringkasan PKL', callback_data: 'mn:PKL' }, { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }]
+      ] }
+    };
+  }
+
+  const pageSize = 15;
+  const totalPages = Math.max(1, Math.ceil(items.length / pageSize));
+  const curPage = Math.min(Math.max(0, Number(page) || 0), totalPages - 1);
+  const slice = items.slice(curPage * pageSize, (curPage + 1) * pageSize);
+
+  let txt = '⚠️ <b>PKL: LUAR RADIUS &amp; BELUM ABSEN</b>\n' +
+    '📅 ' + d.today + ' · Luar Radius: <b>' + d.luarRadiusList.length + '</b> | Belum: <b>' + d.belumList.length + '</b>' +
+    ' (Hal. ' + (curPage + 1) + '/' + totalPages + ')\n\n' +
+    slice.map((line, i) => (curPage * pageSize + i + 1) + '. ' + line).join('\n') +
+    tgWaktuUpdate_();
+
+  const kb = [];
+  if (totalPages > 1) {
+    const nav = [];
+    if (curPage > 0) nav.push({ text: '⬅️ Prev', callback_data: 'pkla:' + (curPage - 1) });
+    if (curPage < totalPages - 1) nav.push({ text: 'Next ➡️', callback_data: 'pkla:' + (curPage + 1) });
+    if (nav.length) kb.push(nav);
+  }
+  kb.push([
+    { text: '🏢 Per Tempat PKL', callback_data: 'pklt:0' },
+    { text: '🔄 Refresh', callback_data: 'pkla:' + curPage }
+  ]);
+  kb.push([
+    { text: '🏥 Ringkasan PKL', callback_data: 'mn:PKL' },
+    { text: '🏠 Menu Utama', callback_data: 'mn:HOME' }
+  ]);
+  return { text: txt, reply_markup: { inline_keyboard: kb } };
+}
+
+function bangunCaptionAlertPklTelegram_(logObj, namaPembimbing, radiusM, statusLineHtml) {
+  const mapsUrl = (logObj.lat !== null && logObj.lat !== undefined && logObj.lng !== null && logObj.lng !== undefined)
+    ? 'https://www.google.com/maps?q=' + logObj.lat + ',' + logObj.lng
+    : '';
+  let msg =
+    '⚠️ <b>ALERT PKL — ABSEN DI LUAR RADIUS</b>\n\n' +
+    '👤 Siswa: <b>' + tgEsc_(logObj.nama) + '</b> (' + tgEsc_(logObj.kelas) + ')\n' +
+    '🏥 Tempat PKL: <b>' + tgEsc_(logObj.nama_tempat) + '</b>\n' +
+    '👨‍🏫 Pembimbing: ' + tgEsc_(namaPembimbing || '-') + '\n' +
+    '🕒 Jenis &amp; Jam: <b>' + tgEsc_(logObj.jenis) + '</b> pukul <code>' + tgEsc_(logObj.jam) + ' WIB</code>\n' +
+    '📍 Jarak: <b>' + (logObj.jarak_m !== null && logObj.jarak_m !== undefined ? logObj.jarak_m + ' meter' : 'Luar Radius') + '</b>' +
+    (radiusM ? ' (batas ' + radiusM + ' m)' : '') + '\n' +
+    (logObj.catatan_siswa ? '💬 Keterangan Siswa: <i>' + tgEsc_(logObj.catatan_siswa) + '</i>\n' : '') +
+    (mapsUrl ? '🗺️ <a href="' + mapsUrl + '">Lihat Titik GPS di Google Maps</a>\n' : '');
+
+  if (statusLineHtml) {
+    msg += '\n' + statusLineHtml;
+  } else {
+    msg += '\n<i>Pilih tindakan cepat di bawah (Tolak → Alpa hanya dilakukan di Web Admin demi keamanan grup).</i>';
+  }
+  return msg;
+}
+
+function prosesValidasiPklTelegram_(vAct, idLog, fromUser) {
+  const aksi = vAct === 'ULG' ? 'MINTA_ULANG' : 'SAH';
+  const u = fromUser || {};
+  const namaAsli = [u.first_name, u.last_name].filter(Boolean).join(' ').trim() || (u.username ? '@' + u.username : 'Petugas Telegram');
+  const actorNama = namaAsli + ' (Telegram)';
+  const actorId = 'TG:' + String(u.id || '');
+  const catatan = aksi === 'MINTA_ULANG'
+    ? 'Diminta selfie ulang oleh ' + namaAsli + ' melalui Telegram.'
+    : 'Disahkan oleh ' + namaAsli + ' melalui Telegram.';
+
+  const res = prosesValidasiPklCore_({
+    id_log: idLog,
+    aksi: aksi,
+    catatan_validasi: catatan,
+    actor_id: actorId,
+    actor_nama: actorNama,
+    audit_modul: 'telegram',
+    audit_suffix: '_TG',
+    only_if_pending: true
+  });
+
+  if (!res.ok) {
+    return { ok: false, alertText: '❌ ' + (res.message || 'Gagal memvalidasi.'), updatedCaption: '' };
+  }
+
+  // Ambil nama pembimbing agar caption tetap lengkap
+  let namaPemb = '-';
+  if (res.log && res.log.id_pembimbing) {
+    const guru = readAll_(SHEET.GURU).find(g => String(g.id_guru || '').trim() === String(res.log.id_pembimbing).trim());
+    if (guru && guru.nama) namaPemb = String(guru.nama).trim();
+  }
+
+  const stFinal = res.currentStatus || aksi;
+  const olehFinal = res.currentBy || actorNama;
+  const stBadge = stFinal === 'SAH'
+    ? '✅ <b>STATUS: DISAHKAN</b>\n👮 Oleh: ' + tgEsc_(olehFinal) + tgWaktuUpdate_()
+    : (stFinal === 'MINTA_ULANG'
+      ? '🔄 <b>STATUS: DIMINTA SELFIE ULANG</b>\n👮 Oleh: ' + tgEsc_(olehFinal) + '\n<i>Slot absen siswa sudah dibuka kembali.</i>' + tgWaktuUpdate_()
+      : '❌ <b>STATUS: ' + tgEsc_(stFinal) + '</b>\n👮 Oleh: ' + tgEsc_(olehFinal) + tgWaktuUpdate_());
+
+  const updatedCaption = res.log ? bangunCaptionAlertPklTelegram_(res.log, namaPemb, '', stBadge) : '';
+  const alertText = res.alreadyProcessed
+    ? ('ℹ️ Sudah diproses sebelumnya (' + stFinal + ' oleh ' + (olehFinal || '-') + ').')
+    : (aksi === 'SAH' ? '✅ Absensi PKL disahkan!' : '🔄 Permintaan selfie ulang dikirim ke siswa!');
+
+  return {
+    ok: true,
+    alreadyProcessed: Boolean(res.alreadyProcessed),
+    alertText: alertText,
+    updatedCaption: updatedCaption
   };
 }
 
@@ -8664,20 +9443,31 @@ function notifTelegramPklLuarRadius_(logObj, penempatan, radiusM) {
   const targetChat = cfg.chatPkl || cfg.chatPimpinan;
   if (!targetChat) return;
 
-  const mapsUrl = (logObj.lat !== null && logObj.lng !== null)
-    ? 'https://www.google.com/maps?q=' + logObj.lat + ',' + logObj.lng
-    : '';
-  const msg =
-    '⚠️ <b>ALERT PKL — ABSEN DI LUAR RADIUS</b>\n\n' +
-    '👤 Siswa: <b>' + tgEsc_(logObj.nama) + '</b> (' + tgEsc_(logObj.kelas) + ')\n' +
-    '🏥 Tempat PKL: <b>' + tgEsc_(logObj.nama_tempat) + '</b>\n' +
-    '👨‍🏫 Pembimbing: ' + tgEsc_((penempatan && penempatan.nama_pembimbing) || '-') + '\n' +
-    '🕒 Jenis & Jam: <b>' + tgEsc_(logObj.jenis) + '</b> pukul <code>' + tgEsc_(logObj.jam) + ' WIB</code>\n' +
-    '📍 Jarak: <b>' + logObj.jarak_m + ' meter</b> (batas radius ' + radiusM + ' m)\n' +
-    (logObj.catatan_siswa ? '💬 Keterangan Siswa: <i>' + tgEsc_(logObj.catatan_siswa) + '</i>\n' : '') +
-    (mapsUrl ? '\n🗺️ <a href="' + mapsUrl + '">Lihat Titik GPS di Google Maps</a>' : '') +
-    '\n\n<i>Silakan cek foto selfie & validasi di Portal Admin → Menu PKL.</i>';
+  const namaPemb = (penempatan && penempatan.nama_pembimbing) || '-';
+  const caption = bangunCaptionAlertPklTelegram_(logObj, namaPemb, radiusM, '');
+  const idLog = String((logObj && logObj.id_log) || '').trim();
 
-  kirimTelegram_(cfg.token, targetChat, msg);
+  // Hanya Sahkan & Minta Selfie Ulang di Telegram (Tolak -> Alpa tetap khusus Web Admin)
+  const extraOpts = idLog ? {
+    reply_markup: {
+      inline_keyboard: [[
+        { text: '✅ Sahkan', callback_data: 'pklv:SAH:' + idLog },
+        { text: '🔄 Minta Selfie Ulang', callback_data: 'pklv:ULG:' + idLog }
+      ]]
+    }
+  } : {};
+
+  // Kirim foto selfie langsung agar pembimbing bisa memverifikasi tanpa buka Drive/Web
+  let sentPhoto = false;
+  if (logObj && logObj.foto_file_id) {
+    try {
+      const blob = DriveApp.getFileById(String(logObj.foto_file_id).trim()).getBlob();
+      const resFoto = kirimFotoTelegram_(cfg.token, targetChat, blob, caption, extraOpts);
+      if (resFoto && resFoto.ok) sentPhoto = true;
+    } catch (_) {}
+  }
+  if (!sentPhoto) {
+    kirimTelegram_(cfg.token, targetChat, caption, extraOpts);
+  }
 }
 

@@ -1121,14 +1121,15 @@
         <i class="fas fa-xmark"></i>
       </button>
     </div>
-    <img id="pv-img" class="photo-view-img" alt="Foto absensi PKL" referrerpolicy="no-referrer">
+    <div id="pv-loading" class="alert-box alert-amber hidden" style="text-align:center;"><i class="fas fa-spinner fa-spin"></i> Memuat foto selfie...</div>
+    <img id="pv-img" class="photo-view-img hidden" alt="Foto absensi PKL">
     <div id="pv-meta" style="font-size:.82rem; color:var(--text-soft); margin-bottom:.8rem;"></div>
     <div class="sheet-actions">
       <a id="pv-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-ghost hidden">
         <i class="fas fa-map-location-dot"></i> Google Maps
       </a>
-      <a id="pv-full-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-blue">
-        <i class="fas fa-up-right-from-square"></i> Ukuran Penuh
+      <a id="pv-full-link" href="#" download="selfie-pkl.jpg" class="btn btn-blue hidden">
+        <i class="fas fa-download"></i> Unduh Foto
       </a>
     </div>
   </div>
@@ -2056,17 +2057,25 @@
     }
   });
 
-  // PHOTO VIEWER MODAL
-  function openPhotoModal(item) {
+  // PHOTO VIEWER MODAL (AMBIL LANGSUNG VIA PROXY SERVER — TANPA PERLU LOGIN GOOGLE DRIVE)
+  const pklPhotoMemCache = new Map();
+  let pklPhotoReqSeq = 0;
+
+  async function openPhotoModal(item) {
     if (!item) return;
+    const reqId = ++pklPhotoReqSeq;
     $('pv-title').textContent = `Selfie ${item.jenis} · ${item.tanggal} (${item.jam} WIB)`;
-    $('pv-img').src = safeHttpsUrl(item.foto_thumb_url) || '';
     $('pv-meta').textContent = `${item.nama_tempat || '-'} · ${formatLokasiLabel(item.status_lokasi, item.jarak_m)} · ${formatValidasiLabel(item.validasi)}` +
       (item.catatan_siswa ? ` · Catatan Anda: "${item.catatan_siswa}"` : '');
 
-    const fullUrl = safeHttpsUrl(item.foto_view_url);
-    $('pv-full-link').href = fullUrl || '#';
-    $('pv-full-link').classList.toggle('hidden', !fullUrl);
+    const imgEl = $('pv-img');
+    const loadEl = $('pv-loading');
+    const dlLink = $('pv-full-link');
+    imgEl.classList.add('hidden');
+    imgEl.src = '';
+    dlLink.classList.add('hidden');
+    loadEl.className = 'alert-box alert-amber';
+    loadEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat foto selfie...';
 
     const mapsLink = $('pv-maps-link');
     if (item.lat != null && item.lng != null) {
@@ -2076,6 +2085,39 @@
       mapsLink.classList.add('hidden');
     }
     $('modal-photo-view').classList.add('show');
+
+    const cacheKey = item.id_log || item.foto_file_id || '';
+    if (cacheKey && pklPhotoMemCache.has(cacheKey)) {
+      const cached = pklPhotoMemCache.get(cacheKey);
+      imgEl.src = cached.data_url;
+      imgEl.classList.remove('hidden');
+      loadEl.classList.add('hidden');
+      dlLink.href = cached.data_url;
+      dlLink.download = cached.file_name || 'selfie-pkl.jpg';
+      dlLink.classList.remove('hidden');
+      return;
+    }
+
+    try {
+      const res = await apiPost('getFotoPkl', { mode: 'siswa', id_log: item.id_log || '', file_id: item.foto_file_id || '' }, 25000);
+      if (reqId !== pklPhotoReqSeq) return;
+      if (!res || !res.ok || !res.data_url) {
+        loadEl.className = 'alert-box alert-danger';
+        loadEl.textContent = (res && res.message) || 'Foto selfie tidak dapat dimuat.';
+        return;
+      }
+      if (cacheKey) pklPhotoMemCache.set(cacheKey, res);
+      imgEl.src = res.data_url;
+      imgEl.classList.remove('hidden');
+      loadEl.classList.add('hidden');
+      dlLink.href = res.data_url;
+      dlLink.download = res.file_name || 'selfie-pkl.jpg';
+      dlLink.classList.remove('hidden');
+    } catch (err) {
+      if (reqId !== pklPhotoReqSeq) return;
+      loadEl.className = 'alert-box alert-danger';
+      loadEl.textContent = 'Gagal memuat foto: ' + err.message;
+    }
   }
   $('btn-close-pv').addEventListener('click', () => $('modal-photo-view').classList.remove('show'));
   $('modal-photo-view').addEventListener('click', (e) => {

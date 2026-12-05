@@ -455,21 +455,20 @@ function badgeValidasiPkl(validasi) {
   return '<span class="badge izin">Menunggu</span>';
 }
 
-function bukaModalFotoPkl(idx) {
+const cekPklFotoCache = new Map();
+let cekPklFotoSeq = 0;
+let lastSiswaNis = '';
+
+async function bukaModalFotoPkl(idx) {
   const item = lastPklRiwayat[idx];
   if (!item) return;
-  const thumbUrl = safeHttpsUrl(item.foto_thumb);
-  const fullUrl = safeHttpsUrl(item.foto_full);
+  const reqId = ++cekPklFotoSeq;
   const mapsUrl = safeHttpsUrl(item.maps_url);
 
   $('foto-pkl-title').innerHTML = `<i class="fas fa-camera"></i> Presensi PKL (${escapeHtml(item.jenis || 'DATANG')})`;
   $('foto-pkl-sub').textContent = `${lastSiswaNama || 'Siswa'} · ${hariIndo(item.tanggal)}, ${formatTanggal(item.tanggal)} · ${item.jam || '-'} WIB`;
 
-  if (thumbUrl) {
-    $('foto-pkl-box').innerHTML = `<img src="${escapeHtml(thumbUrl)}" alt="Foto Presensi PKL" loading="lazy">`;
-  } else {
-    $('foto-pkl-box').innerHTML = `<div style="padding:2rem;color:#CBD5E1;font-size:.85rem;font-weight:700"><i class="fas fa-image" style="font-size:1.8rem;display:block;margin-bottom:.4rem;opacity:.6"></i>Foto tidak tersedia</div>`;
-  }
+  $('foto-pkl-box').innerHTML = `<div style="padding:2rem;color:#CBD5E1;font-size:.85rem;font-weight:700"><i class="fas fa-spinner fa-spin" style="font-size:1.5rem;display:block;margin-bottom:.45rem"></i>Memuat foto bukti PKL…</div>`;
 
   let metaHtml = `<div><b>Tempat PKL:</b> ${escapeHtml(item.nama_tempat || '-')}</div>`;
   metaHtml += `<div><b>Status Lokasi:</b> ${badgeLokasiPkl(item.status_lokasi, item.jarak_m)}`;
@@ -486,17 +485,51 @@ function bukaModalFotoPkl(idx) {
   }
   $('foto-pkl-meta').innerHTML = metaHtml;
 
-  let actionsHtml = '';
-  if (fullUrl) {
-    actionsHtml += `<a class="btn-drive" href="${escapeHtml(fullUrl)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-up-right-from-square"></i> Buka Foto Asli</a>`;
-  }
-  if (mapsUrl) {
-    actionsHtml += `<a class="btn-maps" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-map-location-dot"></i> Lihat di Google Maps</a>`;
-  }
-  $('foto-pkl-actions').innerHTML = actionsHtml;
-  $('foto-pkl-actions').style.display = actionsHtml ? 'flex' : 'none';
-
+  const renderActions = (dataUrl, fileName) => {
+    let actionsHtml = '';
+    if (dataUrl) {
+      actionsHtml += `<a class="btn-drive" href="${escapeHtml(dataUrl)}" download="${escapeHtml(fileName || 'foto-pkl.jpg')}"><i class="fas fa-download"></i> Unduh Foto</a>`;
+    }
+    if (mapsUrl) {
+      actionsHtml += `<a class="btn-maps" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer"><i class="fas fa-map-location-dot"></i> Lihat di Google Maps</a>`;
+    }
+    $('foto-pkl-actions').innerHTML = actionsHtml;
+    $('foto-pkl-actions').style.display = actionsHtml ? 'flex' : 'none';
+  };
+  renderActions('', '');
   $('modal-foto-pkl').classList.add('show');
+
+  const cacheKey = item.id_log || item.foto_file_id || '';
+  if (!cacheKey) {
+    $('foto-pkl-box').innerHTML = `<div style="padding:2rem;color:#CBD5E1;font-size:.85rem;font-weight:700"><i class="fas fa-image" style="font-size:1.8rem;display:block;margin-bottom:.4rem;opacity:.6"></i>Foto tidak tersedia</div>`;
+    return;
+  }
+  if (cekPklFotoCache.has(cacheKey)) {
+    const cached = cekPklFotoCache.get(cacheKey);
+    $('foto-pkl-box').innerHTML = `<img src="${cached.data_url}" alt="Foto Presensi PKL">`;
+    renderActions(cached.data_url, cached.file_name);
+    return;
+  }
+
+  try {
+    const res = await apiCall('getFotoPkl', {
+      mode: 'publik',
+      nis: lastSiswaNis || '',
+      id_log: item.id_log || '',
+      file_id: item.foto_file_id || ''
+    });
+    if (reqId !== cekPklFotoSeq) return;
+    if (!res || !res.ok || !res.data_url) {
+      $('foto-pkl-box').innerHTML = `<div style="padding:2rem;color:#FCA5A5;font-size:.84rem;font-weight:700"><i class="fas fa-circle-exclamation" style="font-size:1.5rem;display:block;margin-bottom:.4rem"></i>${escapeHtml((res && res.message) || 'Foto tidak dapat dimuat.')}</div>`;
+      return;
+    }
+    cekPklFotoCache.set(cacheKey, res);
+    $('foto-pkl-box').innerHTML = `<img src="${res.data_url}" alt="Foto Presensi PKL">`;
+    renderActions(res.data_url, res.file_name);
+  } catch (err) {
+    if (reqId !== cekPklFotoSeq) return;
+    $('foto-pkl-box').innerHTML = `<div style="padding:2rem;color:#FCA5A5;font-size:.84rem;font-weight:700"><i class="fas fa-circle-exclamation" style="font-size:1.5rem;display:block;margin-bottom:.4rem"></i>Gagal memuat foto. Coba lagi.</div>`;
+  }
 }
 
 function tutupModalFotoPkl() {
@@ -559,6 +592,7 @@ function renderSiswa(res, showBackToCandidates) {
   const pklRiwayat = Array.isArray(res.pkl_riwayat) ? res.pkl_riwayat : [];
   lastPklRiwayat = pklRiwayat;
   lastSiswaNama = s.nama || '';
+  lastSiswaNis = String(s.nis || '').trim();
 
   // Normalisasi baris gerbang (mendukung format baru masuk+pulang maupun format lama sesi PAGI)
   const gerbang = gerbangRaw.map(g => {

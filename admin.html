@@ -1955,15 +1955,19 @@
     <div class="field"><label>Nama Tempat PKL / Instansi (DU/DI)</label><input type="text" id="pkl-tmp-nama" placeholder="Contoh: RSUD SMC / Apotek Kimia Farma Ciawi"></div>
     <div class="field"><label>Alamat Lengkap</label><input type="text" id="pkl-tmp-alamat" placeholder="Jl. ..."></div>
     <div class="field">
-      <label>Tempel Koordinat dari Google Maps <span class="text-muted font-weight-normal">(Opsional — otomatis isi Lat &amp; Lng)</span></label>
+      <label>Tempel Koordinat dari Google Maps <span class="text-muted font-weight-normal">(Paling akurat — klik kanan di Google Maps lalu salin koordinat)</span></label>
       <div class="d-flex" style="gap:.4rem">
-        <input type="text" id="pkl-tmp-gmaps-paste" placeholder="-7.152341, 108.158291 atau link Google Maps">
-        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap font-weight-bold" id="btn-pkl-gps-now" title="Gunakan lokasi perangkat saat ini"><i class="fas fa-location-crosshairs mr-1"></i>Lokasi Saya</button>
+        <input type="text" id="pkl-tmp-gmaps-paste" placeholder="-7.167090, 108.158170 atau link Google Maps">
+        <button type="button" class="btn btn-sm btn-outline-primary text-nowrap font-weight-bold" id="btn-pkl-gps-now" title="Gunakan GPS perangkat (disarankan dari HP, bukan Laptop)"><i class="fas fa-location-crosshairs mr-1"></i>Lokasi Saya</button>
       </div>
+      <div id="pkl-tmp-gps-warn" class="small mt-1" style="display:none;background:#FEF3C7;color:#92400E;border:1px solid #FDE68A;border-radius:7px;padding:.45rem .6rem;line-height:1.4"></div>
     </div>
     <div class="form-row">
-      <div class="field"><label>Latitude</label><input type="text" id="pkl-tmp-lat" placeholder="-7.152341"></div>
-      <div class="field"><label>Longitude</label><input type="text" id="pkl-tmp-lng" placeholder="108.158291"></div>
+      <div class="field"><label>Latitude</label><input type="text" id="pkl-tmp-lat" placeholder="-7.167090"></div>
+      <div class="field"><label>Longitude</label><input type="text" id="pkl-tmp-lng" placeholder="108.158170"></div>
+    </div>
+    <div id="pkl-tmp-maps-preview" class="small mb-2" style="display:none">
+      <a id="pkl-tmp-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="font-weight-bold text-primary"><i class="fas fa-map-marker-alt mr-1"></i>Cek posisi titik ini di Google Maps (pastikan sudah tepat)</a>
     </div>
     <div class="form-row">
       <div class="field"><label>Radius Toleransi (meter)</label><input type="number" id="pkl-tmp-radius" value="150" min="20" max="5000"></div>
@@ -2042,13 +2046,14 @@
 <div class="overlay-modal" id="modal-pkl-foto">
   <div class="overlay-box" style="max-width:540px">
     <h2 id="pkl-foto-title" style="font-size:1.05rem;margin-bottom:.5rem">Bukti Selfie PKL</h2>
-    <div style="background:#0F172A;border-radius:10px;overflow:hidden;text-align:center;margin-bottom:.75rem">
-      <img id="pkl-foto-img" alt="Foto selfie PKL" referrerpolicy="no-referrer" style="max-width:100%;max-height:48vh;object-fit:contain">
+    <div style="background:#0F172A;border-radius:10px;overflow:hidden;text-align:center;margin-bottom:.75rem;min-height:120px;display:flex;align-items:center;justify-content:center">
+      <div id="pkl-foto-loading" class="small text-white p-3" style="display:none"><i class="fas fa-spinner fa-spin mr-1"></i>Memuat foto selfie...</div>
+      <img id="pkl-foto-img" alt="Foto selfie PKL" style="max-width:100%;max-height:48vh;object-fit:contain;display:none">
     </div>
     <div id="pkl-foto-detail" class="small mb-2" style="background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;padding:.6rem .75rem;line-height:1.5"></div>
     <div class="d-flex flex-wrap mb-2" style="gap:.4rem">
       <a id="pkl-foto-maps-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-primary"><i class="fas fa-map-marker-alt mr-1"></i>Buka Google Maps</a>
-      <a id="pkl-foto-full-link" href="#" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary"><i class="fas fa-external-link-alt mr-1"></i>Buka Ukuran Penuh</a>
+      <a id="pkl-foto-full-link" href="#" download="selfie-pkl.jpg" class="btn btn-sm btn-outline-secondary" style="display:none"><i class="fas fa-download mr-1"></i>Unduh Foto</a>
     </div>
     <div id="pkl-foto-val-section" style="border-top:1px solid #E2E8F0;padding-top:.75rem;margin-top:.5rem">
       <div class="field mb-2">
@@ -6878,6 +6883,8 @@ function initPklPage_() {
     if ($('btn-pkl-simpan-tempat')) $('btn-pkl-simpan-tempat').addEventListener('click', simpanTempatPklUi_);
     if ($('btn-pkl-batal-tempat')) $('btn-pkl-batal-tempat').addEventListener('click', () => $('modal-pkl-tempat').classList.remove('show'));
     if ($('pkl-tmp-gmaps-paste')) $('pkl-tmp-gmaps-paste').addEventListener('input', parseGmapsPastePkl_);
+    if ($('pkl-tmp-lat')) $('pkl-tmp-lat').addEventListener('input', updatePreviewMapsTempatPkl_);
+    if ($('pkl-tmp-lng')) $('pkl-tmp-lng').addEventListener('input', updatePreviewMapsTempatPkl_);
     if ($('btn-pkl-gps-now')) $('btn-pkl-gps-now').addEventListener('click', ambilLokasiSayaTempatPkl_);
 
     // Modal Foto & Validasi
@@ -7092,11 +7099,24 @@ function renderPklMonitoring_() {
   footer.textContent = `Menampilkan ${rekap.length} siswa PKL.`;
 }
 
-function openModalFotoPkl_(log) {
+const adminPklFotoCache_ = new Map();
+let adminPklFotoSeq_ = 0;
+
+async function openModalFotoPkl_(log) {
   if (!log) return;
+  const reqId = ++adminPklFotoSeq_;
   pklState.activeFotoLog = log;
   $('pkl-foto-title').textContent = `Selfie ${log.jenis} · ${log.nama} (${log.kelas})`;
-  $('pkl-foto-img').src = safeHttpsUrlPkl_(log.foto_thumb_url) || '';
+  const imgEl = $('pkl-foto-img');
+  const loadEl = $('pkl-foto-loading');
+  const dlLink = $('pkl-foto-full-link');
+
+  imgEl.style.display = 'none';
+  imgEl.src = '';
+  dlLink.style.display = 'none';
+  loadEl.style.display = '';
+  loadEl.innerHTML = '<i class="fas fa-spinner fa-spin mr-1"></i>Memuat foto selfie...';
+
   $('pkl-foto-detail').innerHTML = `
     <div><b>Waktu:</b> ${escapeHtml(formatTanggal(log.tanggal))} pukul <b>${escapeHtml(log.jam)} WIB</b></div>
     <div><b>Tempat PKL:</b> ${escapeHtml(log.nama_tempat)} · <b>Pembimbing:</b> ${escapeHtml(log.nama_pembimbing || '-')}</div>
@@ -7104,15 +7124,43 @@ function openModalFotoPkl_(log) {
     ${log.catatan_siswa ? `<div><b>Catatan Siswa:</b> ${escapeHtml(log.catatan_siswa)}</div>` : ''}
     <div><b>Validasi Saat Ini:</b> <b>${escapeHtml(log.validasi)}</b>${log.catatan_validasi ? ` — ${escapeHtml(log.catatan_validasi)}` : ''}</div>
   `;
-  const fullUrl = safeHttpsUrlPkl_(log.foto_view_url);
-  $('pkl-foto-full-link').href = fullUrl || '#';
-  $('pkl-foto-full-link').style.display = fullUrl ? '' : 'none';
   const hasCoords = log.lat != null && log.lng != null;
   $('pkl-foto-maps-link').href = hasCoords ? `https://www.google.com/maps?q=${encodeURIComponent(log.lat + ',' + log.lng)}` : '#';
   $('pkl-foto-maps-link').style.display = hasCoords ? '' : 'none';
   $('pkl-foto-val-section').style.display = log.bisa_validasi ? '' : 'none';
   $('pkl-val-catatan').value = log.catatan_validasi || '';
   $('modal-pkl-foto').classList.add('show');
+
+  const cacheKey = log.id_log || log.foto_file_id || '';
+  if (cacheKey && adminPklFotoCache_.has(cacheKey)) {
+    const cached = adminPklFotoCache_.get(cacheKey);
+    imgEl.src = cached.data_url;
+    imgEl.style.display = '';
+    loadEl.style.display = 'none';
+    dlLink.href = cached.data_url;
+    dlLink.download = cached.file_name || 'selfie-pkl.jpg';
+    dlLink.style.display = '';
+    return;
+  }
+
+  try {
+    const res = await apiCall('getFotoPkl', { mode: 'admin', id_log: log.id_log || '', file_id: log.foto_file_id || '' }, true);
+    if (reqId !== adminPklFotoSeq_) return;
+    if (!res || !res.ok || !res.data_url) {
+      loadEl.innerHTML = `<i class="fas fa-exclamation-triangle mr-1"></i>${escapeHtml((res && res.message) || 'Foto tidak tersedia.')}`;
+      return;
+    }
+    if (cacheKey) adminPklFotoCache_.set(cacheKey, res);
+    imgEl.src = res.data_url;
+    imgEl.style.display = '';
+    loadEl.style.display = 'none';
+    dlLink.href = res.data_url;
+    dlLink.download = res.file_name || 'selfie-pkl.jpg';
+    dlLink.style.display = '';
+  } catch (err) {
+    if (reqId !== adminPklFotoSeq_) return;
+    loadEl.innerHTML = `<i class="fas fa-exclamation-triangle mr-1"></i>Gagal memuat foto: ${escapeHtml(err.message)}`;
+  }
 }
 
 async function kirimValidasiPkl_(aksi) {
@@ -7534,8 +7582,23 @@ function renderPklTempat_() {
   });
 }
 
+function updatePreviewMapsTempatPkl_() {
+  const lat = parseFloat(String($('pkl-tmp-lat').value || '').replace(',', '.'));
+  const lng = parseFloat(String($('pkl-tmp-lng').value || '').replace(',', '.'));
+  const wrap = $('pkl-tmp-maps-preview');
+  const link = $('pkl-tmp-maps-link');
+  if (!wrap || !link) return;
+  if (isFinite(lat) && isFinite(lng) && (lat !== 0 || lng !== 0)) {
+    link.href = `https://www.google.com/maps?q=${encodeURIComponent(lat + ',' + lng)}`;
+    wrap.style.display = 'block';
+  } else {
+    wrap.style.display = 'none';
+  }
+}
+
 function openModalTempatPkl_(t) {
   $('pkl-tmp-alert').style.display = 'none';
+  if ($('pkl-tmp-gps-warn')) $('pkl-tmp-gps-warn').style.display = 'none';
   $('pkl-tmp-gmaps-paste').value = '';
   if (t) {
     $('modal-pkl-tempat-title').textContent = 'Edit Tempat PKL (DU/DI)';
@@ -7560,28 +7623,43 @@ function openModalTempatPkl_(t) {
     $('pkl-tmp-pemb').value = '';
     $('pkl-tmp-hp').value = '';
   }
+  updatePreviewMapsTempatPkl_();
   $('modal-pkl-tempat').classList.add('show');
 }
 
 function parseGmapsPastePkl_() {
   const txt = ($('pkl-tmp-gmaps-paste').value || '').trim();
-  const m = txt.match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);
+  // Prioritaskan pin persis (!3d...!4d...) pada link Google Maps, lalu koordinat langsung / @lat,lng
+  const pinMatch = txt.match(/!3d(-?\d{1,2}\.\d{3,})!4d(-?\d{1,3}\.\d{3,})/);
+  const m = pinMatch || txt.match(/(-?\d{1,2}\.\d{3,})\s*[, ]\s*(-?\d{1,3}\.\d{3,})/);
   if (m) {
     $('pkl-tmp-lat').value = m[1];
     $('pkl-tmp-lng').value = m[2];
+    if ($('pkl-tmp-gps-warn')) $('pkl-tmp-gps-warn').style.display = 'none';
+    updatePreviewMapsTempatPkl_();
   }
 }
 
 function ambilLokasiSayaTempatPkl_() {
   if (!navigator.geolocation) { toast('Browser tidak mendukung GPS.', true); return; }
   const btn = $('btn-pkl-gps-now');
+  const warnEl = $('pkl-tmp-gps-warn');
+  if (warnEl) warnEl.style.display = 'none';
   btn.disabled = true;
   btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
   navigator.geolocation.getCurrentPosition(
     (pos) => {
+      const acc = Math.round(pos.coords.accuracy || 0);
       $('pkl-tmp-lat').value = pos.coords.latitude.toFixed(6);
       $('pkl-tmp-lng').value = pos.coords.longitude.toFixed(6);
-      toast('Koordinat lokasi Anda berhasil diambil (±' + Math.round(pos.coords.accuracy || 0) + ' m).');
+      updatePreviewMapsTempatPkl_();
+      if (acc > 200 && warnEl) {
+        warnEl.innerHTML = `<i class="fas fa-exclamation-triangle mr-1"></i><b>Perhatian:</b> Akurasi perangkat ini sangat lebar (<b>±${acc.toLocaleString('id-ID')} m</b>) — biasanya karena dibuka dari <b>Laptop/PC</b> (bukan GPS satelit, melainkan tebakan alamat IP Wi-Fi yang bisa meleset belasan km). Sebaiknya <b>salin koordinat langsung dari Google Maps</b> atau klik tombol ini dari HP di lokasi, lalu cek lewat tautan Google Maps di bawah.`;
+        warnEl.style.display = 'block';
+        toast(`Koordinat terambil tapi akurasi rendah (±${acc} m). Cek di Google Maps!`, true);
+      } else {
+        toast('Koordinat lokasi Anda berhasil diambil (±' + acc + ' m).');
+      }
       btn.disabled = false;
       btn.innerHTML = '<i class="fas fa-location-crosshairs mr-1"></i>Lokasi Saya';
     },

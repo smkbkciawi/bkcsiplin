@@ -191,6 +191,7 @@ function handleRequest_(e) {
     else if (action === 'validasiAbsenPkl') result = validasiAbsenPkl_(token, payload);
     else if (action === 'buatDataDummyPkl') result = buatDataDummyPkl_(token);
     else if (action === 'bersihkanDataDummyPkl') result = bersihkanDataDummyPkl_(token);
+    else if (action === 'getFotoPkl') result = getFotoPkl_(token, payload);
 
     else result = { ok: false, message: 'Aksi tidak dikenal: ' + action };
 
@@ -1819,6 +1820,7 @@ function getRiwayatSiswaPublik_(p) {
           validasi: String(r.validasi || 'MENUNGGU').toUpperCase(),
           catatan_siswa: String(r.catatan_siswa || ''),
           catatan_validasi: String(r.catatan_validasi || ''),
+          foto_file_id: fid,
           foto_thumb: fid ? ('https://drive.google.com/thumbnail?id=' + encodeURIComponent(fid) + '&sz=w1000') : '',
           foto_full: fid ? ('https://drive.google.com/file/d/' + encodeURIComponent(fid) + '/view') : String(r.foto_url || ''),
           maps_url: hasCoord ? ('https://www.google.com/maps?q=' + latNum + ',' + lngNum) : ''
@@ -6664,6 +6666,90 @@ function trashDriveFileAman_(fileId) {
     return true;
   } catch (_) {
     return false;
+  }
+}
+
+function getFotoPkl_(token, p) {
+  try {
+    const mode = String((p && p.mode) || '').trim().toLowerCase();
+    const idLog = String((p && p.id_log) || '').trim();
+    const fileIdParam = String((p && p.file_id) || '').trim();
+    if (!idLog && !fileIdParam) {
+      return { ok: false, message: 'ID log atau ID foto wajib diisi.' };
+    }
+
+    const log = readAll_(SHEET.PRESENSI_PKL).find(r =>
+      (idLog && String(r.id_log || '').trim() === idLog) ||
+      (!idLog && fileIdParam && String(r.foto_file_id || '').trim() === fileIdParam)
+    );
+    if (!log) return { ok: false, message: 'Catatan presensi PKL tidak ditemukan.' };
+
+    const logNis = String(log.nis || '').trim();
+    const fid = String(log.foto_file_id || '').trim();
+    if (!fid) return { ok: false, message: 'Foto selfie tidak tersedia untuk catatan ini.' };
+
+    // Validasi hak akses sesuai portal pemanggil (foto di Drive tetap 100% aman & privat)
+    if (mode === 'siswa') {
+      const sesi = verifikasiTokenPkl_(token);
+      if (String(sesi.nis || '').trim() !== logNis) {
+        return { ok: false, message: 'Anda tidak berhak melihat foto siswa lain.' };
+      }
+    } else if (mode === 'admin') {
+      const sesi = verifikasiToken_(token);
+      const viewAll = canViewAllPkl_(sesi.role);
+      const isPemb = isPembimbingPklRole_(sesi.role);
+      const isWali = String(sesi.role || '').toUpperCase().split(',').map(r => r.trim()).includes('WALI_KELAS');
+      if (!viewAll && !isPemb && !isWali) {
+        return { ok: false, message: 'Role Anda tidak memiliki akses melihat foto PKL.' };
+      }
+      if (!viewAll) {
+        const kelasAmpu = isWali ? getKelasAmpu_(sesi) : [];
+        const nisBimbingan = isPemb ? getNisBimbinganPkl_(sesi) : new Set();
+        const isOwnLog = String(log.id_pembimbing || '').trim() === String(sesi.id_guru || '').trim();
+        const okPemb = isPemb && (nisBimbingan.has(logNis) || isOwnLog);
+        const okWali = isWali && kelasAmpu.includes(String(log.kelas || '').trim());
+        if (!okPemb && !okWali) {
+          return { ok: false, message: 'Foto ini di luar cakupan siswa bimbingan atau kelas binaan Anda.' };
+        }
+      }
+    } else if (mode === 'publik') {
+      const reqNis = String((p && p.nis) || '').trim();
+      if (!reqNis || reqNis !== logNis) {
+        return { ok: false, message: 'NIS tidak cocok dengan catatan foto PKL.' };
+      }
+      if (String(log.validasi || '').trim().toUpperCase() === 'MINTA_ULANG') {
+        return { ok: false, message: 'Foto sedang diminta ulang oleh pembimbing.' };
+      }
+    } else {
+      return { ok: false, message: 'Mode akses foto tidak valid.' };
+    }
+
+    const cache = CacheService.getScriptCache();
+    const cacheKey = 'pkl_img_' + fid;
+    let dataUrl = cache.get(cacheKey);
+    if (!dataUrl) {
+      const file = DriveApp.getFileById(fid);
+      if (!file || file.isTrashed()) {
+        return { ok: false, message: 'File foto sudah tidak tersedia di Google Drive.' };
+      }
+      const blob = file.getBlob();
+      const mime = String(blob.getContentType() || 'image/jpeg').split(';')[0].trim() || 'image/jpeg';
+      const b64 = Utilities.base64Encode(blob.getBytes());
+      dataUrl = 'data:' + mime + ';base64,' + b64;
+      if (dataUrl.length < 95000) {
+        try { cache.put(cacheKey, dataUrl, 21600); } catch (_) {}
+      }
+    }
+
+    const tglClean = getTanggalBersih_(log.tanggal) || 'foto';
+    const jenisClean = String(log.jenis || 'PKL').toUpperCase();
+    return {
+      ok: true,
+      data_url: dataUrl,
+      file_name: 'PKL_' + logNis + '_' + tglClean + '_' + jenisClean + '.jpg'
+    };
+  } catch (e) {
+    return { ok: false, message: 'Gagal memuat foto selfie: ' + e.message };
   }
 }
 

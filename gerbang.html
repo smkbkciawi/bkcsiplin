@@ -191,15 +191,99 @@
   .progress-stats .st-wait{color:#FCA5A5}
   .progress-stats .st-tot{color:#CBD5E1}
 
-  /* READER INDICATOR BAR */
+  /* READER INDICATOR BAR — 3 STATUS REAL-TIME */
   .reader-bar{
-    display:flex; justify-content:space-between; align-items:center; gap:.65rem; flex-wrap:wrap;
-    padding:.62rem .9rem; border-radius:13px; background:rgba(16,185,129,.12); border:1px solid rgba(16,185,129,.38);
-    flex-shrink:0;
+    display:flex; justify-content:space-between; align-items:center; gap:.55rem; flex-wrap:wrap;
+    padding:.56rem .82rem; border-radius:13px;
+    background:rgba(245,158,11,.13); border:1px solid rgba(245,158,11,.46);
+    flex-shrink:0; transition:background .2s, border-color .2s, box-shadow .2s;
   }
-  .reader-hint{display:inline-flex; align-items:center; gap:.5rem; color:#6EE7B7; font-size:.82rem; font-weight:800}
-  .reader-hint .pulse{width:9px; height:9px; border-radius:50%; background:var(--success); animation:pulse 1.4s infinite}
+  .reader-bar.state-ready{background:rgba(16,185,129,.13); border-color:rgba(16,185,129,.44)}
+  .reader-bar.state-untested{background:rgba(245,158,11,.13); border-color:rgba(245,158,11,.48)}
+  .reader-bar.state-manual{background:rgba(59,130,246,.14); border-color:rgba(96,165,250,.46)}
+  .reader-bar.state-lost{
+    background:rgba(239,68,68,.18); border-color:rgba(248,113,113,.75);
+    box-shadow:0 0 18px rgba(239,68,68,.22); animation:rfidAlertBorder 1.5s infinite;
+  }
+  @keyframes rfidAlertBorder{0%,100%{border-color:rgba(248,113,113,.85)}50%{border-color:rgba(248,113,113,.3)}}
+  .reader-hint-wrap{display:flex; flex-direction:column; gap:.08rem; min-width:0; flex:1}
+  .reader-hint{display:inline-flex; align-items:center; gap:.48rem; color:#FCD34D; font-size:.81rem; font-weight:800; line-height:1.2}
+  .reader-bar.state-ready .reader-hint{color:#6EE7B7}
+  .reader-bar.state-untested .reader-hint{color:#FCD34D}
+  .reader-bar.state-manual .reader-hint{color:#93C5FD}
+  .reader-bar.state-lost .reader-hint{color:#FCA5A5}
+  .reader-sub{font-size:.7rem; color:#CBD5E1; font-weight:600; padding-left:1.05rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .reader-bar.state-lost .reader-sub{color:#FECACA}
+  .reader-hint .pulse{width:9px; height:9px; border-radius:50%; flex:0 0 auto; background:var(--warning); animation:pulseWarn 1.5s infinite}
+  .reader-bar.state-ready .reader-hint .pulse{background:var(--success); animation:pulse 1.4s infinite}
+  .reader-bar.state-manual .reader-hint .pulse{background:var(--accent-2); animation:none}
+  .reader-bar.state-lost .reader-hint .pulse{background:var(--danger); animation:pulseDanger 1s infinite}
   @keyframes pulse{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(16,185,129,.55)}50%{opacity:.6;box-shadow:0 0 0 8px rgba(16,185,129,0)}}
+  @keyframes pulseWarn{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(245,158,11,.55)}50%{opacity:.65;box-shadow:0 0 0 7px rgba(245,158,11,0)}}
+  @keyframes pulseDanger{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(239,68,68,.75)}50%{opacity:.45;box-shadow:0 0 0 9px rgba(239,68,68,0)}}
+  .reader-actions{display:inline-flex; align-items:center; gap:.38rem; flex-shrink:0}
+  .btn-uji-rfid{
+    background:rgba(245,158,11,.2); color:#FDE68A; border:1px solid rgba(245,158,11,.58);
+    padding:.32rem .64rem; font-size:.74rem; min-height:31px;
+  }
+  .btn-uji-rfid:hover{background:rgba(245,158,11,.32); color:#fff}
+  .reader-bar.state-ready .btn-uji-rfid{background:rgba(16,185,129,.18); color:#A7F3D0; border-color:rgba(16,185,129,.5)}
+
+  .rfid-lost-banner{
+    display:none; align-items:center; justify-content:space-between; gap:.65rem; flex-wrap:wrap;
+    background:rgba(239,68,68,.2); border:1.5px solid rgba(248,113,113,.75);
+    color:#FECACA; font-size:.8rem; font-weight:800; padding:.5rem .8rem;
+    border-radius:11px; flex-shrink:0; cursor:pointer;
+  }
+  .rfid-lost-banner.show{display:flex}
+  .rfid-lost-banner .btn-mini-focus{
+    background:#EF4444; color:#fff; border:none; border-radius:8px; padding:.32rem .68rem;
+    font-weight:800; font-size:.74rem; cursor:pointer; white-space:nowrap;
+  }
+
+  /* MODAL UJI COBA RFID */
+  .uji-stage{
+    border-radius:16px; padding:1.15rem 1rem; text-align:center;
+    background:rgba(0,0,0,.34); border:2px dashed rgba(96,165,250,.45);
+    margin-bottom:.85rem; transition:.2s;
+  }
+  .uji-stage.is-ok{border-style:solid; border-color:#10B981; background:rgba(6,78,59,.38); box-shadow:0 0 26px rgba(16,185,129,.22)}
+  .uji-stage.is-warn{border-style:solid; border-color:#F59E0B; background:rgba(120,53,15,.36); box-shadow:0 0 24px rgba(245,158,11,.2)}
+  .uji-icon{font-size:2.2rem; line-height:1; margin-bottom:.42rem}
+  .uji-title{font-size:1.02rem; font-weight:900; color:#EFF6FF; margin-bottom:.25rem}
+  .uji-stage.is-ok .uji-title{color:#6EE7B7}
+  .uji-stage.is-warn .uji-title{color:#FCD34D}
+  .uji-desc{font-size:.81rem; color:#CBD5E1; line-height:1.45}
+  .uji-meta{
+    margin-top:.75rem; display:grid; grid-template-columns:1fr 1fr; gap:.48rem; text-align:left;
+  }
+  .uji-meta-box{
+    background:rgba(5,11,31,.62); border:1px solid rgba(96,165,250,.22); border-radius:10px;
+    padding:.52rem .68rem;
+  }
+  .uji-meta-box.full{grid-column:1 / -1}
+  .uji-meta-box span{display:block; font-size:.66rem; font-weight:800; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin-bottom:.14rem}
+  .uji-meta-box b{display:block; font-size:.86rem; color:#EFF6FF; word-break:break-word}
+  .uji-meta-box b.mono{font-family:'JetBrains Mono',monospace; color:var(--neon-blue); font-size:.92rem}
+  .uji-capture-row{margin-bottom:.75rem}
+  .uji-capture-row input{
+    width:100%; padding:.62rem .85rem; border-radius:10px; border:1.5px solid rgba(96,165,250,.4);
+    background:rgba(0,0,0,.42); color:var(--neon-blue); font-family:'JetBrains Mono',monospace;
+    font-size:.92rem; font-weight:700; text-align:center; outline:none;
+  }
+  .uji-capture-row input:focus{border-color:var(--neon-blue); box-shadow:0 0 0 3px rgba(0,243,255,.15)}
+  .uji-countdown{font-size:.74rem; color:var(--muted); text-align:center; margin-bottom:.75rem; font-weight:700}
+  .uji-btn-row{display:grid; grid-template-columns:1fr 1fr; gap:.5rem; margin-bottom:.45rem}
+  .btn-uji-sound{
+    padding:.75rem .7rem; border-radius:11px; border:1px solid rgba(96,165,250,.42);
+    background:rgba(59,130,246,.2); color:#BFDBFE; font-weight:800; font-size:.83rem; cursor:pointer;
+  }
+  .btn-uji-sound:hover{background:rgba(59,130,246,.32); color:#fff}
+  .btn-uji-reset{
+    padding:.75rem .7rem; border-radius:11px; border:1px solid rgba(245,158,11,.45);
+    background:rgba(245,158,11,.16); color:#FDE68A; font-weight:800; font-size:.83rem; cursor:pointer;
+  }
+  .btn-uji-reset:hover{background:rgba(245,158,11,.28); color:#fff}
 
   /* DISPENSASI BAR — MENCOLOK & MUDAH DIKLIK */
   .disp-bar{
@@ -430,8 +514,10 @@
     .progress-head .pct{font-size:.74rem}
     .progress-track{height:6px}
     .progress-stats{font-size:.69rem; margin-top:.24rem; gap:.2rem .55rem}
-    .reader-bar{padding:.38rem .65rem; border-radius:11px}
-    .reader-hint{font-size:.75rem}
+    .reader-bar{padding:.36rem .62rem; border-radius:11px}
+    .reader-hint{font-size:.74rem}
+    .reader-sub{font-size:.66rem}
+    .btn-uji-rfid{padding:.26rem .52rem; font-size:.7rem; min-height:28px}
     .disp-bar{padding:.38rem .58rem; border-radius:11px}
     .btn-disp{min-height:32px; padding:.3rem .46rem; font-size:.72rem}
     .card-title{font-size:.82rem; margin-bottom:.38rem}
@@ -521,6 +607,11 @@
         <button type="button" class="btn-mini-sync" id="btn-banner-sinkron">⬆️ Sinkron Sekarang</button>
       </div>
 
+      <div class="rfid-lost-banner" id="rfid-lost-banner" title="Klik untuk mengembalikan fokus RFID">
+        <span id="rfid-lost-text">🔴 Jendela Gerbang tidak aktif — kartu RFID tidak akan terbaca sebelum layar ini diklik!</span>
+        <button type="button" class="btn-mini-focus" id="btn-banner-fokus">🎯 Aktifkan Fokus</button>
+      </div>
+
       <div class="status-box" id="status-box">
         <div class="lbl">HASIL TAP TERAKHIR</div>
         <h2 id="status-nama">Menunggu Tap…</h2>
@@ -564,9 +655,15 @@
   </div>
 
   <div class="col">
-    <div class="reader-bar">
-      <div class="reader-hint"><span class="pulse"></span> Reader RFID siap menerima tap</div>
-      <button type="button" class="btn btn-pull" id="btn-fokus-rfid" style="padding:.34rem .72rem;font-size:.75rem;min-height:32px">🎯 Fokus Reader</button>
+    <div class="reader-bar state-untested" id="reader-bar">
+      <div class="reader-hint-wrap">
+        <div class="reader-hint" id="reader-hint-text"><span class="pulse"></span> <span id="reader-status-title">RFID Belum Dicek Pagi Ini</span></div>
+        <div class="reader-sub" id="reader-status-sub">Klik Uji RFID atau langsung tap kartu pertama</div>
+      </div>
+      <div class="reader-actions">
+        <button type="button" class="btn btn-uji-rfid" id="btn-uji-rfid" title="Uji coba alat RFID &amp; speaker tanpa mencatat absen">🧪 Uji RFID</button>
+        <button type="button" class="btn btn-pull" id="btn-fokus-rfid" style="padding:.32rem .62rem;font-size:.74rem;min-height:31px" title="Kembalikan fokus ke pembaca kartu RFID">🎯 Fokus</button>
+      </div>
     </div>
 
     <div class="disp-bar">
@@ -732,6 +829,33 @@
   </div>
 </div>
 
+<!-- MODAL UJI COBA RFID (SIMULASI AMAN TANPA MENCATAT ABSEN) -->
+<div class="modal-overlay" id="modal-uji-rfid">
+  <div class="modal">
+    <button type="button" class="modal-close-x" id="btn-x-uji-rfid" title="Tutup" aria-label="Tutup">&times;</button>
+    <h2>🧪 Uji Coba Reader RFID</h2>
+    <p class="sub-title">Mode simulasi aman — tempelkan kartu apa saja (kartu tes piket, kartu guru, atau siswa). <b>Tidak dicatat ke absensi</b> &amp; tidak mengirim Telegram.</p>
+
+    <div class="uji-stage" id="uji-rfid-stage">
+      <div class="uji-icon" id="uji-rfid-icon">📡</div>
+      <div class="uji-title" id="uji-rfid-title">Menunggu Tap Kartu Uji…</div>
+      <div class="uji-desc" id="uji-rfid-desc">Pastikan kabel USB reader terpasang, lalu tempelkan 1 kartu ke alat RFID sekarang.</div>
+      <div class="uji-meta" id="uji-rfid-meta" style="display:none"></div>
+    </div>
+
+    <div class="uji-capture-row">
+      <input type="text" id="uji-rfid-input" placeholder="Menunggu sinyal reader RFID…" autocomplete="off" inputmode="none" />
+    </div>
+    <div class="uji-countdown" id="uji-rfid-countdown">Mode uji aktif · otomatis kembali ke layar scan dalam 30 detik</div>
+
+    <div class="uji-btn-row">
+      <button type="button" class="btn-uji-sound" id="btn-uji-suara">🔊 Tes Suara Beep</button>
+      <button type="button" class="btn-uji-reset" id="btn-uji-ulang">🔄 Tes Kartu Lain</button>
+    </div>
+    <button type="button" class="btn-login" id="btn-tutup-uji-rfid">✅ Selesai &amp; Kembali Scan</button>
+  </div>
+</div>
+
 <!-- MODAL PANDUAN GURU PIKET -->
 <div class="modal-overlay" id="modal-panduan" style="z-index:260">
   <div class="modal modal-wide">
@@ -756,9 +880,10 @@
       </div>
 
       <div class="guide-step">
-        <h4>2️⃣ Melakukan Presensi (Tap Kartu / Cari Manual)</h4>
+        <h4>2️⃣ Cek Reader RFID Pagi &amp; Melakukan Presensi</h4>
         <ul>
-          <li><b>Tap Kartu RFID:</b> Tempelkan kartu ke reader. Pastikan indikator <i>"Reader RFID siap"</i> aktif (jika fokus lepas, klik <b>🎯 Fokus Reader</b>).</li>
+          <li><b>Status 3 Warna Reader:</b> 🟡 <i>Belum Dicek Pagi Ini</i> (belum ada tap/tes hari ini, tetap bisa langsung dipakai) · 🟢 <i>RFID Aktif &amp; Siap Scan</i> (sudah terverifikasi) · 🔴 <i>Fokus Lepas / Layar Tidak Aktif</i> (klik layar atau tombol <b>🎯 Fokus</b>).</li>
+          <li><b>🧪 Uji Coba RFID (Opsional):</b> Klik untuk mengetes alat RFID &amp; speaker tiap pagi tanpa mencatat absen. Mendeteksi UID kartu, status di Master, sekaligus peringatan jika alat belum mengirim akhiran <i>Enter</i>.</li>
           <li><b>Lupa Bawa Kartu:</b> Ketik minimal 2 huruf nama/NIS di kotak <b>Pencarian Manual</b>, lalu ketuk namanya.</li>
           <li><b>Aman Saat Sinkron:</b> Siswa tetap boleh tap kartu meskipun tombol Sinkron sedang berjalan — tap baru tidak akan tertimpa.</li>
         </ul>
@@ -859,7 +984,12 @@ const state = {
   lastTapMs: 0,
   remindedPostMasukDay: '',
   remindedYesterdayShown: false,
-  dispensasiSekali: false
+  dispensasiSekali: false,
+  rfidTestActive: false,
+  rfidTestCountdownTimer: null,
+  rfidTestNoEnterTimer: null,
+  rfidTestStartMs: 0,
+  rfidTestCountdownLeft: 30
 };
 
 if (state.token && !sessionStorage.getItem('bkc_token')) {
@@ -1054,6 +1184,7 @@ function ensureHariIniBersih(fromClockTick = false) {
     try { updateSettingInfo(JSON.parse(localStorage.getItem('bkc_setting') || '{}')); } catch (_) {}
   }
   if (typeof updateDispensasiUI === 'function') updateDispensasiUI();
+  if (typeof updateRfidStatusUI === 'function') updateRfidStatusUI();
   const lbl = $('progress-tanggal-label');
   if (lbl) lbl.textContent = formatTanggalShort(today);
 
@@ -1812,19 +1943,43 @@ function renderRiwayat() {
   }).join('');
 }
 
+let sharedAudioCtx = null;
+function getSharedAudioCtx() {
+  const AudioCtor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtor) return null;
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioCtor();
+  }
+  if (sharedAudioCtx.state === 'suspended') {
+    sharedAudioCtx.resume().catch(() => {});
+  }
+  return sharedAudioCtx;
+}
+
+function unlockAudio() {
+  try {
+    const ctx = getSharedAudioCtx();
+    if (ctx && ctx.state === 'suspended') ctx.resume().catch(() => {});
+  } catch (_) {}
+}
+window.addEventListener('pointerdown', unlockAudio, { passive: true });
+
 function bunyiScanner(pola) {
   try {
-    const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const play = (f, s, d, t) => {
+    const ctx = getSharedAudioCtx();
+    if (!ctx) return;
+    const play = (f, s, d, t, vol = 0.42) => {
       const o = ctx.createOscillator(); const g = ctx.createGain();
       o.type = t || 'square'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.45, ctx.currentTime + s);
+      g.gain.setValueAtTime(vol, ctx.currentTime + s);
       g.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + s + d);
       o.connect(g); g.connect(ctx.destination);
       o.start(ctx.currentTime + s); o.stop(ctx.currentTime + s + d);
     };
     if (pola === 'tepat') { play(1500, 0, .1, 'sine'); play(2000, .1, .15, 'sine'); }
     else if (pola === 'terlambat') { play(800, 0, .12, 'square'); play(600, .12, .2, 'square'); }
+    else if (pola === 'uji') { play(1200, 0, .08, 'sine', 0.38); play(1650, .085, .08, 'sine', 0.38); play(2150, .17, .15, 'sine', 0.42); }
+    else if (pola === 'peringatan_uji') { play(720, 0, .12, 'triangle', 0.4); play(520, .15, .18, 'triangle', 0.4); }
     else { play(220, 0, .18, 'sawtooth'); play(150, .18, .3, 'sawtooth'); }
   } catch (e) {}
 }
@@ -1833,35 +1988,404 @@ function isAnyModalOpen() {
   return Array.from(document.querySelectorAll('.modal-overlay')).some(m => m.classList.contains('show'));
 }
 
+// ==========================================
+// STATUS READER RFID 3 WARNA + UJI COBA AMAN
+// ==========================================
+function isRfidVerifiedToday() {
+  return localStorage.getItem('bkc_rfid_verified_tgl') === todayWIB();
+}
+
+function tandaiRfidAktif(uidRaw = '') {
+  const today = todayWIB();
+  const jam = jamWIB();
+  try {
+    localStorage.setItem('bkc_rfid_verified_tgl', today);
+    localStorage.setItem('bkc_rfid_last_time', jam);
+    if (uidRaw) localStorage.setItem('bkc_rfid_last_uid', String(uidRaw).trim().slice(0, 40));
+  } catch (_) {}
+  updateRfidStatusUI();
+}
+
+function updateRfidStatusUI() {
+  const bar = $('reader-bar');
+  const titleEl = $('reader-status-title');
+  const subEl = $('reader-status-sub');
+  const lostBanner = $('rfid-lost-banner');
+  if (!bar || !titleEl || !subEl) return;
+
+  const modalOpen = isAnyModalOpen();
+  const pantauOpen = $('halaman-pantau') && $('halaman-pantau').style.display === 'flex';
+  const active = document.activeElement;
+  const winFocused = document.hasFocus();
+  const verified = isRfidVerifiedToday();
+  const lastTime = localStorage.getItem('bkc_rfid_last_time') || '';
+
+  bar.classList.remove('state-ready', 'state-untested', 'state-manual', 'state-lost');
+
+  // Banner merah besar di panel kiri hanya saat login, tidak ada modal/pantau, dan jendela browser benar-benar lepas fokus
+  const showWindowLostBanner = Boolean(state.token && !modalOpen && !pantauOpen && !winFocused);
+  if (lostBanner) lostBanner.classList.toggle('show', showWindowLostBanner);
+
+  if (state.token && !modalOpen && !pantauOpen && !winFocused) {
+    bar.classList.add('state-lost');
+    titleEl.textContent = 'Layar Tidak Aktif — Fokus RFID Lepas!';
+    subEl.textContent = 'Klik jendela Gerbang ini agar kartu RFID terbaca';
+    return;
+  }
+
+  if (active && active.id === 'search-input') {
+    bar.classList.add('state-manual');
+    titleEl.textContent = 'Mode Pencarian Manual Aktif';
+    subEl.textContent = 'Selesai cari, fokus otomatis kembali ke reader RFID';
+    return;
+  }
+
+  if (state.token && !modalOpen && !pantauOpen && (!active || active.id !== 'rfid-input')) {
+    bar.classList.add('state-lost');
+    titleEl.textContent = 'Fokus Reader Lepas';
+    subEl.textContent = 'Klik tombol 🎯 Fokus atau layar untuk siaga scan';
+    return;
+  }
+
+  if (verified) {
+    bar.classList.add('state-ready');
+    titleEl.textContent = 'RFID Aktif & Siap Scan';
+    subEl.textContent = lastTime ? `Terverifikasi hari ini · respon terakhir ${lastTime} WIB` : 'Terverifikasi aktif hari ini · siap terima tap';
+  } else {
+    bar.classList.add('state-untested');
+    titleEl.textContent = 'RFID Belum Dicek Pagi Ini';
+    subEl.textContent = 'Klik Uji RFID atau langsung tap kartu pertama';
+  }
+}
+
 function fokusRFID() {
   try {
-    if (!state.token || isAnyModalOpen() || $('halaman-pantau').style.display === 'flex') return;
+    if (!state.token || isAnyModalOpen() || $('halaman-pantau').style.display === 'flex') {
+      updateRfidStatusUI();
+      return;
+    }
     $('rfid-input').focus({ preventScroll: true });
+    updateRfidStatusUI();
   } catch (_) {}
 }
 
 $('btn-fokus-rfid').addEventListener('click', () => {
+  unlockAudio();
   $('search-input').blur();
   fokusRFID();
-  toast('Reader RFID difokuskan. Siap scan kartu.');
+  bunyiScanner('tepat');
+  toast('Reader RFID difokuskan & speaker aktif. Siap scan kartu.');
 });
 
-setInterval(() => {
-  if (!state.token || isAnyModalOpen() || $('halaman-pantau').style.display === 'flex') return;
-  const active = document.activeElement;
-  if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA' || active.tagName === 'BUTTON')) {
-    if (active.id !== 'rfid-input' && active.id !== '') return;
-    if (active.id === 'search-input') return;
+if ($('rfid-lost-banner')) {
+  $('rfid-lost-banner').addEventListener('click', () => {
+    unlockAudio();
+    window.focus();
+    fokusRFID();
+    toast('Fokus Gerbang kembali aktif. Reader RFID siap scan.');
+  });
+}
+
+window.addEventListener('focus', () => {
+  if (state.rfidTestActive) {
+    setTimeout(() => { try { $('uji-rfid-input').focus({ preventScroll: true }); } catch (_) {} }, 30);
+  } else {
+    fokusRFID();
   }
-  fokusRFID();
-}, 1200);
+  updateRfidStatusUI();
+});
+window.addEventListener('blur', () => setTimeout(updateRfidStatusUI, 40));
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !state.rfidTestActive) fokusRFID();
+  updateRfidStatusUI();
+});
+$('rfid-input').addEventListener('focus', updateRfidStatusUI);
+$('rfid-input').addEventListener('blur', () => setTimeout(updateRfidStatusUI, 60));
+$('search-input').addEventListener('focus', updateRfidStatusUI);
+$('search-input').addEventListener('blur', () => setTimeout(updateRfidStatusUI, 80));
+
+// Auto-fokus anti-nyangkut: tidak lagi tertahan oleh tombol (<button>) yang habis diklik
+setInterval(() => {
+  if (state.rfidTestActive) {
+    const activeTest = document.activeElement;
+    if (document.hasFocus() && activeTest && activeTest.id !== 'uji-rfid-input') {
+      try { $('uji-rfid-input').focus({ preventScroll: true }); } catch (_) {}
+    }
+    return;
+  }
+  if (!state.token || isAnyModalOpen() || $('halaman-pantau').style.display === 'flex') {
+    updateRfidStatusUI();
+    return;
+  }
+  const active = document.activeElement;
+  if (active && (active.tagName === 'INPUT' || active.tagName === 'SELECT' || active.tagName === 'TEXTAREA')) {
+    if (active.id !== 'rfid-input') {
+      updateRfidStatusUI();
+      return;
+    }
+  }
+  if (document.hasFocus() && (!active || active.id !== 'rfid-input')) {
+    fokusRFID();
+  } else {
+    updateRfidStatusUI();
+  }
+}, 900);
+
+// Deteksi sinyal RFID normal pada #rfid-input (+ peringatan bila masuk tanpa Enter)
+let rfidNoEnterWarnTimer = null;
+let rfidStaleClearTimer = null;
+let rfidNoEnterWarnShownAt = 0;
+
+$('rfid-input').addEventListener('input', (e) => {
+  clearTimeout(rfidNoEnterWarnTimer);
+  clearTimeout(rfidStaleClearTimer);
+  const val = e.target.value.trim();
+  if (!val) return;
+  rfidNoEnterWarnTimer = setTimeout(() => {
+    const cur = $('rfid-input').value.trim();
+    if (cur.length >= 4 && (Date.now() - rfidNoEnterWarnShownAt) > 15000) {
+      rfidNoEnterWarnShownAt = Date.now();
+      toast('⚠️ Sinyal RFID masuk tanpa tombol Enter. Klik "🧪 Uji RFID" untuk cek setting reader.', 'warn');
+    }
+  }, 850);
+  rfidStaleClearTimer = setTimeout(() => {
+    if ($('rfid-input').value.trim() === val) $('rfid-input').value = '';
+  }, 2400);
+});
 
 $('rfid-input').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') {
     e.preventDefault();
+    clearTimeout(rfidNoEnterWarnTimer);
+    clearTimeout(rfidStaleClearTimer);
     const val = e.target.value.trim();
     e.target.value = '';
-    if (val) prosesPresensi(val, 'RFID');
+    if (val) {
+      tandaiRfidAktif(val);
+      prosesPresensi(val, 'RFID');
+    }
+  }
+});
+
+// Cadangan penangkap burst RFID cepat bila fokus sempat mampir di body / tombol sesaat sebelum kartu ditempel
+let globalBurstBuf = '';
+let globalBurstLastMs = 0;
+window.addEventListener('keydown', (e) => {
+  if (state.rfidTestActive) {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      tutupUjiRfid();
+    }
+    return;
+  }
+  if (!state.token || isAnyModalOpen() || $('halaman-pantau').style.display === 'flex') return;
+  const active = document.activeElement;
+  if (active && (active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT')) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+  const nowMs = Date.now();
+  if (e.key === 'Enter') {
+    if (globalBurstBuf.length >= 4 && (nowMs - globalBurstLastMs) < 180) {
+      e.preventDefault();
+      e.stopPropagation();
+      const val = globalBurstBuf.trim();
+      globalBurstBuf = '';
+      if (val) {
+        tandaiRfidAktif(val);
+        prosesPresensi(val, 'RFID');
+        fokusRFID();
+      }
+    } else {
+      globalBurstBuf = '';
+    }
+    return;
+  }
+
+  if (e.key.length === 1) {
+    if ((nowMs - globalBurstLastMs) > 120) globalBurstBuf = '';
+    globalBurstBuf += e.key;
+    globalBurstLastMs = nowMs;
+  }
+}, true);
+
+// ==========================================
+// MODAL UJI COBA RFID (SIMULASI AMAN)
+// ==========================================
+function resetStageUjiRfid(clearInput = true) {
+  clearTimeout(state.rfidTestNoEnterTimer);
+  state.rfidTestStartMs = 0;
+  const stage = $('uji-rfid-stage');
+  if (stage) stage.classList.remove('is-ok', 'is-warn');
+  if ($('uji-rfid-icon')) $('uji-rfid-icon').textContent = '📡';
+  if ($('uji-rfid-title')) $('uji-rfid-title').textContent = 'Menunggu Tap Kartu Uji…';
+  if ($('uji-rfid-desc')) $('uji-rfid-desc').textContent = 'Pastikan kabel USB reader terpasang, lalu tempelkan 1 kartu ke alat RFID sekarang.';
+  if ($('uji-rfid-meta')) {
+    $('uji-rfid-meta').innerHTML = '';
+    $('uji-rfid-meta').style.display = 'none';
+  }
+  if (clearInput && $('uji-rfid-input')) $('uji-rfid-input').value = '';
+  try { $('uji-rfid-input').focus({ preventScroll: true }); } catch (_) {}
+}
+
+function mulaiCountdownUjiRfid(detik = 30) {
+  clearInterval(state.rfidTestCountdownTimer);
+  state.rfidTestCountdownLeft = detik;
+  const lbl = $('uji-rfid-countdown');
+  const updateLabel = () => {
+    if (lbl) lbl.textContent = `Mode uji aktif · otomatis kembali ke layar scan dalam ${state.rfidTestCountdownLeft} detik`;
+  };
+  updateLabel();
+  state.rfidTestCountdownTimer = setInterval(() => {
+    state.rfidTestCountdownLeft--;
+    if (state.rfidTestCountdownLeft <= 0) {
+      tutupUjiRfid();
+      return;
+    }
+    updateLabel();
+  }, 1000);
+}
+
+function lookupKartuUntukUji(kodeRaw) {
+  const kode = String(kodeRaw || '').trim();
+  const norm = (u) => String(u || '').replace(/[\s\-:]/g, '').toUpperCase();
+  const normKode = norm(kode);
+  const dataSiswa = JSON.parse(localStorage.getItem('bkc_master_siswa') || '[]');
+  const dataGuru = JSON.parse(localStorage.getItem('bkc_master_guru') || '[]');
+
+  if (!dataSiswa.length && !dataGuru.length) {
+    return { status: 'Database lokal belum ditarik (alat RFID tetap normal)', color: '#FCD34D' };
+  }
+  const s = dataSiswa.find(x => String(x.nis).trim() === kode || (x.uid_rfid && normKode && norm(x.uid_rfid) === normKode));
+  if (s) {
+    const aktifTxt = isAktifStatus(s.status) ? '' : ' [NONAKTIF]';
+    return { status: `Terdaftar: ${s.nama} (${s.kelas || 'Siswa'} · ${s.nis})${aktifTxt}`, color: '#6EE7B7' };
+  }
+  const g = dataGuru.find(x => String(x.id_guru).trim() === kode || (x.uid_rfid && normKode && norm(x.uid_rfid) === normKode));
+  if (g) {
+    const aktifTxt = isAktifStatus(g.status) ? '' : ' [NONAKTIF]';
+    return { status: `Terdaftar: ${g.nama} (${g.role || 'Guru'} · ${g.id_guru})${aktifTxt}`, color: '#6EE7B7' };
+  }
+  return { status: 'Reader OK · Kartu ini belum terdaftar di Master Siswa/Guru', color: '#93C5FD' };
+}
+
+function tampilkanHasilUjiRfid(kode, durasiMs, tanpaEnter = false) {
+  const stage = $('uji-rfid-stage');
+  const meta = $('uji-rfid-meta');
+  const infoDb = lookupKartuUntukUji(kode);
+  const jamNow = jamWIB();
+
+  stage.classList.remove('is-ok', 'is-warn');
+  if (tanpaEnter) {
+    stage.classList.add('is-warn');
+    $('uji-rfid-icon').textContent = '⚠️';
+    $('uji-rfid-title').textContent = 'Kartu Terbaca, Tanpa Akhiran ENTER!';
+    $('uji-rfid-desc').textContent = 'Reader terhubung ke komputer, tetapi tidak mengirim tombol Enter otomatis di akhir UID. Aktifkan mode akhiran Enter (CR) pada alat RFID agar langsung terbaca saat presensi.';
+    bunyiScanner('peringatan_uji');
+  } else {
+    stage.classList.add('is-ok');
+    $('uji-rfid-icon').textContent = '✅';
+    $('uji-rfid-title').textContent = 'Reader RFID Aktif & Normal!';
+    $('uji-rfid-desc').textContent = 'Sinyal kartu + tombol Enter terbaca sempurna. Tes ini TIDAK dicatat ke absensi.';
+    tandaiRfidAktif(kode);
+    bunyiScanner('uji');
+  }
+
+  const speedLabel = durasiMs <= 220
+    ? `${durasiMs} ms · Sinyal Reader`
+    : `${durasiMs} ms · Input Lambat / Keyboard`;
+
+  meta.style.display = 'grid';
+  meta.innerHTML = `
+    <div class="uji-meta-box">
+      <span>Nomor UID Terbaca</span>
+      <b class="mono">${escapeHtml(kode)}</b>
+    </div>
+    <div class="uji-meta-box">
+      <span>Kecepatan &amp; Waktu</span>
+      <b>${escapeHtml(speedLabel)} · ${escapeHtml(jamNow)}</b>
+    </div>
+    <div class="uji-meta-box full">
+      <span>Status di Master Lokal</span>
+      <b style="color:${infoDb.color}">${escapeHtml(infoDb.status)}</b>
+    </div>
+  `;
+  mulaiCountdownUjiRfid(30);
+}
+
+function bukaUjiRfid() {
+  if (!state.token) return;
+  unlockAudio();
+  state.rfidTestActive = true;
+  $('search-input').blur();
+  $('modal-uji-rfid').classList.add('show');
+  resetStageUjiRfid(true);
+  mulaiCountdownUjiRfid(30);
+  updateRfidStatusUI();
+  setTimeout(() => { try { $('uji-rfid-input').focus({ preventScroll: true }); } catch (_) {} }, 80);
+}
+
+function tutupUjiRfid() {
+  state.rfidTestActive = false;
+  clearInterval(state.rfidTestCountdownTimer);
+  clearTimeout(state.rfidTestNoEnterTimer);
+  $('modal-uji-rfid').classList.remove('show');
+  if ($('uji-rfid-input')) $('uji-rfid-input').value = '';
+  fokusRFID();
+  updateRfidStatusUI();
+}
+
+$('btn-uji-rfid').addEventListener('click', bukaUjiRfid);
+$('btn-tutup-uji-rfid').addEventListener('click', tutupUjiRfid);
+$('btn-x-uji-rfid').addEventListener('click', tutupUjiRfid);
+$('btn-uji-ulang').addEventListener('click', () => {
+  unlockAudio();
+  resetStageUjiRfid(true);
+  mulaiCountdownUjiRfid(30);
+});
+$('btn-uji-suara').addEventListener('click', () => {
+  unlockAudio();
+  bunyiScanner('uji');
+  toast('🔊 Speaker aktif! Pastikan suara beep terdengar jelas di gerbang.');
+  try { $('uji-rfid-input').focus({ preventScroll: true }); } catch (_) {}
+});
+
+$('uji-rfid-input').addEventListener('input', (e) => {
+  if (!state.rfidTestActive) return;
+  const val = e.target.value;
+  if (!val) {
+    state.rfidTestStartMs = 0;
+    clearTimeout(state.rfidTestNoEnterTimer);
+    return;
+  }
+  if (!state.rfidTestStartMs) state.rfidTestStartMs = Date.now();
+  clearTimeout(state.rfidTestNoEnterTimer);
+  state.rfidTestNoEnterTimer = setTimeout(() => {
+    if (!state.rfidTestActive) return;
+    const raw = $('uji-rfid-input').value.trim();
+    if (raw.length >= 3) {
+      const durasi = Math.max(1, Date.now() - (state.rfidTestStartMs || Date.now()) - 600);
+      state.rfidTestStartMs = 0;
+      tampilkanHasilUjiRfid(raw, durasi, true);
+      $('uji-rfid-input').value = '';
+    }
+  }, 600);
+});
+
+$('uji-rfid-input').addEventListener('keydown', (e) => {
+  if (!state.rfidTestActive) return;
+  if (e.key === 'Escape') {
+    e.preventDefault();
+    tutupUjiRfid();
+    return;
+  }
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    clearTimeout(state.rfidTestNoEnterTimer);
+    const val = e.target.value.trim();
+    const durasi = state.rfidTestStartMs ? Math.max(1, Date.now() - state.rfidTestStartMs) : 15;
+    state.rfidTestStartMs = 0;
+    e.target.value = '';
+    if (val) tampilkanHasilUjiRfid(val, durasi, false);
   }
 });
 
@@ -2213,6 +2737,7 @@ if ($('btn-disp-izin')) {
 (function init() {
   ensureHariIniBersih(false);
   updateDispensasiUI();
+  updateRfidStatusUI();
   loadRiwayatCache();
   renderRiwayat();
   updateAntreanBadge();
@@ -2355,7 +2880,7 @@ if ($('btn-disp-izin')) {
     document.addEventListener('webkitfullscreenchange', syncFsUi);
     syncFsUi();
   }
-  if (window.BKC_SSO) BKC_SSO.bindLoginEsc('login-modal', ['modal-panduan', 'modal-reauth', 'modal-hapus-antrean', 'modal-logout', 'modal-pengingat']);
+  if (window.BKC_SSO) BKC_SSO.bindLoginEsc('login-modal', ['modal-panduan', 'modal-reauth', 'modal-hapus-antrean', 'modal-logout', 'modal-pengingat', 'modal-uji-rfid']);
 })();
 </script>
 </body>
